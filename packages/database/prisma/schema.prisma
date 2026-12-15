@@ -1,0 +1,1346 @@
+// Phase 2 review draft | Prisma 6.19.0 | See review.md for pending constraints.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                                  String                  @id @default(uuid()) @db.Uuid
+  email                               String                  @unique
+  passwordHash                        String
+  fullName                            String
+  phone                               String?
+  avatarId                            String?                 @db.Uuid
+  avatar                              MediaAsset?             @relation("User_avatar", fields: [avatarId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role                                UserRole                @default(USER)
+  status                              UserStatus              @default(ACTIVE)
+  preferredMode                       UserMode?
+  emailVerifiedAt                     DateTime?               @db.Timestamptz(3)
+  phoneVerifiedAt                     DateTime?               @db.Timestamptz(3)
+  lastLoginAt                         DateTime?               @db.Timestamptz(3)
+  lockedAt                            DateTime?               @db.Timestamptz(3)
+  lockReason                          String?
+  deletedAt                           DateTime?               @db.Timestamptz(3)
+  createdAt                           DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt                           DateTime                @updatedAt @db.Timestamptz(3)
+  authSessionAsUser                   AuthSession[]           @relation("AuthSession_user")
+  verificationTokenAsUser             VerificationToken[]     @relation("VerificationToken_user")
+  masterOptionAsCreatedBy             MasterOption[]          @relation("MasterOption_createdBy")
+  masterOptionAsUpdatedBy             MasterOption[]          @relation("MasterOption_updatedBy")
+  propertyAsOwner                     Property[]              @relation("Property_owner")
+  mediaAssetAsUploader                MediaAsset[]            @relation("MediaAsset_uploader")
+  residentAsOwner                     Resident[]              @relation("Resident_owner")
+  residentAsUser                      Resident[]              @relation("Resident_user")
+  residentInvitationAsInvitedBy       ResidentInvitation[]    @relation("ResidentInvitation_invitedBy")
+  residentInvitationAsAcceptedBy      ResidentInvitation[]    @relation("ResidentInvitation_acceptedBy")
+  contractAsCreatedBy                 Contract[]              @relation("Contract_createdBy")
+  contractMemberAsConfirmedBy         ContractMember[]        @relation("ContractMember_confirmedBy")
+  depositTransactionAsRecordedBy      DepositTransaction[]    @relation("DepositTransaction_recordedBy")
+  contractSettlementAsCreatedBy       ContractSettlement[]    @relation("ContractSettlement_createdBy")
+  meterReadingAsSubmittedBy           MeterReading[]          @relation("MeterReading_submittedBy")
+  meterReadingAsApprovedBy            MeterReading[]          @relation("MeterReading_approvedBy")
+  meterEventAsRecordedBy              MeterEvent[]            @relation("MeterEvent_recordedBy")
+  invoiceAsCreatedBy                  Invoice[]               @relation("Invoice_createdBy")
+  bankAccountAsOwner                  BankAccount[]           @relation("BankAccount_owner")
+  paymentAsPaidByUser                 Payment[]               @relation("Payment_paidByUser")
+  paymentAsConfirmedBy                Payment[]               @relation("Payment_confirmedBy")
+  paymentAllocationAsAllocatedBy      PaymentAllocation[]     @relation("PaymentAllocation_allocatedBy")
+  paymentClaimAsSubmittedBy           PaymentClaim[]          @relation("PaymentClaim_submittedBy")
+  paymentClaimAsReviewedBy            PaymentClaim[]          @relation("PaymentClaim_reviewedBy")
+  listingAsCreatedBy                  Listing[]               @relation("Listing_createdBy")
+  favoriteAsUser                      Favorite[]              @relation("Favorite_user")
+  appointmentAsRequester              Appointment[]           @relation("Appointment_requester")
+  appointmentAsLandlord               Appointment[]           @relation("Appointment_landlord")
+  appointmentAsCancelledBy            Appointment[]           @relation("Appointment_cancelledBy")
+  appointmentRescheduleAsRequestedBy  AppointmentReschedule[] @relation("AppointmentReschedule_requestedBy")
+  appointmentRescheduleAsRespondedBy  AppointmentReschedule[] @relation("AppointmentReschedule_respondedBy")
+  maintenanceRequestAsReportedBy      MaintenanceRequest[]    @relation("MaintenanceRequest_reportedBy")
+  maintenanceRequestAsCostConfirmedBy MaintenanceRequest[]    @relation("MaintenanceRequest_costConfirmedBy")
+  reviewAsAuthor                      Review[]                @relation("Review_author")
+  reviewRevisionAsChangedBy           ReviewRevision[]        @relation("ReviewRevision_changedBy")
+  reportAsReporter                    Report[]                @relation("Report_reporter")
+  reportAsReportedUser                Report[]                @relation("Report_reportedUser")
+  reportAsResolvedBy                  Report[]                @relation("Report_resolvedBy")
+  notificationAsUser                  Notification[]          @relation("Notification_user")
+  auditLogAsActor                     AuditLog[]              @relation("AuditLog_actor")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation("AuthSession_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  refreshTokenHash String    @unique
+  deviceName       String?
+  userAgent        String?
+  expiresAt        DateTime  @db.Timestamptz(3)
+  lastUsedAt       DateTime? @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+}
+
+model VerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation("VerificationToken_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type      TokenType
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model MasterOption {
+  id                     String           @id @default(uuid()) @db.Uuid
+  group                  OptionGroup
+  code                   String
+  name                   String
+  description            String?
+  icon                   String?
+  sortOrder              Int              @default(0)
+  isActive               Boolean          @default(true)
+  isHidden               Boolean          @default(false)
+  createdById            String           @db.Uuid
+  createdBy              User             @relation("MasterOption_createdBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  updatedById            String?          @db.Uuid
+  updatedBy              User?            @relation("MasterOption_updatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt              DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime         @updatedAt @db.Timestamptz(3)
+  propertyOptionAsOption PropertyOption[] @relation("PropertyOption_option")
+  unitOptionAsOption     UnitOption[]     @relation("UnitOption_option")
+
+  @@unique([group, code])
+  @@index([group, isActive, sortOrder])
+}
+
+model Property {
+  id                       String            @id @default(uuid()) @db.Uuid
+  ownerId                  String            @db.Uuid
+  owner                    User              @relation("Property_owner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  name                     String
+  type                     PropertyType
+  description              String?
+  provinceCode             String
+  wardCode                 String
+  addressLine              String
+  latitude                 Decimal?          @db.Decimal(10, 7)
+  longitude                Decimal?          @db.Decimal(10, 7)
+  contactPhone             String?
+  addressVisibility        AddressVisibility @default(APPROXIMATE)
+  defaultBankAccountId     String?           @db.Uuid
+  defaultBankAccount       BankAccount?      @relation("Property_defaultBankAccount", fields: [defaultBankAccountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  defaultRentTiming        BillingTiming
+  billingReminderDay       Int?
+  paymentDueDay            Int?
+  status                   PropertyStatus    @default(ACTIVE)
+  archivedAt               DateTime?         @db.Timestamptz(3)
+  createdAt                DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime          @updatedAt @db.Timestamptz(3)
+  unitAsProperty           Unit[]            @relation("Unit_property")
+  propertyOptionAsProperty PropertyOption[]  @relation("PropertyOption_property")
+  propertyMediaAsProperty  PropertyMedia[]   @relation("PropertyMedia_property")
+  serviceAsProperty        Service[]         @relation("Service_property")
+  reviewAsProperty         Review[]          @relation("Review_property")
+
+  @@index([ownerId, status])
+  @@index([provinceCode, wardCode])
+}
+
+model Unit {
+  id                String        @id @default(uuid()) @db.Uuid
+  propertyId        String        @db.Uuid
+  property          Property      @relation("Unit_property", fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  code              String
+  name              String?
+  floor             Int?
+  area              Decimal       @db.Decimal(10, 2)
+  maxOccupants      Int
+  suggestedRent     Decimal       @db.Decimal(18, 0)
+  suggestedDeposit  Decimal?      @db.Decimal(18, 0)
+  bedroomCount      Int?
+  bathroomCount     Int?
+  description       String?
+  operationalStatus UnitStatus    @default(READY)
+  archivedAt        DateTime?     @db.Timestamptz(3)
+  sortOrder         Int           @default(0)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+  unitOptionAsUnit  UnitOption[]  @relation("UnitOption_unit")
+  unitMediaAsUnit   UnitMedia[]   @relation("UnitMedia_unit")
+  contractAsUnit    Contract[]    @relation("Contract_unit")
+  unitServiceAsUnit UnitService[] @relation("UnitService_unit")
+  meterAsUnit       Meter[]       @relation("Meter_unit")
+  listingAsUnit     Listing[]     @relation("Listing_unit")
+
+  @@unique([propertyId, code])
+  @@index([propertyId, operationalStatus])
+}
+
+model PropertyOption {
+  propertyId String       @db.Uuid
+  property   Property     @relation("PropertyOption_property", fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  optionId   String       @db.Uuid
+  option     MasterOption @relation("PropertyOption_option", fields: [optionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  note       String?
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([propertyId, optionId])
+  @@index([optionId])
+}
+
+model UnitOption {
+  unitId    String       @db.Uuid
+  unit      Unit         @relation("UnitOption_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  optionId  String       @db.Uuid
+  option    MasterOption @relation("UnitOption_option", fields: [optionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  effect    OptionEffect @default(INCLUDE)
+  note      String?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([unitId, optionId])
+  @@index([optionId, unitId])
+}
+
+model MediaAsset {
+  id                       String             @id @default(uuid()) @db.Uuid
+  uploaderId               String             @db.Uuid
+  uploader                 User               @relation("MediaAsset_uploader", fields: [uploaderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  storageKey               String             @unique
+  originalName             String?
+  mimeType                 String
+  sizeBytes                BigInt
+  width                    Int?
+  height                   Int?
+  visibility               MediaVisibility    @default(PRIVATE)
+  deletedAt                DateTime?          @db.Timestamptz(3)
+  createdAt                DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime           @updatedAt @db.Timestamptz(3)
+  userAsAvatar             User[]             @relation("User_avatar")
+  propertyMediaAsMedia     PropertyMedia[]    @relation("PropertyMedia_media")
+  unitMediaAsMedia         UnitMedia[]        @relation("UnitMedia_media")
+  meterReadingAsPhoto      MeterReading[]     @relation("MeterReading_photo")
+  paymentClaimAsProofMedia PaymentClaim[]     @relation("PaymentClaim_proofMedia")
+  listingMediaAsMedia      ListingMedia[]     @relation("ListingMedia_media")
+  maintenanceMediaAsMedia  MaintenanceMedia[] @relation("MaintenanceMedia_media")
+}
+
+model PropertyMedia {
+  propertyId String     @db.Uuid
+  property   Property   @relation("PropertyMedia_property", fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mediaId    String     @db.Uuid
+  media      MediaAsset @relation("PropertyMedia_media", fields: [mediaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sortOrder  Int        @default(0)
+  isCover    Boolean    @default(false)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@id([propertyId, mediaId])
+}
+
+model UnitMedia {
+  unitId    String     @db.Uuid
+  unit      Unit       @relation("UnitMedia_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mediaId   String     @db.Uuid
+  media     MediaAsset @relation("UnitMedia_media", fields: [mediaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sortOrder Int        @default(0)
+  isCover   Boolean    @default(false)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@id([unitId, mediaId])
+}
+
+model Resident {
+  id                           String               @id @default(uuid()) @db.Uuid
+  ownerId                      String               @db.Uuid
+  owner                        User                 @relation("Resident_owner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  userId                       String?              @db.Uuid
+  user                         User?                @relation("Resident_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  fullName                     String
+  phone                        String?
+  email                        String?
+  dateOfBirth                  DateTime?            @db.Date
+  emergencyContact             String?
+  note                         String?
+  linkedAt                     DateTime?            @db.Timestamptz(3)
+  archivedAt                   DateTime?            @db.Timestamptz(3)
+  createdAt                    DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime             @updatedAt @db.Timestamptz(3)
+  residentInvitationAsResident ResidentInvitation[] @relation("ResidentInvitation_resident")
+  contractMemberAsResident     ContractMember[]     @relation("ContractMember_resident")
+
+  @@unique([ownerId, userId])
+  @@index([ownerId, phone])
+}
+
+model ResidentInvitation {
+  id               String           @id @default(uuid()) @db.Uuid
+  residentId       String           @db.Uuid
+  resident         Resident         @relation("ResidentInvitation_resident", fields: [residentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  contractMemberId String           @db.Uuid
+  contractMember   ContractMember   @relation("ResidentInvitation_contractMember", fields: [contractMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invitedById      String           @db.Uuid
+  invitedBy        User             @relation("ResidentInvitation_invitedBy", fields: [invitedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invitedEmail     String?
+  tokenHash        String           @unique
+  status           InvitationStatus @default(PENDING)
+  expiresAt        DateTime         @db.Timestamptz(3)
+  acceptedById     String?          @db.Uuid
+  acceptedBy       User?            @relation("ResidentInvitation_acceptedBy", fields: [acceptedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  acceptedAt       DateTime?        @db.Timestamptz(3)
+  revokedAt        DateTime?        @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([contractMemberId, status])
+}
+
+model Contract {
+  id                                  String               @id @default(uuid()) @db.Uuid
+  code                                String               @unique
+  unitId                              String               @db.Uuid
+  unit                                Unit                 @relation("Contract_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  previousContractId                  String?              @db.Uuid
+  previousContract                    Contract?            @relation("Contract_previousContract", fields: [previousContractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sourceListingId                     String?              @db.Uuid
+  sourceListing                       Listing?             @relation("Contract_sourceListing", fields: [sourceListingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status                              ContractStatus       @default(DRAFT)
+  startDate                           DateTime             @db.Date
+  endDate                             DateTime?            @db.Date
+  confirmedMoveOutDate                DateTime?            @db.Date
+  actualMoveInDate                    DateTime?            @db.Date
+  actualMoveOutDate                   DateTime?            @db.Date
+  depositRequired                     Decimal              @db.Decimal(18, 0)
+  rentTiming                          BillingTiming
+  paymentDueDay                       Int
+  rentProration                       ProrationPolicy
+  terms                               String?
+  unitSnapshot                        Json?
+  landlordSnapshot                    Json?
+  establishedAt                       DateTime?            @db.Timestamptz(3)
+  cancellationReason                  String?
+  terminationReason                   String?
+  createdById                         String               @db.Uuid
+  createdBy                           User                 @relation("Contract_createdBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt                           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                           DateTime             @updatedAt @db.Timestamptz(3)
+  contractAsPreviousContract          Contract[]           @relation("Contract_previousContract")
+  contractMemberAsContract            ContractMember[]     @relation("ContractMember_contract")
+  contractRentPeriodAsContract        ContractRentPeriod[] @relation("ContractRentPeriod_contract")
+  contractServiceAsContract           ContractService[]    @relation("ContractService_contract")
+  depositTransactionAsContract        DepositTransaction[] @relation("DepositTransaction_contract")
+  depositTransactionAsRelatedContract DepositTransaction[] @relation("DepositTransaction_relatedContract")
+  contractSettlementAsContract        ContractSettlement?  @relation("ContractSettlement_contract")
+  meterReadingAsContract              MeterReading[]       @relation("MeterReading_contract")
+  invoiceAsContract                   Invoice[]            @relation("Invoice_contract")
+  paymentAsContract                   Payment[]            @relation("Payment_contract")
+  maintenanceRequestAsContract        MaintenanceRequest[] @relation("MaintenanceRequest_contract")
+
+  @@index([unitId, status])
+  @@index([status, endDate])
+}
+
+model ContractMember {
+  id                                 String               @id @default(uuid()) @db.Uuid
+  contractId                         String               @db.Uuid
+  contract                           Contract             @relation("ContractMember_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  residentId                         String               @db.Uuid
+  resident                           Resident             @relation("ContractMember_resident", fields: [residentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role                               MemberRole           @default(MEMBER)
+  moveInDate                         DateTime             @db.Date
+  moveOutDate                        DateTime?            @db.Date
+  confirmationStatus                 MemberConfirmation   @default(UNCONFIRMED)
+  confirmedById                      String?              @db.Uuid
+  confirmedBy                        User?                @relation("ContractMember_confirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  confirmedAt                        DateTime?            @db.Timestamptz(3)
+  residentSnapshot                   Json?
+  note                               String?
+  createdAt                          DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                          DateTime             @updatedAt @db.Timestamptz(3)
+  residentInvitationAsContractMember ResidentInvitation[] @relation("ResidentInvitation_contractMember")
+  reviewAsContractMember             Review[]             @relation("Review_contractMember")
+
+  @@index([contractId, role])
+  @@index([residentId, moveOutDate])
+}
+
+model ContractRentPeriod {
+  id                      String        @id @default(uuid()) @db.Uuid
+  contractId              String        @db.Uuid
+  contract                Contract      @relation("ContractRentPeriod_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  monthlyRent             Decimal       @db.Decimal(18, 0)
+  effectiveFrom           DateTime      @db.Date
+  effectiveTo             DateTime?     @db.Date
+  changeReason            String?
+  confirmedAt             DateTime?     @db.Timestamptz(3)
+  createdAt               DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
+  invoiceItemAsRentPeriod InvoiceItem[] @relation("InvoiceItem_rentPeriod")
+
+  @@unique([contractId, effectiveFrom])
+}
+
+model ContractService {
+  id                           String          @id @default(uuid()) @db.Uuid
+  contractId                   String          @db.Uuid
+  contract                     Contract        @relation("ContractService_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  serviceId                    String?         @db.Uuid
+  service                      Service?        @relation("ContractService_service", fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  name                         String
+  category                     ServiceCategory
+  billingMethod                BillingMethod
+  unitPrice                    Decimal         @db.Decimal(18, 4)
+  unitLabel                    String
+  quantity                     Decimal?        @db.Decimal(14, 4)
+  prorationPolicy              ProrationPolicy
+  billingTiming                BillingTiming
+  effectiveFrom                DateTime        @db.Date
+  effectiveTo                  DateTime?       @db.Date
+  note                         String?
+  createdAt                    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime        @updatedAt @db.Timestamptz(3)
+  invoiceItemAsContractService InvoiceItem[]   @relation("InvoiceItem_contractService")
+
+  @@index([contractId, serviceId, effectiveFrom])
+}
+
+model DepositTransaction {
+  id                             String              @id @default(uuid()) @db.Uuid
+  contractId                     String              @db.Uuid
+  contract                       Contract            @relation("DepositTransaction_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type                           DepositType
+  amount                         Decimal             @db.Decimal(18, 0)
+  transactionDate                DateTime            @db.Timestamptz(3)
+  method                         PaymentMethod?
+  relatedContractId              String?             @db.Uuid
+  relatedContract                Contract?           @relation("DepositTransaction_relatedContract", fields: [relatedContractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  relatedInvoiceId               String?             @db.Uuid
+  relatedInvoice                 Invoice?            @relation("DepositTransaction_relatedInvoice", fields: [relatedInvoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  referenceCode                  String?
+  reason                         String?
+  recordedById                   String              @db.Uuid
+  recordedBy                     User                @relation("DepositTransaction_recordedBy", fields: [recordedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reversalOfId                   String?             @unique @db.Uuid
+  reversalOf                     DepositTransaction? @relation("DepositTransaction_reversalOf", fields: [reversalOfId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  transferKey                    String?             @db.Uuid
+  maintenanceRequestId           String?             @db.Uuid
+  maintenanceRequest             MaintenanceRequest? @relation("DepositTransaction_maintenanceRequest", fields: [maintenanceRequestId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt                      DateTime            @default(now()) @db.Timestamptz(3)
+  depositTransactionAsReversalOf DepositTransaction? @relation("DepositTransaction_reversalOf")
+  paymentAsDepositTransaction    Payment?            @relation("Payment_depositTransaction")
+
+  @@unique([transferKey, type])
+  @@index([contractId, transactionDate])
+}
+
+model ContractSettlement {
+  id                 String           @id @default(uuid()) @db.Uuid
+  contractId         String           @unique @db.Uuid
+  contract           Contract         @relation("ContractSettlement_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status             SettlementStatus @default(DRAFT)
+  handoverDate       DateTime         @db.Date
+  inspectionNote     String?
+  finalInvoiceId     String?          @unique @db.Uuid
+  finalInvoice       Invoice?         @relation("ContractSettlement_finalInvoice", fields: [finalInvoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  settlementSnapshot Json?
+  handedOverAt       DateTime?        @db.Timestamptz(3)
+  finalizedAt        DateTime?        @db.Timestamptz(3)
+  createdById        String           @db.Uuid
+  createdBy          User             @relation("ContractSettlement_createdBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+}
+
+model Service {
+  id                       String            @id @default(uuid()) @db.Uuid
+  propertyId               String            @db.Uuid
+  property                 Property          @relation("Service_property", fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  code                     String
+  name                     String
+  category                 ServiceCategory
+  billingMethod            BillingMethod
+  unitPrice                Decimal           @db.Decimal(18, 4)
+  unitLabel                String
+  defaultQuantity          Decimal?          @db.Decimal(14, 4)
+  prorationPolicy          ProrationPolicy
+  billingTiming            BillingTiming
+  isActive                 Boolean           @default(true)
+  sortOrder                Int               @default(0)
+  createdAt                DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime          @updatedAt @db.Timestamptz(3)
+  contractServiceAsService ContractService[] @relation("ContractService_service")
+  unitServiceAsService     UnitService[]     @relation("UnitService_service")
+
+  @@unique([propertyId, code])
+}
+
+model UnitService {
+  unitId                String           @db.Uuid
+  unit                  Unit             @relation("UnitService_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  serviceId             String           @db.Uuid
+  service               Service          @relation("UnitService_service", fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  isEnabled             Boolean          @default(true)
+  unitPriceOverride     Decimal?         @db.Decimal(18, 4)
+  billingMethodOverride BillingMethod?
+  quantityOverride      Decimal?         @db.Decimal(14, 4)
+  prorationOverride     ProrationPolicy?
+  billingTimingOverride BillingTiming?
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([unitId, serviceId])
+}
+
+model Meter {
+  id                   String         @id @default(uuid()) @db.Uuid
+  unitId               String         @db.Uuid
+  unit                 Unit           @relation("Meter_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type                 MeterType
+  serialNumber         String?
+  installedAt          DateTime       @db.Timestamptz(3)
+  removedAt            DateTime?      @db.Timestamptz(3)
+  initialValue         Decimal        @db.Decimal(14, 3)
+  status               MeterStatus    @default(ACTIVE)
+  note                 String?
+  createdAt            DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @db.Timestamptz(3)
+  meterReadingAsMeter  MeterReading[] @relation("MeterReading_meter")
+  meterEventAsOldMeter MeterEvent[]   @relation("MeterEvent_oldMeter")
+  meterEventAsNewMeter MeterEvent[]   @relation("MeterEvent_newMeter")
+
+  @@index([unitId, type, status])
+}
+
+model MeterReading {
+  id                         String        @id @default(uuid()) @db.Uuid
+  meterId                    String        @db.Uuid
+  meter                      Meter         @relation("MeterReading_meter", fields: [meterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  contractId                 String?       @db.Uuid
+  contract                   Contract?     @relation("MeterReading_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  readingType                ReadingType
+  readingAt                  DateTime      @db.Timestamptz(3)
+  billingPeriod              DateTime?     @db.Date
+  submittedValue             Decimal       @db.Decimal(14, 3)
+  approvedValue              Decimal?      @db.Decimal(14, 3)
+  source                     ReadingSource
+  status                     ReadingStatus @default(PENDING)
+  photoId                    String?       @db.Uuid
+  photo                      MediaAsset?   @relation("MeterReading_photo", fields: [photoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  submittedById              String        @db.Uuid
+  submittedBy                User          @relation("MeterReading_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  approvedById               String?       @db.Uuid
+  approvedBy                 User?         @relation("MeterReading_approvedBy", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  approvedAt                 DateTime?     @db.Timestamptz(3)
+  rejectionReason            String?
+  adjustmentReason           String?
+  supersedesId               String?       @unique @db.Uuid
+  supersedes                 MeterReading? @relation("MeterReading_supersedes", fields: [supersedesId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt                  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime      @updatedAt @db.Timestamptz(3)
+  meterReadingAsSupersedes   MeterReading? @relation("MeterReading_supersedes")
+  meterEventAsFinalReading   MeterEvent[]  @relation("MeterEvent_finalReading")
+  meterEventAsInitialReading MeterEvent[]  @relation("MeterEvent_initialReading")
+  invoiceItemAsStartReading  InvoiceItem[] @relation("InvoiceItem_startReading")
+  invoiceItemAsEndReading    InvoiceItem[] @relation("InvoiceItem_endReading")
+
+  @@index([meterId, status, readingAt])
+  @@index([contractId, billingPeriod])
+}
+
+model MeterEvent {
+  id               String         @id @default(uuid()) @db.Uuid
+  oldMeterId       String         @db.Uuid
+  oldMeter         Meter          @relation("MeterEvent_oldMeter", fields: [oldMeterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  newMeterId       String?        @db.Uuid
+  newMeter         Meter?         @relation("MeterEvent_newMeter", fields: [newMeterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type             MeterEventType
+  finalReadingId   String?        @db.Uuid
+  finalReading     MeterReading?  @relation("MeterEvent_finalReading", fields: [finalReadingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  initialReadingId String?        @db.Uuid
+  initialReading   MeterReading?  @relation("MeterEvent_initialReading", fields: [initialReadingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  occurredAt       DateTime       @db.Timestamptz(3)
+  reason           String
+  recordedById     String         @db.Uuid
+  recordedBy       User           @relation("MeterEvent_recordedBy", fields: [recordedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+}
+
+model Invoice {
+  id                                 String               @id @default(uuid()) @db.Uuid
+  code                               String               @unique
+  contractId                         String               @db.Uuid
+  contract                           Contract             @relation("Invoice_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type                               InvoiceType
+  billingPeriod                      DateTime             @db.Date
+  issueStatus                        IssueStatus          @default(DRAFT)
+  issuedAt                           DateTime?            @db.Timestamptz(3)
+  dueDate                            DateTime             @db.Date
+  subtotal                           Decimal              @db.Decimal(18, 0)
+  discountTotal                      Decimal              @db.Decimal(18, 0)
+  totalAmount                        Decimal              @db.Decimal(18, 0)
+  bankAccountId                      String?              @db.Uuid
+  bankAccount                        BankAccount?         @relation("Invoice_bankAccount", fields: [bankAccountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  paymentReference                   String?              @unique
+  payerSnapshot                      Json?
+  propertySnapshot                   Json?
+  bankSnapshot                       Json?
+  adjustmentOfId                     String?              @db.Uuid
+  adjustmentOf                       Invoice?             @relation("Invoice_adjustmentOf", fields: [adjustmentOfId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  note                               String?
+  voidReason                         String?
+  voidedAt                           DateTime?            @db.Timestamptz(3)
+  createdById                        String               @db.Uuid
+  createdBy                          User                 @relation("Invoice_createdBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt                          DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                          DateTime             @updatedAt @db.Timestamptz(3)
+  depositTransactionAsRelatedInvoice DepositTransaction[] @relation("DepositTransaction_relatedInvoice")
+  contractSettlementAsFinalInvoice   ContractSettlement?  @relation("ContractSettlement_finalInvoice")
+  invoiceAsAdjustmentOf              Invoice[]            @relation("Invoice_adjustmentOf")
+  invoiceItemAsInvoice               InvoiceItem[]        @relation("InvoiceItem_invoice")
+  paymentAllocationAsInvoice         PaymentAllocation[]  @relation("PaymentAllocation_invoice")
+  paymentClaimAsInvoice              PaymentClaim[]       @relation("PaymentClaim_invoice")
+
+  @@index([contractId, billingPeriod])
+  @@index([issueStatus, dueDate])
+}
+
+model InvoiceItem {
+  id                   String              @id @default(uuid()) @db.Uuid
+  invoiceId            String              @db.Uuid
+  invoice              Invoice             @relation("InvoiceItem_invoice", fields: [invoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type                 ItemType
+  contractServiceId    String?             @db.Uuid
+  contractService      ContractService?    @relation("InvoiceItem_contractService", fields: [contractServiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  rentPeriodId         String?             @db.Uuid
+  rentPeriod           ContractRentPeriod? @relation("InvoiceItem_rentPeriod", fields: [rentPeriodId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  name                 String
+  description          String?
+  periodStart          DateTime?           @db.Date
+  periodEnd            DateTime?           @db.Date
+  quantity             Decimal             @db.Decimal(14, 4)
+  unitLabel            String?
+  unitPrice            Decimal             @db.Decimal(18, 4)
+  amount               Decimal             @db.Decimal(18, 0)
+  startReadingId       String?             @db.Uuid
+  startReading         MeterReading?       @relation("InvoiceItem_startReading", fields: [startReadingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  endReadingId         String?             @db.Uuid
+  endReading           MeterReading?       @relation("InvoiceItem_endReading", fields: [endReadingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  maintenanceRequestId String?             @db.Uuid
+  maintenanceRequest   MaintenanceRequest? @relation("InvoiceItem_maintenanceRequest", fields: [maintenanceRequestId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  calculationSnapshot  Json?
+  sortOrder            Int                 @default(0)
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([invoiceId])
+  @@index([startReadingId, endReadingId])
+}
+
+model BankAccount {
+  id                           String     @id @default(uuid()) @db.Uuid
+  ownerId                      String     @db.Uuid
+  owner                        User       @relation("BankAccount_owner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  bankBin                      String
+  bankName                     String
+  accountNumber                String
+  accountHolder                String
+  isDefault                    Boolean    @default(false)
+  isActive                     Boolean    @default(true)
+  createdAt                    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime   @updatedAt @db.Timestamptz(3)
+  propertyAsDefaultBankAccount Property[] @relation("Property_defaultBankAccount")
+  invoiceAsBankAccount         Invoice[]  @relation("Invoice_bankAccount")
+  paymentAsBankAccount         Payment[]  @relation("Payment_bankAccount")
+
+  @@unique([ownerId, bankBin, accountNumber])
+}
+
+model Payment {
+  id                         String              @id @default(uuid()) @db.Uuid
+  code                       String              @unique
+  contractId                 String              @db.Uuid
+  contract                   Contract            @relation("Payment_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  amount                     Decimal             @db.Decimal(18, 0)
+  method                     PaymentMethod
+  type                       PaymentType
+  status                     PaymentStatus       @default(CONFIRMED)
+  bankAccountId              String?             @db.Uuid
+  bankAccount                BankAccount?        @relation("Payment_bankAccount", fields: [bankAccountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  paidByUserId               String?             @db.Uuid
+  paidByUser                 User?               @relation("Payment_paidByUser", fields: [paidByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payerName                  String?
+  transactionReference       String?
+  idempotencyKey             String              @unique
+  paidAt                     DateTime            @db.Timestamptz(3)
+  confirmedById              String              @db.Uuid
+  confirmedBy                User                @relation("Payment_confirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  paymentClaimId             String?             @unique @db.Uuid
+  paymentClaim               PaymentClaim?       @relation("Payment_paymentClaim", fields: [paymentClaimId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  depositTransactionId       String?             @unique @db.Uuid
+  depositTransaction         DepositTransaction? @relation("Payment_depositTransaction", fields: [depositTransactionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reversalOfId               String?             @unique @db.Uuid
+  reversalOf                 Payment?            @relation("Payment_reversalOf", fields: [reversalOfId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  refundOfId                 String?             @db.Uuid
+  refundOf                   Payment?            @relation("Payment_refundOf", fields: [refundOfId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  note                       String?
+  createdAt                  DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime            @updatedAt @db.Timestamptz(3)
+  paymentAsReversalOf        Payment?            @relation("Payment_reversalOf")
+  paymentAsRefundOf          Payment[]           @relation("Payment_refundOf")
+  paymentAllocationAsPayment PaymentAllocation[] @relation("PaymentAllocation_payment")
+
+  @@unique([bankAccountId, transactionReference])
+  @@index([contractId, paidAt])
+}
+
+model PaymentAllocation {
+  id            String   @id @default(uuid()) @db.Uuid
+  paymentId     String   @db.Uuid
+  payment       Payment  @relation("PaymentAllocation_payment", fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invoiceId     String   @db.Uuid
+  invoice       Invoice  @relation("PaymentAllocation_invoice", fields: [invoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  amount        Decimal  @db.Decimal(18, 0)
+  allocatedAt   DateTime @db.Timestamptz(3)
+  allocatedById String   @db.Uuid
+  allocatedBy   User     @relation("PaymentAllocation_allocatedBy", fields: [allocatedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+}
+
+model PaymentClaim {
+  id                    String      @id @default(uuid()) @db.Uuid
+  invoiceId             String      @db.Uuid
+  invoice               Invoice     @relation("PaymentClaim_invoice", fields: [invoiceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  submittedById         String      @db.Uuid
+  submittedBy           User        @relation("PaymentClaim_submittedBy", fields: [submittedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  claimedAmount         Decimal     @db.Decimal(18, 0)
+  proofMediaId          String?     @db.Uuid
+  proofMedia            MediaAsset? @relation("PaymentClaim_proofMedia", fields: [proofMediaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  claimedPaidAt         DateTime?   @db.Timestamptz(3)
+  status                ClaimStatus @default(PENDING)
+  reviewedById          String?     @db.Uuid
+  reviewedBy            User?       @relation("PaymentClaim_reviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewedAt            DateTime?   @db.Timestamptz(3)
+  rejectionReason       String?
+  createdAt             DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime    @updatedAt @db.Timestamptz(3)
+  paymentAsPaymentClaim Payment?    @relation("Payment_paymentClaim")
+
+  @@index([invoiceId, status])
+}
+
+model Listing {
+  id                      String         @id @default(uuid()) @db.Uuid
+  unitId                  String         @db.Uuid
+  unit                    Unit           @relation("Listing_unit", fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  slug                    String         @unique
+  title                   String
+  description             String
+  askingRent              Decimal        @db.Decimal(18, 0)
+  askingDeposit           Decimal?       @db.Decimal(18, 0)
+  availableFrom           DateTime       @db.Date
+  status                  ListingStatus  @default(DRAFT)
+  feeSnapshot             Json?
+  publishedAt             DateTime?      @db.Timestamptz(3)
+  expiresAt               DateTime?      @db.Timestamptz(3)
+  closedAt                DateTime?      @db.Timestamptz(3)
+  closureReason           ClosureReason?
+  moderationReason        String?
+  createdById             String         @db.Uuid
+  createdBy               User           @relation("Listing_createdBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt               DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime       @updatedAt @db.Timestamptz(3)
+  contractAsSourceListing Contract[]     @relation("Contract_sourceListing")
+  listingMediaAsListing   ListingMedia[] @relation("ListingMedia_listing")
+  favoriteAsListing       Favorite[]     @relation("Favorite_listing")
+  appointmentAsListing    Appointment[]  @relation("Appointment_listing")
+  reportAsListing         Report[]       @relation("Report_listing")
+
+  @@index([unitId, status])
+  @@index([status, publishedAt])
+  @@index([status, askingRent])
+  @@index([status, availableFrom])
+  @@index([status, expiresAt])
+}
+
+model ListingMedia {
+  listingId String     @db.Uuid
+  listing   Listing    @relation("ListingMedia_listing", fields: [listingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mediaId   String     @db.Uuid
+  media     MediaAsset @relation("ListingMedia_media", fields: [mediaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sortOrder Int        @default(0)
+  isCover   Boolean    @default(false)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@id([listingId, mediaId])
+}
+
+model Favorite {
+  userId    String   @db.Uuid
+  user      User     @relation("Favorite_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  listingId String   @db.Uuid
+  listing   Listing  @relation("Favorite_listing", fields: [listingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, listingId])
+}
+
+model Appointment {
+  id                                 String                  @id @default(uuid()) @db.Uuid
+  listingId                          String                  @db.Uuid
+  listing                            Listing                 @relation("Appointment_listing", fields: [listingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  requesterId                        String                  @db.Uuid
+  requester                          User                    @relation("Appointment_requester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  landlordId                         String                  @db.Uuid
+  landlord                           User                    @relation("Appointment_landlord", fields: [landlordId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  startAt                            DateTime                @db.Timestamptz(3)
+  endAt                              DateTime                @db.Timestamptz(3)
+  status                             AppointmentStatus       @default(PENDING)
+  message                            String?
+  confirmedAt                        DateTime?               @db.Timestamptz(3)
+  cancelledById                      String?                 @db.Uuid
+  cancelledBy                        User?                   @relation("Appointment_cancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  cancellationReason                 String?
+  completedAt                        DateTime?               @db.Timestamptz(3)
+  createdAt                          DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt                          DateTime                @updatedAt @db.Timestamptz(3)
+  appointmentRescheduleAsAppointment AppointmentReschedule[] @relation("AppointmentReschedule_appointment")
+
+  @@index([landlordId, status, startAt])
+  @@index([requesterId, status, startAt])
+  @@index([listingId, status])
+}
+
+model AppointmentReschedule {
+  id              String           @id @default(uuid()) @db.Uuid
+  appointmentId   String           @db.Uuid
+  appointment     Appointment      @relation("AppointmentReschedule_appointment", fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  requestedById   String           @db.Uuid
+  requestedBy     User             @relation("AppointmentReschedule_requestedBy", fields: [requestedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  originalStartAt DateTime         @db.Timestamptz(3)
+  originalEndAt   DateTime         @db.Timestamptz(3)
+  proposedStartAt DateTime         @db.Timestamptz(3)
+  proposedEndAt   DateTime         @db.Timestamptz(3)
+  status          RescheduleStatus @default(PENDING)
+  respondedById   String?          @db.Uuid
+  respondedBy     User?            @relation("AppointmentReschedule_respondedBy", fields: [respondedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  respondedAt     DateTime?        @db.Timestamptz(3)
+  reason          String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([appointmentId, status])
+}
+
+model MaintenanceRequest {
+  id                                     String               @id @default(uuid()) @db.Uuid
+  contractId                             String               @db.Uuid
+  contract                               Contract             @relation("MaintenanceRequest_contract", fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reportedById                           String               @db.Uuid
+  reportedBy                             User                 @relation("MaintenanceRequest_reportedBy", fields: [reportedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  title                                  String
+  description                            String
+  category                               RepairCategory
+  location                               RepairLocation
+  priority                               RepairPriority       @default(NORMAL)
+  status                                 RepairStatus         @default(OPEN)
+  preferredTime                          String?
+  resolutionNote                         String?
+  responsibility                         Responsibility       @default(UNDETERMINED)
+  totalCost                              Decimal?             @db.Decimal(18, 0)
+  tenantCost                             Decimal?             @db.Decimal(18, 0)
+  costStatus                             CostStatus           @default(NOT_REQUIRED)
+  costConfirmedById                      String?              @db.Uuid
+  costConfirmedBy                        User?                @relation("MaintenanceRequest_costConfirmedBy", fields: [costConfirmedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  costConfirmedAt                        DateTime?            @db.Timestamptz(3)
+  resolvedAt                             DateTime?            @db.Timestamptz(3)
+  closedAt                               DateTime?            @db.Timestamptz(3)
+  createdAt                              DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                              DateTime             @updatedAt @db.Timestamptz(3)
+  depositTransactionAsMaintenanceRequest DepositTransaction[] @relation("DepositTransaction_maintenanceRequest")
+  invoiceItemAsMaintenanceRequest        InvoiceItem[]        @relation("InvoiceItem_maintenanceRequest")
+  maintenanceMediaAsRequest              MaintenanceMedia[]   @relation("MaintenanceMedia_request")
+
+  @@index([contractId, status])
+}
+
+model MaintenanceMedia {
+  requestId String             @db.Uuid
+  request   MaintenanceRequest @relation("MaintenanceMedia_request", fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mediaId   String             @db.Uuid
+  media     MediaAsset         @relation("MaintenanceMedia_media", fields: [mediaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@id([requestId, mediaId])
+}
+
+model Review {
+  id                        String           @id @default(uuid()) @db.Uuid
+  propertyId                String           @db.Uuid
+  property                  Property         @relation("Review_property", fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  authorId                  String           @db.Uuid
+  author                    User             @relation("Review_author", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  contractMemberId          String           @db.Uuid
+  contractMember            ContractMember   @relation("Review_contractMember", fields: [contractMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  overallRating             Int
+  landlordRating            Int
+  securityRating            Int
+  wifiRating                Int?
+  utilityTransparencyRating Int
+  content                   String?
+  isAnonymous               Boolean          @default(false)
+  status                    ReviewStatus     @default(PUBLISHED)
+  verifiedAt                DateTime         @db.Timestamptz(3)
+  verifiedStayDays          Int
+  lastEditedAt              DateTime?        @db.Timestamptz(3)
+  landlordReply             String?
+  landlordRepliedAt         DateTime?        @db.Timestamptz(3)
+  hiddenReason              String?
+  removedAt                 DateTime?        @db.Timestamptz(3)
+  createdAt                 DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime         @updatedAt @db.Timestamptz(3)
+  reviewRevisionAsReview    ReviewRevision[] @relation("ReviewRevision_review")
+  reportAsReview            Report[]         @relation("Report_review")
+
+  @@unique([propertyId, authorId])
+  @@index([propertyId, status])
+}
+
+model ReviewRevision {
+  id               String   @id @default(uuid()) @db.Uuid
+  reviewId         String   @db.Uuid
+  review           Review   @relation("ReviewRevision_review", fields: [reviewId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  revisionNumber   Int
+  previousSnapshot Json
+  changedById      String   @db.Uuid
+  changedBy        User     @relation("ReviewRevision_changedBy", fields: [changedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  changeReason     String?
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([reviewId, revisionNumber])
+}
+
+model Report {
+  id             String       @id @default(uuid()) @db.Uuid
+  reporterId     String       @db.Uuid
+  reporter       User         @relation("Report_reporter", fields: [reporterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  listingId      String?      @db.Uuid
+  listing        Listing?     @relation("Report_listing", fields: [listingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewId       String?      @db.Uuid
+  review         Review?      @relation("Report_review", fields: [reviewId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reportedUserId String?      @db.Uuid
+  reportedUser   User?        @relation("Report_reportedUser", fields: [reportedUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reason         ReportReason
+  description    String?
+  status         ReportStatus @default(PENDING)
+  resolvedById   String?      @db.Uuid
+  resolvedBy     User?        @relation("Report_resolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  resolvedAt     DateTime?    @db.Timestamptz(3)
+  resolutionNote String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id               String     @id @default(uuid()) @db.Uuid
+  userId           String     @db.Uuid
+  user             User       @relation("Notification_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  type             NoticeType
+  title            String
+  message          String
+  data             Json?
+  deduplicationKey String?
+  readAt           DateTime?  @db.Timestamptz(3)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, deduplicationKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  action     String
+  entityType String
+  entityId   String?  @db.Uuid
+  beforeData Json?
+  afterData  Json?
+  reason     String?
+  requestId  String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum UserMode {
+  TENANT
+  LANDLORD
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum OptionGroup {
+  SPACE
+  FURNITURE
+  RULE
+  BUILDING_AMENITY
+}
+
+enum PropertyType {
+  BOARDING_HOUSE
+  MINI_APARTMENT
+  APARTMENT
+  WHOLE_HOUSE
+  RENTAL_BUILDING
+}
+
+enum AddressVisibility {
+  APPROXIMATE
+  PUBLIC
+  APPOINTMENT_ONLY
+}
+
+enum BillingTiming {
+  POSTPAID
+  PREPAID
+}
+
+enum PropertyStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum UnitStatus {
+  READY
+  MAINTENANCE
+  INACTIVE
+}
+
+enum OptionEffect {
+  INCLUDE
+  EXCLUDE
+}
+
+enum MediaVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  REVOKED
+}
+
+enum ContractStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  ENDED
+  TERMINATED
+  CANCELLED
+}
+
+enum ProrationPolicy {
+  ACTUAL_DAYS
+  FULL_PERIOD
+  NOT_APPLICABLE
+}
+
+enum MemberRole {
+  MEMBER
+  PRIMARY
+}
+
+enum MemberConfirmation {
+  UNCONFIRMED
+  INVITED
+  CONFIRMED
+  REJECTED
+  DISPUTED
+}
+
+enum ServiceCategory {
+  OTHER
+  ELECTRICITY
+  WATER
+  INTERNET
+  PARKING
+  CLEANING
+  MANAGEMENT
+}
+
+enum DepositType {
+  RECEIVED
+  ADDITIONAL
+  DEDUCTED
+  REFUNDED
+  TRANSFER_OUT
+  TRANSFER_IN
+  REVERSAL
+}
+
+enum SettlementStatus {
+  DRAFT
+  PENDING_CONFIRMATION
+  OUTSTANDING
+  DISPUTED
+  COMPLETED
+}
+
+enum BillingMethod {
+  METERED
+  PER_PERSON
+  FIXED
+  PER_QUANTITY
+  MANUAL
+  INCLUDED
+}
+
+enum MeterType {
+  ELECTRICITY
+  WATER
+}
+
+enum MeterStatus {
+  ACTIVE
+  RETIRED
+}
+
+enum ReadingType {
+  INITIAL
+  MOVE_IN
+  PERIODIC
+  MOVE_OUT
+  METER_REMOVAL
+  METER_INSTALLATION
+  RATE_CHANGE
+}
+
+enum ReadingSource {
+  LANDLORD
+  TENANT
+}
+
+enum ReadingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum MeterEventType {
+  REPLACEMENT
+  RESET
+}
+
+enum InvoiceType {
+  PERIODIC
+  FINAL_SETTLEMENT
+  ADJUSTMENT
+}
+
+enum IssueStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+
+enum ItemType {
+  RENT
+  ELECTRICITY
+  WATER
+  SERVICE
+  MAINTENANCE
+  SURCHARGE
+  DISCOUNT
+  ADJUSTMENT
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  DEPOSIT_OFFSET
+}
+
+enum PaymentType {
+  RECEIPT
+  REFUND
+  REVERSAL
+}
+
+enum PaymentStatus {
+  CONFIRMED
+  REVERSED
+}
+
+enum ClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  EXPIRED
+  RENTED
+  BLOCKED
+  CLOSED
+}
+
+enum ClosureReason {
+  RENTED
+  EXPIRED
+  OWNER_REQUEST
+  MODERATION
+  UNIT_UNAVAILABLE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+  EXPIRED
+}
+
+enum RescheduleStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum RepairCategory {
+  ELECTRICITY
+  PLUMBING
+  FURNITURE
+  STRUCTURE
+  INTERNET
+  OTHER
+}
+
+enum RepairLocation {
+  UNIT
+  COMMON_AREA
+}
+
+enum RepairPriority {
+  NORMAL
+  LOW
+  HIGH
+  URGENT
+}
+
+enum RepairStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REOPENED
+  REJECTED
+  CANCELLED
+}
+
+enum Responsibility {
+  UNDETERMINED
+  LANDLORD
+  TENANT
+  SHARED
+  DISPUTED
+}
+
+enum CostStatus {
+  NOT_REQUIRED
+  PENDING_CONFIRMATION
+  CONFIRMED
+  DISPUTED
+  BILLED
+  DEDUCTED_FROM_DEPOSIT
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+  REMOVED
+  UNDER_REVIEW
+}
+
+enum ReportReason {
+  FAKE_LISTING
+  INCORRECT_PRICE
+  UNAVAILABLE_UNIT
+  MISLEADING_INFORMATION
+  FAKE_REVIEW
+  HARASSMENT
+  SPAM
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+enum NoticeType {
+  INVITATION
+  CONTRACT_EXPIRING
+  MOVE_OUT
+  METER_REMINDER
+  METER_REJECTED
+  INVOICE_ISSUED
+  PAYMENT_DUE
+  PAYMENT_CONFIRMED
+  APPOINTMENT
+  MAINTENANCE
+  REVIEW
+  MODERATION
+}

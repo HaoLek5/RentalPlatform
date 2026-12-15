@@ -1,0 +1,35 @@
+{
+  "name": "@rent/api",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "ts-node src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@rent/database": "workspace:*",
+    "@rent/shared": "workspace:*",
+    "@nestjs/common": "11",
+    "@nestjs/core": "11",
+    "@nestjs/platform-express": "11",
+    "@nestjs/swagger": "11",
+    "@nestjs/passport": "11",
+    "@nestjs/jwt": "11",
+    "passport": "0.7",
+    "passport-jwt": "4",
+    "reflect-metadata": "0.2",
+    "rxjs": "7",
+    "class-transformer": "0.5",
+    "class-validator": "0.14",
+    "dotenv": "17"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22",
+    "ts-node": "10",
+    "@types/express": "5",
+    "@types/passport-jwt": "4"
+  }
+}

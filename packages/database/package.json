@@ -1,0 +1,21 @@
+{
+  "name": "@rent/database",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ../../scripts/sync.mjs",
+    "typecheck": "tsc --noEmit",
+    "generate": "prisma generate",
+    "deploy": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22",
+    "prisma": "6.19.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}
