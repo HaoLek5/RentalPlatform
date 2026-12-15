@@ -1,4 +1,5 @@
 import { z } from "zod";
+export * from "./auth";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });
@@ -7,7 +8,12 @@ export const roles = z.enum(["USER", "ADMIN"]);
 export const modes = z.enum(["TENANT", "LANDLORD"]);
 export type UserMode = z.infer<typeof modes>;
 export type ApiError = {
-  error: { code: number; message: string | string[]; path: string };
+  error: {
+    code: number;
+    reason?: string;
+    message: string | string[];
+    path: string;
+  };
 };
 export const universities = [
   {

@@ -9,27 +9,34 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@rent/database": "workspace:*",
-    "@rent/shared": "workspace:*",
     "@nestjs/common": "11",
     "@nestjs/core": "11",
+    "@nestjs/jwt": "11",
+    "@nestjs/passport": "11",
     "@nestjs/platform-express": "11",
     "@nestjs/swagger": "11",
-    "@nestjs/passport": "11",
-    "@nestjs/jwt": "11",
+    "hash-wasm": "^4.12.0",
+    "@rent/database": "workspace:*",
+    "@rent/shared": "workspace:*",
+    "class-transformer": "0.5",
+    "class-validator": "0.14",
+    "cookie": "^1.0.2",
+    "dotenv": "17",
+    "nodemailer": "^10.6.7",
     "passport": "0.7",
     "passport-jwt": "4",
     "reflect-metadata": "0.2",
     "rxjs": "7",
-    "class-transformer": "0.5",
-    "class-validator": "0.14",
-    "dotenv": "17"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "@types/node": "22",
-    "ts-node": "10",
     "@types/express": "5",
-    "@types/passport-jwt": "4"
+    "@types/node": "22",
+    "@types/nodemailer": "^8.0.2",
+    "@types/passport-jwt": "4",
+    "mailparser": "^3.15.5",
+    "smtp-server": "^3.21.12",
+    "ts-node": "10",
+    "typescript": "5.9.3"
   }
 }

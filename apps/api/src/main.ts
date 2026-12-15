@@ -7,9 +7,7 @@ import {
   ExceptionFilter,
   Get,
   HttpException,
-  Injectable,
   Module,
-  OnModuleDestroy,
   ValidationPipe,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -19,16 +17,12 @@ import {
   ApiOperation,
   ApiOkResponse,
 } from "@nestjs/swagger";
-import { PrismaClient } from "@rent/database";
+import { Database, DatabaseModule } from "./database";
+import { AuthModule } from "./auth/auth.module";
+import { webOrigin } from "./auth/config";
 import type { HealthResponse, ApiError } from "@rent/shared";
 import type { Response, Request } from "express";
 
-@Injectable()
-class Database extends PrismaClient implements OnModuleDestroy {
-  async onModuleDestroy() {
-    await this.$disconnect();
-  }
-}
 @Catch()
 class ApiExceptions implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -45,7 +39,12 @@ class ApiExceptions implements ExceptionFilter {
           : ((raw as { message?: string | string[] })?.message ??
             "Yêu cầu không hợp lệ");
     const body: ApiError = {
-      error: { code, message, path: http.getRequest<Request>().path },
+      error: {
+        code,
+        message,
+        path: http.getRequest<Request>().path,
+        reason: code < 500 ? (raw as { reason?: string })?.reason : undefined,
+      },
     };
     http.getResponse<Response>().status(code).json(body);
   }
@@ -68,12 +67,15 @@ class HealthController {
     return { data: { status: "ready" } };
   }
 }
-@Module({ controllers: [HealthController], providers: [Database] })
+@Module({
+  imports: [DatabaseModule, AuthModule],
+  controllers: [HealthController],
+})
 class AppModule {}
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix("api");
-  app.enableCors({ origin: process.env.WEB_ORIGIN ?? "http://localhost:3000" });
+  app.enableCors({ origin: webOrigin, credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -85,7 +87,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const spec = new DocumentBuilder()
     .setTitle("Rental API")
-    .setVersion("0.1")
+    .setVersion("0.2")
     .addBearerAuth()
     .build();
   SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, spec));

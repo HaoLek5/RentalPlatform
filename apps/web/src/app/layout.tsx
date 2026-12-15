@@ -1,6 +1,6 @@
 import "./globals.css";
 import Providers from "./providers";
-export const metadata = { title: "Nhà thuê · Môi trường phát triển" };
+export const metadata = { title: "Nhà thuê · Tài khoản" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">

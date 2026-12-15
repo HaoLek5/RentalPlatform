@@ -9,6 +9,9 @@
     "db:generate": "pnpm --filter @rent/database generate",
     "db:deploy": "pnpm --filter @rent/database run deploy",
     "test": "node --test tests/*.test.mjs",
+    "mail:dev": "node apps/api/scripts/inbox.mjs",
+    "review:local": "node scripts/review.mjs",
+    "test:auth": "node --test apps/api/test/auth.test.mjs",
     "build:local": "pnpm db:generate && pnpm -r run build",
     "dev:local": "pnpm db:generate && pnpm --filter ./packages/* run build && pnpm --parallel --filter ./apps/* run dev",
     "typecheck:local": "pnpm -r run typecheck"
