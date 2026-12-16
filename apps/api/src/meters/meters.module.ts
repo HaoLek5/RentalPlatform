@@ -19,6 +19,9 @@ import { DatabaseModule } from "../database";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { Meters } from "./meters.service";
+import { ReadingController } from "./reading.controller";
+import { Readings } from "./readings.service";
+import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
 
 type Owner = { user: { id: string } };
 function body(input: z.ZodType) {
@@ -98,7 +101,12 @@ class MeterController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  providers: [OwnerGuard, Meters],
-  controllers: [MeterController],
+  providers: [
+    OwnerGuard,
+    Meters,
+    Readings,
+    { provide: ImageStore, useClass: LocalImageStore },
+  ],
+  controllers: [MeterController, ReadingController],
 })
 export class MetersModule {}

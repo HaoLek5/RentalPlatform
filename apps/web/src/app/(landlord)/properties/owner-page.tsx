@@ -56,6 +56,9 @@ export function OwnerPage({
           <Link href="/meters" className="hover:underline">
             Đồng hồ
           </Link>
+          <Link href="/readings" className="hover:underline">
+            Chốt chỉ số
+          </Link>
         </nav>
       )}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">

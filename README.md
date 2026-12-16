@@ -1,4 +1,13 @@
-# Nhà thuê · Phase 7B
+# Nhà thuê · Phase 7C
+
+## Nghiệm thu chốt chỉ số định kỳ
+
+1. Dùng hợp đồng ACTIVE đã bàn giao, có phí theo đồng hồ và mốc nhận phòng hoặc lắp mới. Chủ trọ mở [Chốt chỉ số](http://localhost:3000/readings), chọn khu, tháng và giờ ghi theo giờ Việt Nam. Bảng hiển thị các phòng đang thuê có đồng hồ tương ứng.
+2. Nhập tối đa 100 ô mỗi lần. Các ô trống được bỏ qua. Một dòng sai hoặc thay đổi ở tab khác sẽ hủy toàn bộ lần lưu. Giờ ghi chung phải sau mốc trước, nằm trong tháng đã chọn và không thuộc tương lai. Chỉ số không giảm trong cùng chu kỳ.
+3. Dùng tài khoản thành viên đã xác nhận và còn trong thời gian ở, mở [Hợp đồng của tôi](http://localhost:3000/tenancy). Nhập số và đính kèm ảnh tĩnh JPEG, PNG hoặc WebP tối đa 10 MiB cho tháng hiện tại. Mỗi đồng hồ chỉ nhận một bản chờ duyệt mỗi kỳ. Người ở ghép có thể xem trạng thái, ảnh chỉ dành cho chủ trọ và người gửi còn quyền truy cập.
+4. Chủ trọ chọn **Cập nhật**, lọc **Chờ duyệt**, mở ảnh để đối chiếu và duyệt hoặc từ chối. Cần ghi lý do nếu đổi số hoặc từ chối. Người thuê chọn **Cập nhật** để xem kết quả và gửi lại nếu bị từ chối.
+5. Với số đã chốt, chọn **Điều chỉnh** để tạo phiên bản thay thế. Hệ thống giữ số gốc và liên kết phiên bản, kiểm tra các mốc trước và sau, khóa số đã tham chiếu trong hóa đơn. Thử `pnpm test:meters` sau khi build với PostgreSQL thử nghiệm.
+6. Tổng hợp lượng tiêu thụ và cảnh báo bất thường thuộc 7D. Chưa phát hành hóa đơn trong bước này.
 
 ## Nghiệm thu đồng hồ và bàn giao
 
