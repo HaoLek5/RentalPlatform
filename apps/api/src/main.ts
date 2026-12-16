@@ -2,6 +2,7 @@ import "reflect-metadata";
 import "dotenv/config";
 import { AdminModule } from "./admin/admin.module";
 import { ResidentsModule } from "./residents/residents.module";
+import { ContractsModule } from "./contracts/contracts.module";
 import { PropertiesModule } from "./properties/properties.module";
 import { UsersModule } from "./users/users.module";
 import {
@@ -79,6 +80,7 @@ class HealthController {
     AdminModule,
     PropertiesModule,
     ResidentsModule,
+    ContractsModule,
   ],
   controllers: [HealthController],
 })

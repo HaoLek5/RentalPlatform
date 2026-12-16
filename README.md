@@ -1,4 +1,12 @@
-# Nhà thuê · Phase 6A
+# Nhà thuê · Phase 6B
+
+## Nghiệm thu hợp đồng nháp
+
+1. Dùng tài khoản USER mở [Hợp đồng](http://localhost:3000/contracts). Chọn khu trọ hoạt động và phòng sẵn sàng. Giá và cọc lấy gợi ý khi chọn phòng. Thử đổi giá, lưu và mở lại để đối chiếu.
+2. Thử phòng tối đa hai người. An đại diện suốt kỳ, Bình ra ngày 15 và Chi vào ngày 15. Đổi ngày vào của Chi thành 14 để thấy cảnh báo. Thử thay đại diện bằng hai khoảng nối tiếp. Ngày ra và ngày kết thúc không tính vào thời gian ở.
+3. Thử nước theo đồng hồ hoặc đầu người, gửi xe theo số lượng và Internet cố định. Mỗi khoản áp dụng cả kỳ thuê, có tên riêng trong hợp đồng. Tiền đồng truyền dạng chuỗi, đơn giá dịch vụ cho phép bốn chữ số thập phân.
+4. Mở cùng bản nháp ở hai tab và lưu lần lượt. Tab thứ hai cần tải lại để đối chiếu. Phòng được cố định sau khi tạo. Bản nháp chưa giữ lịch, chưa gửi lời mời, chưa thu cọc và chưa phát hành hóa đơn.
+5. Chạy `pnpm test:contracts` sau khi build với TEST_DATABASE_URL và quyền CREATEDB. Xem GET, POST /api/contracts và GET, PUT /api/contracts/{id} trong [Swagger](http://localhost:3001/api/docs). Giá thuê nằm trong ContractRentPeriod. Phí nhập trực tiếp vào ContractService, chưa có serviceId. Khi xác lập ở 6C cần gắn dịch vụ, kiểm tra lại lịch, cư dân và chốt phiên bản.
 
 ## Nghiệm thu hồ sơ cư dân
 
