@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ownerLease, draftView, localDay, type OwnerLease } from "@rent/shared";
 import { Button } from "@/components/ui/button";
 import { Summary, Stay } from "@/components/lease-summary";
+import { RateForm } from "../services/rate-form";
 import { authenticated, errorText } from "@/lib/session";
 import { field, secondary } from "../properties/labels";
 
@@ -116,6 +117,7 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
       </summary>
       <div className="mt-5 grid gap-5">
         <Summary lease={c} />
+        <RateForm key={c.updatedAt} lease={c} />
         {c.status === "SCHEDULED" ? (
           <form
             className="flex flex-wrap items-end gap-3"

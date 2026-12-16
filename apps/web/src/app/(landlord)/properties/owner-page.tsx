@@ -39,7 +39,7 @@ export function OwnerPage({
       {profile.data?.role === "USER" && (
         <nav
           aria-label="Chủ trọ"
-          className="mx-auto flex max-w-6xl gap-5 px-4 pt-5 text-sm font-semibold sm:px-8"
+          className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 pt-5 text-sm font-semibold sm:px-8"
         >
           <Link href="/properties" className="hover:underline">
             Khu trọ
@@ -49,6 +49,9 @@ export function OwnerPage({
           </Link>
           <Link href="/contracts" className="hover:underline">
             Hợp đồng
+          </Link>
+          <Link href="/services" className="hover:underline">
+            Dịch vụ
           </Link>
         </nav>
       )}

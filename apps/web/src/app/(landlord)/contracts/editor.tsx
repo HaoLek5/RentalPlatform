@@ -17,8 +17,9 @@ import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { field, secondary, timing } from "../properties/labels";
 import { Fees, options, proration } from "./fees";
+import { CatalogPicker } from "../services/catalog";
 
-function useChoices<T extends z.ZodType>(
+export function useChoices<T extends z.ZodType>(
   owner: string,
   path: string,
   status: string,
@@ -184,6 +185,7 @@ export function Editor({
                   choose(id);
                   patch({
                     unitId: "",
+                    fees: draft.fees.filter((f) => !f.serviceId),
                     monthlyRent: "",
                     depositRequired: "0",
                     rentTiming:
@@ -218,6 +220,7 @@ export function Editor({
                   );
                   patch({
                     unitId: u?.id ?? "",
+                    fees: draft.fees.filter((f) => !f.serviceId),
                     monthlyRent: u?.suggestedRent ?? "",
                     depositRequired: u?.suggestedDeposit ?? "0",
                   });
@@ -455,6 +458,15 @@ export function Editor({
         </section>
         <section className={section}>
           <h2 className={title}>Phí định kỳ</h2>
+          {property && draft.unitId && (
+            <CatalogPicker
+              owner={owner}
+              property={property}
+              unit={draft.unitId}
+              fees={draft.fees}
+              add={(f) => patch({ fees: [...draft.fees, f] })}
+            />
+          )}
           <Fees fees={draft.fees} onChange={(fees) => patch({ fees })} />
           <label>
             Điều khoản khác

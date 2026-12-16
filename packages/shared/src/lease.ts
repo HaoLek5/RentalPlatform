@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { draftInput } from "./contract";
+import { draftInput, feeInput } from "./contract";
 
 export const leaseVersion = z.strictObject({ updatedAt: z.iso.datetime() });
 export const handoverInput = leaseVersion.extend({
@@ -23,6 +23,13 @@ export const leaseTerms = draftInput
     status: z.enum(["ACTIVE", "SCHEDULED"]),
     updatedAt: z.iso.datetime(),
     actualMoveInDate: z.iso.date().nullable(),
+    fees: z.array(
+      feeInput.extend({
+        id: z.uuid(),
+        effectiveFrom: z.iso.date(),
+        effectiveTo: z.iso.date().nullable(),
+      }),
+    ),
   });
 export const stay = z.object({
   fullName: z.string(),

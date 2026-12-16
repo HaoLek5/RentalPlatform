@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
 import { validateDraft, type DraftInput, type DraftView } from "@rent/shared";
 import { Database } from "../database";
+import { checkLinks } from "../services/catalog";
 import {
   unit,
   nextTime,
@@ -112,6 +113,7 @@ export async function read(
       moveOutDate: m.moveOutDate && day(m.moveOutDate),
     })),
     fees: c.contractServiceAsContract.map((f) => ({
+      ...(f.serviceId ? { serviceId: f.serviceId } : {}),
       name: f.name,
       category: f.category,
       billingMethod: f.billingMethod,
@@ -171,6 +173,7 @@ export class ContractsService {
         throw new ConflictException("Cần khu trọ hoạt động và phòng sẵn sàng.");
       const problem = validateDraft(input, view.maxOccupants);
       if (problem) throw new BadRequestException(problem);
+      await checkLinks(tx, parent.id, unitId, fees);
       const ids = [...new Set(members.map((m) => m.residentId))];
       const residents = await tx.$queryRaw<
         { id: string }[]

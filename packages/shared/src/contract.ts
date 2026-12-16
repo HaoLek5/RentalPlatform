@@ -57,7 +57,9 @@ export const draftInput = z.strictObject({
   rentProration: policy,
   terms: z.string().trim().max(5000).nullable(),
   members: z.array(member).min(1).max(200),
-  fees: z.array(feeInput).max(100),
+  fees: z
+    .array(feeInput.extend({ serviceId: z.uuid().toLowerCase().optional() }))
+    .max(100),
 });
 export const draftUpdate = draftInput.extend({ updatedAt: z.iso.datetime() });
 export const draftCard = z.object({
@@ -80,7 +82,7 @@ export const draftQuery = z.strictObject({
 });
 export type DraftInput = z.infer<typeof draftInput>;
 export type DraftView = z.infer<typeof draftView>;
-export type DraftFee = z.infer<typeof feeInput>;
+export type DraftFee = DraftInput["fees"][number];
 
 export function validateDraft(
   d: DraftInput,
@@ -111,8 +113,15 @@ export function validateDraft(
     if (present.length > capacity)
       return "Vượt sức chứa " + capacity + " người vào ngày " + date + ".";
   }
+  return validateFees(d.fees);
+}
+export function validateFees(fees: DraftFee[]) {
   const names = new Set<string>();
-  for (const f of d.fees) {
+  const linked = new Set<string>();
+  for (const f of fees) {
+    if (f.serviceId && linked.has(f.serviceId))
+      return "Dịch vụ đã có trong hợp đồng.";
+    if (f.serviceId) linked.add(f.serviceId);
     const key = f.name.normalize("NFC").toLowerCase().replace(/\s+/g, " ");
     if (names.has(key)) return "Trùng tên phí " + f.name + ".";
     names.add(key);

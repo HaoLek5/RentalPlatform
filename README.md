@@ -1,4 +1,13 @@
-# Nhà thuê · Phase 6C
+# Nhà thuê · Phase 7A
+
+## Nghiệm thu dịch vụ và phiên bản giá
+
+1. Đăng nhập USER, mở [Dịch vụ](http://localhost:3000/services), chọn khu trọ đang hoạt động và thêm dịch vụ dùng chung. Đổi tên, đơn giá, số lượng hoặc cách thu tại đây. Để thay nhóm, đơn vị hay phương pháp tính, tạo dịch vụ mới và tắt dịch vụ cũ.
+2. Chọn một phòng sẵn sàng. Chế độ **Theo khu** nhận mặc định mới nhất. **Giá riêng** lưu riêng giá, số lượng, thời điểm thu và quy tắc tháng lẻ. **Tắt cho phòng** loại dịch vụ khỏi danh sách chọn. Tắt toàn khu ưu tiên hơn mọi tùy chỉnh.
+3. Trong [Hợp đồng](http://localhost:3000/contracts), thêm phí từ danh mục phòng hoặc nhập tay. Đổi phòng sẽ bỏ phí đã chọn từ danh mục. Bản nháp giữ giá đã lưu, kiểm tra lại khả năng sử dụng dịch vụ lúc xác lập. Phí riêng nhập tay của 6C được giữ độc lập.
+4. Mở hợp đồng đã xác lập, chọn **Điều chỉnh giá dịch vụ**. Nhập giá mới, ngày hiệu lực và lý do, kiểm tra thông tin rồi xác nhận. Chỉ thêm phiên bản sau mốc cuối, từ hôm nay và trước ngày hết hạn. Khoảng giá tính từ ngày đầu đến trước ngày kết thúc. Chủ trọ và người thuê xem được từng khoảng giá.
+5. Giá theo đồng hồ đổi giữa tháng cần đúng một chỉ số RATE_CHANGE đã duyệt của đúng hợp đồng, phòng và loại đồng hồ trong ngày hiệu lực theo giờ Việt Nam. Giao diện ghi và duyệt chỉ số thuộc các đợt tiếp theo. Ngày đầu tháng là ranh giới kỳ mặc định.
+6. Chạy `pnpm test:contracts` với PostgreSQL thử nghiệm sau khi build. Kiểm tra phân quyền, khôi phục mặc định, cập nhật đồng thời, giữ giá cũ và chốt chỉ số.
 
 ## Nghiệm thu xác lập và nhận phòng
 

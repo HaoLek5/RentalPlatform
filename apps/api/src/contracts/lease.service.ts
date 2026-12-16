@@ -14,6 +14,7 @@ import {
   type Tx,
 } from "../properties/unit-store";
 import { read } from "./contracts.service";
+import { checkLinks } from "../services/catalog";
 import { includeLease, ownerView, today, mine } from "./lease-view";
 
 export async function locked(tx: Tx, ownerId: string, id: string) {
@@ -137,6 +138,7 @@ export class LeaseService {
           });
         } else {
           const draft = await read(tx, ownerId, id);
+          await checkLinks(tx, parent.id, c.unitId, draft.fees);
           const error = validateDraft(draft, view.maxOccupants);
           if (error) throw new ConflictException(error);
           const property = await tx.property.findUniqueOrThrow({
@@ -178,6 +180,7 @@ export class LeaseService {
               f.effectiveTo?.getTime() !== c.endDate?.getTime()
             )
               throw new ConflictException("Kiểm tra kỳ áp dụng phí.");
+            if (f.serviceId) continue;
             const service = await tx.service.create({
               data: {
                 propertyId: parent.id,

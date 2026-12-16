@@ -29,7 +29,7 @@ export function options(labels: Record<string, string>) {
     </option>
   ));
 }
-function defaults(category: DraftFee["category"]): DraftFee {
+export function defaults(category: DraftFee["category"]): DraftFee {
   const meter = category === "WATER" || category === "ELECTRICITY";
   return {
     category,
@@ -45,7 +45,9 @@ function defaults(category: DraftFee["category"]): DraftFee {
 export function Fees({
   fees,
   onChange,
+  single,
 }: {
+  single?: "create" | "edit" | "room";
   fees: DraftFee[];
   onChange: (fees: DraftFee[]) => void;
 }) {
@@ -84,6 +86,7 @@ export function Fees({
             <label>
               Nhóm phí
               <select
+                disabled={!!f.serviceId || (!!single && single !== "create")}
                 className={field}
                 value={f.category}
                 onChange={(e) =>
@@ -96,6 +99,8 @@ export function Fees({
             <label>
               Tên phí
               <input
+                name="feeName"
+                disabled={single === "room"}
                 required
                 maxLength={100}
                 className={field}
@@ -108,6 +113,7 @@ export function Fees({
               <select
                 className={field}
                 name="method"
+                disabled={!!f.serviceId || (!!single && single !== "create")}
                 value={f.billingMethod}
                 onChange={(e) =>
                   method(e.target.value as DraftFee["billingMethod"])
@@ -133,6 +139,7 @@ export function Fees({
             <label>
               Đơn vị
               <input
+                disabled={!!f.serviceId || (!!single && single !== "create")}
                 required
                 maxLength={30}
                 className={field}
@@ -185,23 +192,27 @@ export function Fees({
                 </select>
               </label>
             )}
-            <button
-              type="button"
-              className="self-end py-3 text-rose-800"
-              onClick={() => onChange(fees.filter((_, n) => n !== i))}
-            >
-              Bỏ phí
-            </button>
+            {!single && (
+              <button
+                type="button"
+                className="self-end py-3 text-rose-800"
+                onClick={() => onChange(fees.filter((_, n) => n !== i))}
+              >
+                Bỏ phí
+              </button>
+            )}
           </div>
         );
       })}
-      <button
-        className={secondary + " justify-self-start"}
-        type="button"
-        onClick={() => onChange([...fees, defaults("WATER")])}
-      >
-        Thêm phí
-      </button>
+      {!single && (
+        <button
+          className={secondary + " justify-self-start"}
+          type="button"
+          onClick={() => onChange([...fees, defaults("WATER")])}
+        >
+          Thêm phí
+        </button>
+      )}
     </>
   );
 }

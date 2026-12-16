@@ -11,7 +11,9 @@ import type { Tx } from "../properties/unit-store";
 
 export const includeLease = {
   contractRentPeriodAsContract: { orderBy: { effectiveFrom: "asc" } },
-  contractServiceAsContract: { orderBy: { name: "asc" } },
+  contractServiceAsContract: {
+    orderBy: [{ name: "asc" }, { effectiveFrom: "asc" }],
+  },
   contractMemberAsContract: {
     orderBy: [{ moveInDate: "asc" }, { id: "asc" }],
     include: {
@@ -65,6 +67,9 @@ function common(c: Lease) {
     depositRequired: c.depositRequired.toFixed(),
     monthlyRent: c.contractRentPeriodAsContract[0]?.monthlyRent.toFixed(),
     fees: c.contractServiceAsContract.map((f) => ({
+      id: f.id,
+      effectiveFrom: date(f.effectiveFrom),
+      effectiveTo: f.effectiveTo && date(f.effectiveTo),
       name: f.name,
       category: f.category,
       unitLabel: f.unitLabel,

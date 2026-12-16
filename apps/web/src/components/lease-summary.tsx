@@ -51,12 +51,17 @@ export function Summary({ lease: c }: { lease: LeaseTerms | DraftView }) {
         </p>
       </div>
       {c.fees.map((f) => (
-        <p key={f.name}>
+        <p key={"id" in f ? f.id : f.name}>
           <strong>{f.name}</strong> · {methods[f.billingMethod]} ·{" "}
           {f.quantity && f.quantity + " × "}
           {f.unitPrice} ₫/{f.unitLabel} · {timing[f.billingTiming]}
           {f.prorationPolicy !== "NOT_APPLICABLE" &&
             " · " + proration[f.prorationPolicy]}
+          {"effectiveFrom" in f && (
+            <span className="block text-xs text-stone-600">
+              Hiệu lực {period(f.effectiveFrom, f.effectiveTo)}
+            </span>
+          )}
         </p>
       ))}
       {c.terms && <p className="whitespace-pre-wrap">{c.terms}</p>}

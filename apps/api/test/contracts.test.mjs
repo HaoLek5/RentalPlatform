@@ -6,7 +6,7 @@ import { adminFixture } from "./admin-fixture.mjs";
 import { SMTPServer } from "smtp-server";
 import { simpleParser } from "mailparser";
 
-test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
+test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   const mail = [];
   const smtp = new SMTPServer({
     disabledCommands: ["AUTH", "STARTTLS"],
@@ -118,7 +118,11 @@ test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
   const draft = await read(create(), 201),
     path = "/contracts/" + draft.id;
   const change = (input = {}, token = mine) =>
-    call(path, token, "PUT", { ...data, updatedAt: draft.updatedAt, ...input });
+    call(path, token, "PUT", {
+      ...data,
+      updatedAt: draft.updatedAt,
+      ...input,
+    });
   await t.test(
     "Same-day turnover, private terms, owner isolation",
     async () => {
@@ -211,10 +215,11 @@ test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
       await read(change({ updatedAt: latest.updatedAt }), 404);
     },
   );
-  const day = new Intl.DateTimeFormat("sv-SE", {
+  const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date());
-  const tomorrow = new Date(+new Date(day) + 86400000)
+  const day = new Date(+new Date(today) - 86400000).toISOString().slice(0, 10);
+  const tomorrow = new Date(+new Date(today) + 86400000)
     .toISOString()
     .slice(0, 10);
   const post = (url, data, token = mine) => call(url, token, "POST", data);
@@ -240,7 +245,73 @@ test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
       member(b, tomorrow, null, "PRIMARY"),
     ],
   };
-  const d = await read(create(input), 201);
+  const catalog = "/properties/" + property.id + "/services";
+  const roomCatalog = catalog + "?unitId=" + unit.id;
+  const wifi = {
+    ...water,
+    category: "INTERNET",
+    name: "Internet",
+    unitLabel: "phòng",
+    unitPrice: "80000",
+    billingMethod: "FIXED",
+    prorationPolicy: "ACTUAL_DAYS",
+  };
+  const base = { ...wifi, isActive: true };
+  const { id: serviceId } = await read(post(catalog, base), 201);
+  const servicePath = catalog + "/" + serviceId;
+  const roomPath = servicePath + "/units/" + unit.id;
+  const config = async () => (await read(call(roomCatalog, mine)))[0];
+  const put = (path, data) => call(path, mine, "PUT", data);
+  await t.test(
+    "7A · catalog isolation, override, reset, disable and stale configuration",
+    async () => {
+      await read(call(catalog, other), 404);
+      await read(call(catalog, admin), 403);
+      await read(post(catalog, base), 409);
+      const { updatedAt } = await config();
+      const off = { updatedAt, mode: "OFF", settings: null };
+      await read(put(roomPath, off));
+      assert.equal((await config()).effective, null);
+      await read(put(roomPath, off), 409);
+      await read(create({ ...input, fees: [{ ...wifi, serviceId }] }), 409);
+      await read(
+        put(roomPath, {
+          ...off,
+          mode: "INHERIT",
+          updatedAt: (await config()).updatedAt,
+        }),
+      );
+      assert.deepEqual((await config()).effective, wifi);
+      await read(
+        put(roomPath, {
+          updatedAt: (await config()).updatedAt,
+          mode: "CUSTOM",
+          settings: {
+            unitPrice: "60000",
+            quantity: null,
+            prorationPolicy: wifi.prorationPolicy,
+            billingTiming: wifi.billingTiming,
+          },
+        }),
+      );
+      assert.equal((await config()).effective.unitPrice, "60000");
+      assert.equal(
+        (await read(call(catalog, mine)))[0].effective.unitPrice,
+        "80000",
+      );
+      await read(
+        create({ ...input, fees: [{ ...wifi, serviceId: unit.id }] }),
+        409,
+      );
+    },
+  );
+  const d = await read(
+    create({
+      ...input,
+      fees: [water, { ...(await config()).effective, serviceId }],
+    }),
+    201,
+  );
   const url = "/leases/" + d.id,
     establish = (draft, token = mine) =>
       post(
@@ -276,8 +347,11 @@ test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
           .serviceId,
       );
       assert.ok(
-        (await db.contractRentPeriod.findFirst({ where: { contractId: d.id } }))
-          .confirmedAt,
+        (
+          await db.contractRentPeriod.findFirst({
+            where: { contractId: d.id },
+          })
+        ).confirmedAt,
       );
       await read(establish(await read(create(input), 201)), 409);
       assert.deepEqual(await read(call("/leases", other)), []);
@@ -386,6 +460,118 @@ test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
       assert.equal(self.self.role, "MEMBER");
       assert.deepEqual(self.housemates, []);
       assert.ok(!JSON.stringify(self).includes(user.email));
+    },
+  );
+  await t.test(
+    "7A · contract price versions, isolation, concurrency and missing reading",
+    async () => {
+      await read(
+        put(servicePath, {
+          ...base,
+          updatedAt: (await config()).updatedAt,
+          unitPrice: "99000",
+        }),
+      );
+      const [active] = await read(call("/leases", mine));
+      const fee = active.fees.find((f) => f.category === "INTERNET");
+      assert.equal(fee.unitPrice, "60000");
+      assert.equal(
+        (await db.contractService.findUnique({ where: { id: fee.id } }))
+          .serviceId,
+        serviceId,
+      );
+      const rate = (f, from = tomorrow, actor = mine) =>
+        post(
+          url + "/fees/" + f.id + "/rates",
+          {
+            updatedAt: active.updatedAt,
+            effectiveFrom: from,
+            unitPrice: "70000",
+            reason: "Test",
+          },
+          actor,
+        );
+      await read(rate(fee, tomorrow, other), 404);
+      await read(rate(fee, day), 409);
+      const midMonth = tomorrow.endsWith("-01")
+        ? tomorrow.slice(0, 8) + "02"
+        : tomorrow;
+      await read(
+        rate(
+          active.fees.find((f) => f.category === "WATER"),
+          midMonth,
+        ),
+        409,
+      );
+      const results = await Promise.all([rate(fee), rate(fee)]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+      const [tenant] = await read(call("/tenancy", other));
+      assert.deepEqual(
+        tenant.fees
+          .filter((f) => f.category === "INTERNET")
+          .map((f) => [f.unitPrice, f.effectiveFrom, f.effectiveTo]),
+        [
+          ["60000", day, tomorrow],
+          ["70000", tomorrow, null],
+        ],
+      );
+      assert.equal((await read(call(catalog, mine))).length, 1);
+    },
+  );
+  await t.test(
+    "7A · metered rate at the approved local-day boundary",
+    async () => {
+      const [active] = await read(call("/leases", mine));
+      const water = active.fees.find((f) => f.category === "WATER");
+      const change = () =>
+        post(url + "/fees/" + water.id + "/rates", {
+          updatedAt: active.updatedAt,
+          effectiveFrom: today,
+          unitPrice: "17600.0001",
+          reason: "Test",
+        });
+      if (!today.endsWith("-01")) {
+        const meter = await db.meter.create({
+          data: {
+            unitId: unit.id,
+            type: "WATER",
+            installedAt: new Date(day),
+            initialValue: 0,
+          },
+        });
+        const reading = await db.meterReading.create({
+          data: {
+            meterId: meter.id,
+            contractId: d.id,
+            readingType: "RATE_CHANGE",
+            readingAt: new Date(today + "T00:00:00+07:00"),
+            submittedValue: 20,
+            submittedById: owner.id,
+            source: "LANDLORD",
+          },
+        });
+        await read(change(), 409);
+        await db.meterReading.update({
+          where: { id: reading.id },
+          data: {
+            approvedAt: new Date(),
+            approvedById: owner.id,
+            approvedValue: 20,
+            status: "APPROVED",
+          },
+        });
+      }
+      await read(change(), 201);
+      const [after] = await read(call("/tenancy", other));
+      assert.deepEqual(
+        after.fees
+          .filter((f) => f.category === "WATER")
+          .map((f) => [f.unitPrice, f.effectiveTo]),
+        [
+          ["15000.0001", today],
+          ["17600.0001", null],
+        ],
+      );
     },
   );
 });
