@@ -66,14 +66,26 @@ export async function preview(
   owner: string,
   id: string,
   input: PreviewInput,
+  excludeDraft?: string,
 ) {
+  if (new Set(input.manual.map((f) => f.feeId)).size !== input.manual.length)
+    throw new BadRequestException("Trùng phí nhập tay.");
   const c = await tx.contract.findFirst({
     where: {
       ...eligible(owner, input.period),
       id,
       unit: { property: { ownerId: owner } },
     },
-    select,
+    select: {
+      ...select,
+      invoiceAsContract: {
+        ...select.invoiceAsContract,
+        where: {
+          ...select.invoiceAsContract.where,
+          ...(excludeDraft ? { id: { not: excludeDraft } } : {}),
+        },
+      },
+    },
   });
   if (!c)
     throw new NotFoundException(
@@ -93,7 +105,18 @@ export async function preview(
       })
     )
       continue;
-    usage.set(month, await collect(tx, owner, c.unit.propertyId, month, c.id));
+    usage.set(
+      month,
+      await collect(
+        tx,
+        owner,
+        c.unit.propertyId,
+        month,
+        c.id,
+        false,
+        excludeDraft,
+      ),
+    );
   }
   return compute(c, input, usage);
 }
@@ -116,8 +139,6 @@ export class BillingService {
     );
   }
   run(owner: string, id: string, input: PreviewInput) {
-    if (new Set(input.manual.map((f) => f.feeId)).size !== input.manual.length)
-      throw new BadRequestException("Trùng phí nhập tay.");
     return this.db.$transaction((tx) => preview(tx, owner, id, input), {
       isolationLevel: "RepeatableRead",
     });

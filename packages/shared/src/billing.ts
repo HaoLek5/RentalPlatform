@@ -81,3 +81,39 @@ export type BillPreview = z.infer<typeof billPreview>;
 export type BillLine = z.infer<typeof billLine>;
 export type PreviewInput = z.infer<typeof previewInput>;
 export type ExtraCharge = z.infer<typeof extraCharge>;
+
+export const draftBatch = z
+  .strictObject({
+    period: billMonth,
+    rows: z
+      .array(
+        previewInput.omit({ period: true }).extend({ contractId: z.uuid() }),
+      )
+      .min(1)
+      .max(50),
+  })
+  .refine(
+    (x) => new Set(x.rows.map((r) => r.contractId)).size === x.rows.length,
+    "Trùng hợp đồng.",
+  );
+export const cancelInvoice = z.strictObject({
+  reason: z.string().trim().min(1).max(500),
+});
+export const draftOutcome = z.object({
+  contractId: z.uuid(),
+  code: z.string().optional(),
+  error: z.string().optional(),
+});
+export const invoiceView = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  room: z.string(),
+  contractCode: z.string(),
+  status: z.enum(["DRAFT", "ISSUED", "VOID"]),
+  dueDate: z.iso.date(),
+  totalAmount: z.string(),
+  lines: billLine.array(),
+  voidReason: z.string().nullable(),
+  payer: z.string().nullable(),
+});
+export type DraftBatch = z.infer<typeof draftBatch>;

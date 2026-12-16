@@ -1,4 +1,13 @@
-# Nhà thuê · Phase 8A
+# Nhà thuê · Phase 8B
+
+## Nghiệm thu hóa đơn định kỳ
+
+1. Mở [Tính tiền](http://localhost:3000/billing) bằng tài khoản chủ trọ. Chọn khu và tháng. Mở **Tạo nháp hàng loạt** để chọn tối đa 50 hợp đồng mỗi lần. Mỗi hợp đồng được xử lý riêng. Phòng thiếu dữ liệu sẽ hiện lỗi để xử lý sau.
+2. Với khoản nhập tay, phụ thu hoặc giảm giá, chọn từng hợp đồng, tính lại rồi bấm **Lưu bản nháp**. Thao tác hàng loạt chỉ tính các khoản tự động. Mỗi hợp đồng có tối đa một hóa đơn định kỳ chưa hủy trong tháng.
+3. Mở từng hóa đơn bên dưới, kiểm tra các dòng tiền và hạn thanh toán theo hợp đồng. **Phát hành** sẽ tính lại và so sánh dữ liệu với bản nháp. Nếu dữ liệu thay đổi, hủy nháp rồi tạo lại. Hệ thống lưu thông tin khu, phòng và người đại diện gần nhất tính đến cuối tháng thu khi phát hành.
+4. **Hủy hóa đơn** cần lý do. Chứng từ đã hủy vẫn nằm trong lịch sử. Hóa đơn có giao dịch liên quan, yêu cầu thanh toán hoặc điều chỉnh sẽ bị chặn hủy. Các thao tác tạo nháp, phát hành và hủy đều ghi nhật ký.
+
+## Phase 8A
 
 ## Nghiệm thu bảng tính tiền
 
@@ -7,7 +16,7 @@
 3. Đối chiếu điện nước với [Tiêu thụ](http://localhost:3000/usage). Thiếu mốc hoặc còn cảnh báo cần xác nhận thì bảng vẫn hiện các dòng tính được và để trống kết quả phải thu.
 4. Nhập đủ khoản thủ công (có thể nhập 0), thêm phụ thu hoặc giảm giá có tên nếu cần rồi chọn **Tính lại**. Mỗi dòng làm tròn đến đồng gần nhất, từ nửa đồng làm tròn lên. Tổng giảm giá không được vượt tổng trước giảm.
 
-Đây là bản xem trước. Đổi tháng, đổi hợp đồng hoặc tải lại trang sẽ mất các khoản nhập tay. Hai API tra cứu và tính thử không tạo hóa đơn, không ghi nhận thanh toán. Chạy `pnpm test:billing` sau khi build với `TEST_DATABASE_URL` trỏ tới PostgreSQL kiểm thử riêng.
+Đổi tháng, đổi hợp đồng hoặc tải lại trang sẽ mất các khoản nhập tay chưa lưu. Hai API tra cứu và tính thử không tạo hóa đơn, không ghi nhận thanh toán. Chạy `pnpm test:billing` sau khi build với `TEST_DATABASE_URL` trỏ tới PostgreSQL kiểm thử riêng.
 
 ## Phase 7D
 

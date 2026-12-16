@@ -26,6 +26,7 @@ export async function collect(
   period: string,
   only?: string,
   lock = false,
+  excludeDraft?: string,
 ) {
   if (period > monthVN())
     throw new BadRequestException("Không thể tổng hợp kỳ tương lai.");
@@ -88,7 +89,10 @@ export async function collect(
         },
       },
       invoiceAsContract: {
-        where: { issueStatus: { not: "VOID" } },
+        where: {
+          issueStatus: { not: "VOID" },
+          ...(excludeDraft ? { id: { not: excludeDraft } } : {}),
+        },
         select: {
           invoiceItemAsInvoice: {
             where: { startReadingId: { not: null } },

@@ -1,20 +1,21 @@
+﻿import { Detail } from "./detail";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   billPreview,
   previewInput,
-  type BillLine,
   type BillPreview,
   type ExtraCharge,
   type PreviewInput,
 } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
-import { field, secondary, timing, vnd } from "../properties/labels";
+import { SaveDraft } from "./register";
+import { field, secondary, vnd } from "../properties/labels";
 
 const date = (day: string) => day.split("-").reverse().join("/");
-const decimal = (v: string) => v.replace(".", ",");
+
 async function calculate(id: string, input: PreviewInput) {
   return billPreview.parse(
     await authenticated("/contracts/" + id + "/billing-preview", {
@@ -27,7 +28,9 @@ export function Preview({
   id,
   period,
   owner,
+  property,
 }: {
+  property: string;
   id: string;
   period: string;
   owner: string;
@@ -49,12 +52,30 @@ export function Preview({
       </p>
     );
   return query.data ? (
-    <Estimate initial={query.data} />
+    <Estimate
+      key={JSON.stringify(query.data.problems)}
+      initial={query.data}
+      owner={owner}
+      property={property}
+    />
   ) : (
     <p role="status">Đang tính các khoản thu…</p>
   );
 }
-function Estimate({ initial }: { initial: BillPreview }) {
+function Estimate({
+  initial,
+  owner,
+  property,
+}: {
+  initial: BillPreview;
+  owner: string;
+  property: string;
+}) {
+  const [savedInput, remember] = useState<PreviewInput>({
+    period: initial.period,
+    manual: [],
+    extras: [],
+  });
   const [manual, setManual] = useState<Record<string, string>>({}),
     [extras, setExtras] = useState<ExtraCharge[]>([]),
     [dirty, edit] = useState(false),
@@ -62,7 +83,8 @@ function Estimate({ initial }: { initial: BillPreview }) {
     [result, show] = useState(initial);
   const update = useMutation({
     mutationFn: (input: PreviewInput) => calculate(initial.contract.id, input),
-    onSuccess: (bill) => {
+    onSuccess: (bill, input) => {
+      remember(input);
       show(bill);
       edit(false);
     },
@@ -253,53 +275,19 @@ function Estimate({ initial }: { initial: BillPreview }) {
             </div>
           </div>
         )}
+        {ready && result.totalAmount !== null && (
+          <SaveDraft
+            owner={owner}
+            property={property}
+            input={savedInput}
+            id={result.contract.id}
+          />
+        )}
         <p className="text-xs text-stone-600">
-          Các khoản nhập tay chỉ dùng để tính thử. Đổi hợp đồng, tháng hoặc tải
-          lại trang sẽ xóa các khoản này.
+          Các khoản nhập tay chỉ được lưu khi tạo nháp. Kiểm tra lại từng dòng
+          trước khi phát hành.
         </p>
       </form>
     </div>
-  );
-}
-function Detail({ line: l }: { line: BillLine }) {
-  const s = l.calculationSnapshot;
-  const quantity =
-    s.personDays && s.basis.endsWith("ACTUAL_DAYS")
-      ? s.personDays + " ngày-người / " + s.divisor + " ngày"
-      : decimal(l.quantity) + " " + l.unitLabel;
-  return (
-    <article className="grid min-w-0 gap-1 border-t px-5 py-4 text-sm">
-      <div className="flex flex-wrap justify-between gap-2 font-semibold">
-        <span className="break-all">{l.name}</span>
-        <span className={l.type === "DISCOUNT" ? "text-emerald-800" : ""}>
-          {vnd(l.amount)}
-        </span>
-      </div>
-      <p className="text-xs text-stone-600">
-        {s.timing && timing[s.timing] + " · "}
-        {date(l.periodStart)} đến trước {date(l.periodEnd)}
-      </p>
-      {s.basis === "INCLUDED" ? (
-        <p>Đã bao gồm</p>
-      ) : (
-        s.timing && (
-          <p>
-            {quantity} × {decimal(l.unitPrice)} ₫
-          </p>
-        )
-      )}
-      {s.days && (
-        <p className="text-xs text-stone-600">
-          {s.basis.endsWith("FULL_PERIOD") ? "Trọn kỳ" : "Theo ngày thực tế"} ·{" "}
-          {s.days} ngày áp dụng
-          {s.divisor && s.divisor > 1 ? " / " + s.divisor + " ngày" : ""}
-        </p>
-      )}
-      {s.initial && s.final && (
-        <p>
-          Chỉ số {decimal(s.initial)} → {decimal(s.final)}
-        </p>
-      )}
-    </article>
   );
 }

@@ -20,7 +20,13 @@ import {
   ApiBody,
 } from "@nestjs/swagger";
 import { z } from "zod";
-import { billMonth, previewInput } from "@rent/shared";
+import {
+  billMonth,
+  previewInput,
+  draftBatch,
+  cancelInvoice,
+} from "@rent/shared";
+import { Invoices } from "./invoices";
 import { AccessGuard } from "../auth/access.guard";
 import { AuthModule } from "../auth/auth.module";
 import { DatabaseModule } from "../database";
@@ -38,7 +44,74 @@ const { $schema, ...schema } = z.toJSONSchema(previewInput, {
 @ApiBearerAuth()
 @UseGuards(AccessGuard, OwnerGuard)
 class BillingController {
-  constructor(private service: BillingService) {}
+  constructor(
+    private service: BillingService,
+    private invoices: Invoices,
+  ) {}
+  @Get("properties/:id/invoices")
+  @Header("Cache-Control", "private, no-store")
+  @ApiQuery({ name: "period", example: "2026-12" })
+  @ApiOperation({ summary: "Danh sách hóa đơn định kỳ theo khu và tháng" })
+  async list(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("period") period: unknown,
+  ) {
+    return {
+      data: await this.invoices.list(
+        user.id,
+        id,
+        parseInput(billMonth, period),
+      ),
+    };
+  }
+  @Post("properties/:id/invoices/drafts")
+  @HttpCode(200)
+  @ApiBody({
+    schema: z.toJSONSchema(draftBatch, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  @ApiOperation({ summary: "Tạo nháp độc lập cho tối đa 50 hợp đồng" })
+  async drafts(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.invoices.drafts(
+        user.id,
+        id,
+        parseInput(draftBatch, body),
+      ),
+    };
+  }
+  @Post("invoices/:id/issue")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Đối chiếu và phát hành nháp" })
+  async issue(@Req() { user }: Owner, @Param("id", ParseUUIDPipe) id: string) {
+    return { data: await this.invoices.change(user.id, id) };
+  }
+  @Post("invoices/:id/void")
+  @HttpCode(200)
+  @ApiBody({
+    schema: z.toJSONSchema(cancelInvoice, { target: "draft-7" }) as object,
+  })
+  @ApiOperation({ summary: "Hủy hóa đơn có lý do" })
+  async cancel(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.invoices.change(
+        user.id,
+        id,
+        parseInput(cancelInvoice, body).reason,
+      ),
+    };
+  }
   @Get("properties/:id/billing")
   @Header("Cache-Control", "private, no-store")
   @ApiQuery({ name: "period", example: "2026-12" })
@@ -80,6 +153,6 @@ class BillingController {
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [BillingController],
-  providers: [BillingService, OwnerGuard],
+  providers: [BillingService, OwnerGuard, Invoices],
 })
 export class BillingModule {}

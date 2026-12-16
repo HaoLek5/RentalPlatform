@@ -320,4 +320,59 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       await read(preview("2024-06"), 404);
     },
   );
+  const invoices = "/properties/" + property.id + "/invoices";
+  const batch = (rows) =>
+    call(invoices + "/drafts", mine, "POST", { period: "2024-05", rows });
+  const row = { contractId: c.id, ...input };
+  const list = () => read(call(invoices + "?period=2024-05", mine));
+  const action = (id, name, body, token = mine) =>
+    call("/invoices/" + id + "/" + name, token, "POST", body);
+  await t.test(
+    "8B independent drafts, owner scope, unique period, stale data",
+    async () => {
+      await read(call(invoices + "?period=2024-05", other), 404);
+      await read(batch([row, row]), 400);
+      const results = await read(batch([{ contractId: property.id }, row]));
+      assert.ok(results[0].error);
+      assert.ok(results[1].code);
+      assert.ok((await read(batch([row])))[0].error);
+      const [draft] = await list();
+      assert.equal(draft.totalAmount, "357500");
+      await read(action(draft.id, "issue", {}, other), 404);
+      await db.contract.update({
+        where: { id: c.id },
+        data: { paymentDueDay: 12 },
+      });
+      await read(action(draft.id, "issue", {}), 409);
+      await read(action(draft.id, "void", { reason: " " }), 400);
+      await read(action(draft.id, "void", { reason: "Đổi hạn" }));
+      await read(action(draft.id, "issue", {}), 409);
+    },
+  );
+  await t.test(
+    "8B concurrent requests, issue snapshot, void and audit",
+    async () => {
+      const attempts = await Promise.all([
+        read(batch([row])),
+        read(batch([row])),
+      ]);
+      assert.equal(attempts.flat().filter((r) => r.code).length, 1);
+      const [draft] = await list();
+      const results = await Promise.all([
+        action(draft.id, "issue", {}),
+        action(draft.id, "issue", {}),
+      ]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      const [issued] = await list();
+      assert.equal(issued.status, "ISSUED");
+      assert.equal(issued.payer, "B");
+      assert.deepEqual(issued.lines, draft.lines);
+      await read(action(draft.id, "void", { reason: "Lập lại" }));
+      assert.equal((await list())[0].status, "VOID");
+      assert.equal(
+        await db.auditLog.count({ where: { entityId: draft.id } }),
+        3,
+      );
+    },
+  );
 });

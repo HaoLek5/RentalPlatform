@@ -7,6 +7,7 @@ import { OwnerPage } from "../properties/owner-page";
 import { useChoices } from "../contracts/editor";
 import { field } from "../properties/labels";
 import { Preview } from "./preview";
+import { Register } from "./register";
 
 export default function Billing() {
   return (
@@ -24,14 +25,12 @@ function Picker({ owner }: { owner: string }) {
     enabled,
     retry: false,
     queryFn: async ({ signal }) =>
-      billTarget
-        .array()
-        .parse(
-          await authenticated("/properties/" + property + "/billing", {
-            params: { period },
-            signal,
-          }),
-        ),
+      billTarget.array().parse(
+        await authenticated("/properties/" + property + "/billing", {
+          params: { period },
+          signal,
+        }),
+      ),
   });
   const error = properties.error || contracts.error;
   return (
@@ -39,7 +38,7 @@ function Picker({ owner }: { owner: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Tính tiền thuê</h1>
         <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">
-          Xem trước
+          Hóa đơn định kỳ
         </span>
       </div>
       <p className="mt-2 text-sm text-stone-600">
@@ -104,12 +103,27 @@ function Picker({ owner }: { owner: string }) {
       {error ? (
         <p role="alert">{errorText(error)}</p>
       ) : id && enabled ? (
-        <Preview key={id + period} id={id} period={period} owner={owner} />
+        <Preview
+          key={id + period}
+          id={id}
+          period={period}
+          owner={owner}
+          property={property}
+        />
       ) : (
         <p className="rounded-2xl border bg-white p-6 text-sm">
-          Chọn hợp đồng đã nhận phòng để xem các khoản thu. Thao tác tại đây
-          chưa tạo hóa đơn hay ghi nhận công nợ.
+          Chọn hợp đồng để tính thử và nhập phí riêng, hoặc chọn nhiều phòng bên
+          dưới để tạo nháp.
         </p>
+      )}
+      {enabled && contracts.data && (
+        <Register
+          key={property + period}
+          owner={owner}
+          property={property}
+          period={period}
+          targets={contracts.data}
+        />
       )}
     </>
   );
