@@ -20,6 +20,6 @@ import { AuthGuardrails } from "./rate.guard";
     AccessGuard,
     JwtStrategy,
   ],
-  exports: [AccessGuard, SessionService],
+  exports: [AccessGuard, SessionService, Mailer, AuthGuardrails],
 })
 export class AuthModule {}

@@ -184,6 +184,17 @@ export class ResidentsService {
               "Email hoặc số điện thoại trùng với hồ sơ khác. Hãy kiểm tra trước khi lưu.",
           });
       }
+      // Restoring a previous address must never reactivate an old invitation.
+      if (current && contact.email !== current.email) {
+        await tx.residentInvitation.updateMany({
+          where: { residentId: current.id, status: "PENDING" },
+          data: { status: "REVOKED", revokedAt: new Date() },
+        });
+        await tx.contractMember.updateMany({
+          where: { residentId: current.id, confirmationStatus: "INVITED" },
+          data: { confirmationStatus: "UNCONFIRMED" },
+        });
+      }
       const data = {
         ...fields,
         dateOfBirth: dateOfBirth

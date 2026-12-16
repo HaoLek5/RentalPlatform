@@ -1,4 +1,13 @@
-# Nhà thuê · Phase 6B
+# Nhà thuê · Phase 6C
+
+## Nghiệm thu xác lập và nhận phòng
+
+1. Chuẩn bị hai tài khoản USER đã xác minh. Chủ trọ tạo hồ sơ cư dân với email tài khoản thứ hai. Có thể ghi nhận thành viên chưa có email và bổ sung sau.
+2. Mở [Hợp đồng](http://localhost:3000/contracts), lưu bản nháp và chọn **Xem và xác lập**. Kiểm tra giá, phí, người ở và khoảng ngày trước khi xác lập. Bản đã xác lập giữ lịch SCHEDULED, khóa nội dung và đóng tin đăng. Mỗi khoản phí nhập tay tạo một dịch vụ riêng cho khu trọ. Không tự gộp dịch vụ trùng tên giữa các hợp đồng.
+3. Mở hợp đồng chờ bàn giao. Chọn **Gửi lời mời** cho từng khoảng cư trú. Thư thử nghiệm nằm trong [hộp thư cục bộ](http://localhost:8025). Gửi lại, thu hồi hoặc đổi email hồ sơ sẽ vô hiệu hóa liên kết cũ. Mã dùng một lần, hiệu lực 72 giờ. Hệ thống chỉ lưu mã băm trong cơ sở dữ liệu.
+4. Dùng trình duyệt riêng đăng nhập đúng email người thuê, mở liên kết, kiểm tra thông tin rồi xác nhận hoặc từ chối. Trước khi nhận phòng, tài khoản chưa thấy hợp đồng trong [Hợp đồng của tôi](http://localhost:3000/tenancy).
+5. Khi thực tế đã giao phòng, chủ trọ xác nhận ngày nhận từ ngày bắt đầu đến hôm nay. Khách cũ còn ACTIVE sẽ chặn bàn giao. Người thuê đã xác nhận và đang trong khoảng ở mới thấy hợp đồng ACTIVE. Đại diện thấy thêm tên và ngày ở của các thành viên hiện tại. Để đổi đại diện, khai báo trước các khoảng vai trò nối tiếp trong bản nháp.
+6. Chạy `pnpm test:contracts` sau khi build. Các bài thử dùng PostgreSQL riêng và SMTP nội bộ. Đợt này chưa có quy trình sửa hợp đồng đã xác lập, thanh lý, thu cọc hay lập hóa đơn.
 
 ## Nghiệm thu hợp đồng nháp
 

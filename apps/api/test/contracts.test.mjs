@@ -3,14 +3,29 @@ import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { adminFixture } from "./admin-fixture.mjs";
+import { SMTPServer } from "smtp-server";
+import { simpleParser } from "mailparser";
 
-test("Phase 6B · contract drafts", { timeout: 90000 }, async (t) => {
+test("Phase 6B/6C · contracts", { timeout: 90000 }, async (t) => {
+  const mail = [];
+  const smtp = new SMTPServer({
+    disabledCommands: ["AUTH", "STARTTLS"],
+    authOptional: true,
+    onData(stream, session, done) {
+      simpleParser(stream).then(({ text }) => {
+        mail.push(text);
+        done();
+      }, done);
+    },
+  });
+  await new Promise((resolve) => smtp.listen(0, "127.0.0.1", resolve));
+  t.after(() => smtp.close());
   const server = createServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   const port = server.address().port;
   server.close();
-  const { db, api, origin, bootstrap, password, owner, user, pending } =
-    await adminFixture(t, port);
+  const { db, api, origin, bootstrap, password, owner, user, pending, closed } =
+    await adminFixture(t, port, { smtpPort: smtp.server.address().port });
   const call = (path, token, method = "GET", data) =>
     fetch(api + path, {
       method,
@@ -194,6 +209,183 @@ test("Phase 6B · contract drafts", { timeout: 90000 }, async (t) => {
         data: { status: "CANCELLED" },
       });
       await read(change({ updatedAt: latest.updatedAt }), 404);
+    },
+  );
+  const day = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date());
+  const tomorrow = new Date(+new Date(day) + 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const post = (url, data, token = mine) => call(url, token, "POST", data);
+  await db.user.update({
+    where: { id: closed.id },
+    data: { status: "ACTIVE" },
+  });
+  const roommate = await login(closed);
+  await db.resident.update({
+    where: { id: a.id },
+    data: { email: user.email },
+  });
+  await db.resident.update({
+    where: { id: b.id },
+    data: { email: closed.email },
+  });
+  const input = {
+    startDate: day,
+    endDate: null,
+    members: [
+      member(a, day, tomorrow, "PRIMARY"),
+      member(b, day, tomorrow),
+      member(b, tomorrow, null, "PRIMARY"),
+    ],
+  };
+  const d = await read(create(input), 201);
+  const url = "/leases/" + d.id,
+    establish = (draft, token = mine) =>
+      post(
+        "/leases/" + draft.id + "/establish",
+        { updatedAt: draft.updatedAt },
+        token,
+      );
+  let lease;
+  await t.test(
+    "Owner-only, two tabs, immutable snapshots and overlapping leases",
+    async () => {
+      await read(establish(d, other), 404);
+      await read(establish(d, admin), 403);
+      await db.listing.create({
+        data: {
+          unitId: unit.id,
+          title: "Test",
+          description: "Test",
+          slug: "test",
+          askingRent: 1,
+          status: "PUBLISHED",
+          availableFrom: new Date(day),
+          createdById: owner.id,
+        },
+      });
+      const res = await Promise.all([establish(d), establish(d)]);
+      assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
+      lease = await read(res.find((r) => r.ok));
+      assert.equal(lease.status, "SCHEDULED");
+      assert.equal((await db.listing.findFirst()).status, "RENTED");
+      assert.ok(
+        (await db.contractService.findFirst({ where: { contractId: d.id } }))
+          .serviceId,
+      );
+      assert.ok(
+        (await db.contractRentPeriod.findFirst({ where: { contractId: d.id } }))
+          .confirmedAt,
+      );
+      await read(establish(await read(create(input), 201)), 409);
+      assert.deepEqual(await read(call("/leases", other)), []);
+      await db.resident.update({
+        where: { id: a.id },
+        data: { fullName: "Changed" },
+      });
+      assert.equal(
+        (await read(call("/leases", mine)))[0].members.find(
+          (m) => m.email === user.email,
+        ).fullName,
+        "An",
+      );
+    },
+  );
+  const memberPath = (m) => url + "/members/" + m.id;
+  const send = async (m) => {
+    const result = await read(
+      post(memberPath(m) + "/invite", { email: m.email }),
+    );
+    assert.ok(
+      Math.abs(Date.parse(result.expiresAt) - Date.now() - 72 * 3600000) <
+        60000,
+    );
+    return { token: mail.at(-1).match(/#token=([\w-]+)/)[1] };
+  };
+  const accept = (data, token = other) => post("/tenancy/accept", data, token);
+  await t.test(
+    "Revocation, expiry, wrong account, reissue and concurrent acceptance",
+    async () => {
+      const rep = lease.members.find((m) => m.email === user.email);
+      const changed = await send(rep);
+      const profilePath = "/residents/" + a.id;
+      for (const email of [null, user.email]) {
+        const { updatedAt } = await read(call(profilePath, mine));
+        await read(call(profilePath, mine, "PATCH", { updatedAt, email }));
+      }
+      await read(accept(changed), 404);
+      const first = await send(rep);
+      await read(post(memberPath(rep) + "/revoke", {}));
+      await read(accept(first), 404);
+      const expired = await send(rep);
+      await db.residentInvitation.updateMany({
+        where: { status: "PENDING" },
+        data: { expiresAt: new Date(0) },
+      });
+      await read(accept(expired), 404);
+      const old = await send(rep),
+        valid = await send(rep);
+      await read(accept(old), 404);
+      await read(accept(valid, roommate), 404);
+      assert.equal(
+        (await read(post("/tenancy/preview", valid, other))).housemates.length,
+        0,
+      );
+      const res = await Promise.all([accept(valid), accept(valid)]);
+      assert.deepEqual(res.map((r) => r.status).sort(), [200, 404]);
+      assert.deepEqual(await read(call("/tenancy", other)), []);
+      assert.equal(
+        (await db.resident.findUnique({ where: { id: a.id } })).userId,
+        user.id,
+      );
+    },
+  );
+  await t.test(
+    "Overdue previous tenant, handover, role boundaries and rejection",
+    async () => {
+      const old = await db.contract.create({
+        data: {
+          code: "OLD",
+          unitId: unit.id,
+          status: "ACTIVE",
+          startDate: new Date("2020-01-01"),
+          endDate: new Date(day),
+          unitSnapshot: {},
+          landlordSnapshot: {},
+          depositRequired: 0,
+          rentTiming: "PREPAID",
+          paymentDueDay: 5,
+          rentProration: "ACTUAL_DAYS",
+          createdById: owner.id,
+        },
+      });
+      const move = (actualMoveInDate) =>
+        post(url + "/move-in", {
+          updatedAt: lease.updatedAt,
+          actualMoveInDate,
+        });
+      await read(move(tomorrow), 409);
+      await read(move(day), 409);
+      await db.contract.update({
+        where: { id: old.id },
+        data: { status: "ENDED", actualMoveOutDate: new Date(day) },
+      });
+      await read(move(day));
+      const [active] = await read(call("/tenancy", other));
+      assert.equal(active.housemates.length, 1);
+      assert.equal(active.housemates[0].fullName, "Bình");
+      assert.ok(!JSON.stringify(active).includes(closed.email));
+      const guest = lease.members.find((m) => m.role === "MEMBER");
+      const declined = await send(guest);
+      await read(post("/tenancy/reject", declined, roommate));
+      await read(accept(declined, roommate), 404);
+      await read(accept(await send(guest), roommate));
+      const [self] = await read(call("/tenancy", roommate));
+      assert.equal(self.self.role, "MEMBER");
+      assert.deepEqual(self.housemates, []);
+      assert.ok(!JSON.stringify(self).includes(user.email));
     },
   );
 });

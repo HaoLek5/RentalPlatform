@@ -15,6 +15,10 @@ export function SessionSync() {
       }
       forget();
       cache.clear();
+      if (location.pathname === "/tenancy" && location.hash) {
+        location.reload();
+        return;
+      }
       if (
         [
           "/account",
@@ -22,6 +26,7 @@ export function SessionSync() {
           "/properties",
           "/residents",
           "/contracts",
+          "/tenancy",
         ].includes(location.pathname) ||
         location.pathname.startsWith("/properties/")
       ) {

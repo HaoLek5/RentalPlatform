@@ -1,0 +1,150 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Param,
+  ParseUUIDPipe,
+  Req,
+  UseGuards,
+  Header,
+  HttpCode,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags, ApiBody, ApiOperation } from "@nestjs/swagger";
+import { z } from "zod";
+import {
+  leaseVersion,
+  handoverInput,
+  invitationInput,
+  inviteRecipient,
+} from "@rent/shared";
+import { AccessGuard } from "../auth/access.guard";
+import { AuthGuardrails } from "../auth/rate.guard";
+import { OwnerGuard } from "../properties/owner.guard";
+import { parseInput } from "../parse-input";
+import { LeaseService } from "./lease.service";
+import { InvitationService } from "./invitation.service";
+type Actor = { user: { id: string } };
+const empty = z.strictObject({});
+function body(input: z.ZodType) {
+  const { $schema, ...schema } = z.toJSONSchema(input, {
+    io: "input",
+    target: "draft-7",
+  });
+  return ApiBody({ schema: schema as object });
+}
+@ApiBearerAuth()
+@ApiTags("Bàn giao và cư trú")
+@Controller()
+@UseGuards(AccessGuard, OwnerGuard)
+export class LeaseController {
+  constructor(
+    private service: LeaseService,
+    private invites: InvitationService,
+  ) {}
+  @Get("leases")
+  @Header("Cache-Control", "no-store")
+  async list(@Req() { user }: Actor) {
+    return { data: await this.service.list(user.id) };
+  }
+  @Get("tenancy")
+  @Header("Cache-Control", "no-store")
+  async mine(@Req() { user }: Actor) {
+    return { data: await this.service.tenancy(user.id) };
+  }
+  @Post("leases/:id/establish")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Xác lập hợp đồng" })
+  @body(leaseVersion)
+  async establish(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    const data = parseInput(leaseVersion, input);
+    return { data: await this.service.transition(user.id, id, data.updatedAt) };
+  }
+  @Post("leases/:id/move-in")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Ghi nhận bàn giao" })
+  @body(handoverInput)
+  async moveIn(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    const data = parseInput(handoverInput, input);
+    return {
+      data: await this.service.transition(
+        user.id,
+        id,
+        data.updatedAt,
+        data.actualMoveInDate,
+      ),
+    };
+  }
+  @Post("leases/:id/members/:member/invite")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Mời hoặc gửi lại" })
+  @body(inviteRecipient)
+  async invite(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("member", ParseUUIDPipe) member: string,
+    @Body() input: unknown,
+  ) {
+    const data = parseInput(inviteRecipient, input);
+    return { data: await this.invites.issue(user.id, id, member, data.email) };
+  }
+  @Post("leases/:id/members/:member/revoke")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Thu hồi lời mời" })
+  @body(empty)
+  async revoke(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("member", ParseUUIDPipe) member: string,
+    @Body() input: unknown,
+  ) {
+    parseInput(empty, input);
+    return { data: await this.invites.issue(user.id, id, member) };
+  }
+  @Post("tenancy/preview")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Xem thông tin trước khi xác nhận" })
+  @body(invitationInput)
+  async preview(@Req() { user }: Actor, @Body() input: unknown) {
+    const data = parseInput(invitationInput, input);
+    return { data: await this.invites.respond(user.id, data.token, "preview") };
+  }
+  @Post("tenancy/accept")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Xác nhận cư trú" })
+  @body(invitationInput)
+  async accept(@Req() { user }: Actor, @Body() input: unknown) {
+    const data = parseInput(invitationInput, input);
+    return { data: await this.invites.respond(user.id, data.token, "accept") };
+  }
+  @Post("tenancy/reject")
+  @UseGuards(AuthGuardrails)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Từ chối lời mời" })
+  @body(invitationInput)
+  async reject(@Req() { user }: Actor, @Body() input: unknown) {
+    const data = parseInput(invitationInput, input);
+    return { data: await this.invites.respond(user.id, data.token, "reject") };
+  }
+}

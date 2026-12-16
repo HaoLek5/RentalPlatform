@@ -50,7 +50,11 @@ function scope(ownerId: string) {
     createdById: ownerId,
   } as const;
 }
-async function read(tx: Tx, ownerId: string, id: string): Promise<DraftView> {
+export async function read(
+  tx: Tx,
+  ownerId: string,
+  id: string,
+): Promise<DraftView> {
   const c = await tx.contract.findFirst({
     where: { id, ...scope(ownerId) },
     select: {

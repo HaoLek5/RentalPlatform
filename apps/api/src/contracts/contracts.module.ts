@@ -27,6 +27,9 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { DatabaseModule } from "../database";
 import { parseInput } from "../parse-input";
 import { ContractsService } from "./contracts.service";
+import { LeaseController } from "./lease.controller";
+import { LeaseService } from "./lease.service";
+import { InvitationService } from "./invitation.service";
 
 type Owner = { user: { id: string } };
 function body(input: z.ZodType) {
@@ -80,7 +83,7 @@ class ContractsController {
 }
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [ContractsController],
-  providers: [OwnerGuard, ContractsService],
+  controllers: [ContractsController, LeaseController],
+  providers: [OwnerGuard, ContractsService, LeaseService, InvitationService],
 })
 export class ContractsModule {}

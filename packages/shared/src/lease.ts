@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { draftInput } from "./contract";
+
+export const leaseVersion = z.strictObject({ updatedAt: z.iso.datetime() });
+export const handoverInput = leaseVersion.extend({
+  actualMoveInDate: z.iso.date(),
+});
+export const invitationInput = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+export const inviteRecipient = z.strictObject({
+  email: z.email().toLowerCase(),
+});
+export const leaseTerms = draftInput
+  .omit({ unitId: true, members: true })
+  .extend({
+    id: z.uuid(),
+    code: z.string(),
+    propertyName: z.string(),
+    unitCode: z.string(),
+    address: z.string(),
+    landlord: z.string(),
+    status: z.enum(["ACTIVE", "SCHEDULED"]),
+    updatedAt: z.iso.datetime(),
+    actualMoveInDate: z.iso.date().nullable(),
+  });
+export const stay = z.object({
+  fullName: z.string(),
+  moveInDate: z.iso.date(),
+  moveOutDate: z.iso.date().nullable(),
+  role: z.enum(["PRIMARY", "MEMBER"]),
+});
+export const ownerLease = leaseTerms.extend({
+  members: z.array(
+    stay.extend({
+      id: z.uuid(),
+      email: z.string().nullable(),
+      confirmationStatus: z.string(),
+      expiresAt: z.iso.datetime().nullable(),
+    }),
+  ),
+});
+export const tenantLease = leaseTerms.extend({
+  self: stay,
+  housemates: z.array(stay),
+});
+export type LeaseTerms = z.infer<typeof leaseTerms>;
+export type OwnerLease = z.infer<typeof ownerLease>;
+export type TenantLease = z.infer<typeof tenantLease>;
+export function localDay() {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date());
+}

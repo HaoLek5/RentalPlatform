@@ -8,12 +8,14 @@ import { secondary } from "../properties/labels";
 import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Editor } from "./editor";
+import { Leases, Review } from "./leases";
 
 export default function Contracts() {
   return <OwnerPage>{(id) => <Desk key={id} owner={id} />}</OwnerPage>;
 }
 const date = (d: string) => d.split("-").reverse().join("/");
 function Desk({ owner }: { owner: string }) {
+  const [review, check] = useState("");
   const [id, open] = useState(""),
     [page, go] = useState(1),
     [notice, tell] = useState("");
@@ -44,6 +46,18 @@ function Desk({ owner }: { owner: string }) {
     open("");
     window.scrollTo(0, 0);
   }
+  if (review)
+    return (
+      <Review
+        id={review}
+        owner={owner}
+        done={() => {
+          check("");
+          tell("");
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   if (id) {
     if (id !== "new" && !detail.data)
       return (
@@ -65,6 +79,7 @@ function Desk({ owner }: { owner: string }) {
   const data = list.data;
   return (
     <>
+      <Leases owner={owner} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Hợp đồng nháp</h1>
@@ -99,25 +114,35 @@ function Desk({ owner }: { owner: string }) {
           </div>
         ) : (
           data.items.map((c) => (
-            <button
+            <div
               key={c.id}
-              className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left hover:bg-emerald-50"
-              onClick={() => open(c.id)}
+              className="flex flex-wrap items-center gap-2 pr-4 pb-3 sm:flex-nowrap sm:pb-0"
             >
-              <span className="min-w-0 break-words">
-                <strong>
-                  {c.propertyName} · {c.unitCode}
-                </strong>
-                <span className="mt-1 block text-xs text-stone-500">
-                  {c.code}
+              <button
+                className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left hover:bg-emerald-50"
+                onClick={() => open(c.id)}
+              >
+                <span className="min-w-0 break-words">
+                  <strong>
+                    {c.propertyName} · {c.unitCode}
+                  </strong>
+                  <span className="mt-1 block text-xs text-stone-500">
+                    {c.code}
+                  </span>
+                  <span className="mt-2 block text-sm">
+                    {date(c.startDate)} –{" "}
+                    {c.endDate ? date(c.endDate) : "Không thời hạn"}
+                  </span>
                 </span>
-                <span className="mt-2 block text-sm">
-                  {date(c.startDate)} –{" "}
-                  {c.endDate ? date(c.endDate) : "Không thời hạn"}
-                </span>
-              </span>
-              <ChevronRight className="shrink-0" />
-            </button>
+                <ChevronRight className="shrink-0" />
+              </button>
+              <button
+                className={secondary + " ml-4 shrink-0"}
+                onClick={() => check(c.id)}
+              >
+                Xem và xác lập
+              </button>
+            </div>
           ))
         )}
       </section>

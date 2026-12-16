@@ -10,7 +10,7 @@ const groups = {
   MANAGEMENT: "Quản lý",
   OTHER: "Khác",
 };
-const methods = {
+export const methods = {
   METERED: "Theo đồng hồ",
   PER_PERSON: "Theo người",
   PER_QUANTITY: "Theo số lượng",

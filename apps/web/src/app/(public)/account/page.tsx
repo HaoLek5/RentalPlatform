@@ -292,6 +292,11 @@ export default function Profile() {
                     </button>
                   ))}
                 </div>
+                {mode === "TENANT" && (
+                  <Button className="mt-3 w-full" asChild>
+                    <Link href="/tenancy">Hợp đồng của tôi</Link>
+                  </Button>
+                )}
                 {mode === "LANDLORD" && (
                   <>
                     <Button className="mt-4 w-full" asChild>
@@ -302,6 +307,9 @@ export default function Profile() {
                     </Button>
                     <Button className="mt-2 w-full" asChild>
                       <Link href="/residents">Quản lý cư dân</Link>
+                    </Button>
+                    <Button className="mt-2 w-full" asChild>
+                      <Link href="/contracts">Quản lý hợp đồng</Link>
                     </Button>
                   </>
                 )}
