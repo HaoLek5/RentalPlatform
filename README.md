@@ -1,4 +1,12 @@
-# Nhà thuê · Phase 7A
+# Nhà thuê · Phase 7B
+
+## Nghiệm thu đồng hồ và bàn giao
+
+1. Mở [Đồng hồ](http://localhost:3000/meters) bằng tài khoản USER của chủ trọ. Chọn khu đang hoạt động và phòng sẵn sàng hoặc bảo trì. Mỗi phòng có tối đa một đồng hồ điện và một đồng hồ nước đang hoạt động.
+2. Nhập ngày giờ Việt Nam, số sê-ri nếu có và chỉ số đầu, tối đa ba chữ số thập phân. Nếu đồng hồ có trước khi khách vào, ghi riêng mốc nhận phòng đúng ngày bàn giao thực tế sau khi hợp đồng chuyển sang ACTIVE. Đồng hồ mới lắp sau ngày nhận phòng dùng số lúc lắp làm mốc đầu cho dịch vụ tính theo đồng hồ.
+3. Thử **Thay đồng hồ** hoặc **Đặt lại**. Ghi số cuối cũ, số đầu mới và lý do. Đặt lại giữ nguyên sê-ri. Kiểm tra hai mốc cùng thời điểm, lịch sử chu kỳ đã đóng và lý do. Không trừ trực tiếp chỉ số của hai chu kỳ khác nhau.
+4. Chọn **Chốt đổi giá** khi thay đổi giá giữa tháng. Sau đó mở [Hợp đồng](http://localhost:3000/contracts) để xác nhận giá mới đúng ngày. Chọn **Chốt trả phòng** khi đối chiếu với khách. Mốc này chỉ kết thúc ghi chỉ số cho dịch vụ đó của khách hiện tại, không thanh lý hợp đồng.
+5. Chủ trọ nhập trực tiếp thì mốc được duyệt ngay. Chỉ số đang chờ xử lý chặn đóng chu kỳ. Chạy `pnpm test:meters` sau khi build với cơ sở dữ liệu thử nghiệm. Bảng nhập định kỳ, gửi ảnh và quy trình duyệt thuộc 7C.
 
 ## Nghiệm thu dịch vụ và phiên bản giá
 

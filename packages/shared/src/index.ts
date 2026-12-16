@@ -8,6 +8,7 @@ export * from "./resident";
 export * from "./contract";
 export * from "./lease";
 export * from "./service";
+export * from "./meter";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });

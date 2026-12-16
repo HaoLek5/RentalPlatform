@@ -3,7 +3,8 @@ import "dotenv/config";
 import { AdminModule } from "./admin/admin.module";
 import { ResidentsModule } from "./residents/residents.module";
 import { ContractsModule } from "./contracts/contracts.module";
-import {ServicesModule} from "./services/services.module";
+import { ServicesModule } from "./services/services.module";
+import { MetersModule } from "./meters/meters.module";
 import { PropertiesModule } from "./properties/properties.module";
 import { UsersModule } from "./users/users.module";
 import {
@@ -83,6 +84,7 @@ class HealthController {
     ResidentsModule,
     ContractsModule,
     ServicesModule,
+    MetersModule,
   ],
   controllers: [HealthController],
 })
