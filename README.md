@@ -1,4 +1,15 @@
-# Nhà thuê · Phase 7D
+# Nhà thuê · Phase 8A
+
+## Nghiệm thu bảng tính tiền
+
+1. Đăng nhập bằng tài khoản chủ trọ, mở [Tính tiền](http://localhost:3000/billing), chọn khu, tháng và hợp đồng đã nhận phòng. Hợp đồng đã trả phòng vẫn có thể có khoản trả sau của tháng trước.
+2. Đối chiếu khoản trả trước của tháng đang chọn và khoản trả sau của tháng liền trước. Tính cả ngày nhận phòng và loại ngày trả phòng. Khoản theo ngày dùng số ngày thực tế của tháng. Khoản trọn kỳ có nhiều mức giá được chia theo số ngày áp dụng trong thời gian sử dụng để tránh thu trùng. Phí theo người dùng lịch cư trú, kể cả người chưa liên kết tài khoản.
+3. Đối chiếu điện nước với [Tiêu thụ](http://localhost:3000/usage). Thiếu mốc hoặc còn cảnh báo cần xác nhận thì bảng vẫn hiện các dòng tính được và để trống kết quả phải thu.
+4. Nhập đủ khoản thủ công (có thể nhập 0), thêm phụ thu hoặc giảm giá có tên nếu cần rồi chọn **Tính lại**. Mỗi dòng làm tròn đến đồng gần nhất, từ nửa đồng làm tròn lên. Tổng giảm giá không được vượt tổng trước giảm.
+
+Đây là bản xem trước. Đổi tháng, đổi hợp đồng hoặc tải lại trang sẽ mất các khoản nhập tay. Hai API tra cứu và tính thử không tạo hóa đơn, không ghi nhận thanh toán. Chạy `pnpm test:billing` sau khi build với `TEST_DATABASE_URL` trỏ tới PostgreSQL kiểm thử riêng.
+
+## Phase 7D
 
 ## Nghiệm thu tổng hợp tiêu thụ
 

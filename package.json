@@ -19,6 +19,7 @@
     "test:residents": "node --test apps/api/test/residents.test.mjs",
     "test:contracts": "node --test apps/api/test/contracts.test.mjs",
     "test:meters": "node --test apps/api/test/meters.test.mjs",
+    "test:billing": "node --test apps/api/test/billing.test.mjs",
     "test:auth": "node --test apps/api/test/auth.test.mjs",
     "build:local": "pnpm db:generate && pnpm -r run build",
     "dev:local": "pnpm db:generate && pnpm --filter ./packages/* run build && pnpm --parallel --filter ./apps/* run dev",

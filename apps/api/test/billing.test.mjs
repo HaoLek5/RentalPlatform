@@ -1,0 +1,323 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:net";
+import { once } from "node:events";
+import { adminFixture } from "./admin-fixture.mjs";
+test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const port = server.address().port;
+  server.close();
+  const { db, api, origin, bootstrap, password, owner, user, pending } =
+    await adminFixture(t, port);
+  const call = (path, token, method = "GET", data) =>
+    fetch(api + path, {
+      method,
+      headers: {
+        origin,
+        ...(data instanceof FormData
+          ? {}
+          : { "Content-Type": "application/json" }),
+        "X-Rental-Client": "web",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      body: data instanceof FormData ? data : JSON.stringify(data),
+    });
+  const read = async (response, status = 200) => {
+    const r = await response,
+      body = await r.json();
+    assert.equal(r.status, status, body.error?.message);
+    return body.data;
+  };
+  const login = async ({ email }) =>
+    (await read(call("/auth/login", null, "POST", { email, password })))
+      .accessToken;
+  await db.user.update({
+    where: { id: pending.id },
+    data: { emailVerifiedAt: new Date() },
+  });
+  bootstrap(pending.email);
+  const mine = await login(owner),
+    other = await login(user),
+    admin = await login(pending);
+  const property = await db.property.create({
+    data: {
+      ownerId: owner.id,
+      name: "Vườn Xanh",
+      type: "BOARDING_HOUSE",
+      addressLine: "Test",
+      provinceCode: "01",
+      wardCode: "00004",
+      defaultRentTiming: "PREPAID",
+    },
+  });
+  const unit = await db.unit.create({
+    data: {
+      propertyId: property.id,
+      code: "A01",
+      area: 20,
+      maxOccupants: 2,
+      suggestedRent: 3000000,
+      suggestedDeposit: 1000000,
+    },
+  });
+
+  const first = new Date("2024-04-01"),
+    mid = new Date("2024-04-16"),
+    may = new Date("2024-05-01");
+  const c = await db.contract.create({
+    data: {
+      code: "DEMO-8A",
+      unitId: unit.id,
+      status: "ACTIVE",
+      startDate: first,
+      actualMoveInDate: mid,
+      rentTiming: "PREPAID",
+      rentProration: "ACTUAL_DAYS",
+      depositRequired: 3000000,
+      paymentDueDay: 31,
+      unitSnapshot: {},
+      landlordSnapshot: {},
+      createdById: owner.id,
+    },
+  });
+  const rate = await db.contractRentPeriod.create({
+    data: {
+      contractId: c.id,
+      effectiveFrom: first,
+      monthlyRent: "3000000",
+      confirmedAt: new Date(),
+    },
+  });
+  const a = await db.resident.create({
+    data: { ownerId: owner.id, fullName: "A" },
+  });
+  const b = await db.resident.create({
+    data: { ownerId: owner.id, fullName: "B" },
+  });
+  await db.contractMember.createMany({
+    data: [
+      {
+        contractId: c.id,
+        residentId: a.id,
+        role: "PRIMARY",
+        moveInDate: first,
+        moveOutDate: new Date("2024-04-21"),
+      },
+      {
+        contractId: c.id,
+        residentId: a.id,
+        moveInDate: new Date("2024-04-21"),
+      },
+      {
+        contractId: c.id,
+        residentId: b.id,
+        role: "PRIMARY",
+        moveInDate: new Date("2024-04-21"),
+      },
+    ],
+  });
+  const fee = (name, unitPrice, extra = {}) =>
+    db.contractService.create({
+      data: {
+        contractId: c.id,
+        name,
+        unitPrice,
+        effectiveFrom: first,
+        billingTiming: "PREPAID",
+        prorationPolicy: "ACTUAL_DAYS",
+        category: "OTHER",
+        unitLabel: "phòng",
+        billingMethod: "FIXED",
+        ...extra,
+      },
+    });
+  const water = await fee("Nước", "100000", {
+    category: "WATER",
+    billingMethod: "PER_PERSON",
+    unitLabel: "người",
+  });
+  await fee("Xe", "80000.5", {
+    billingMethod: "PER_QUANTITY",
+    quantity: "2",
+    unitLabel: "xe",
+  });
+  await fee("Internet", "0", {
+    billingMethod: "INCLUDED",
+    prorationPolicy: "NOT_APPLICABLE",
+  });
+  const manual = await fee("Vệ sinh", "0", {
+    billingMethod: "MANUAL",
+    prorationPolicy: "NOT_APPLICABLE",
+    billingTiming: "POSTPAID",
+  });
+  await fee("Điện", "3500", {
+    billingMethod: "METERED",
+    unitLabel: "kWh",
+    category: "ELECTRICITY",
+    prorationPolicy: "NOT_APPLICABLE",
+    billingTiming: "POSTPAID",
+  });
+  const meter = await db.meter.create({
+    data: {
+      unitId: unit.id,
+      type: "ELECTRICITY",
+      installedAt: first,
+      initialValue: "0",
+    },
+  });
+  const reading = (readingType, value, at, billingPeriod) =>
+    db.meterReading.create({
+      data: {
+        meterId: meter.id,
+        contractId: c.id,
+        readingType,
+        readingAt: at,
+        billingPeriod,
+        submittedValue: value,
+        approvedValue: value,
+        submittedById: owner.id,
+        approvedById: owner.id,
+        approvedAt: new Date(),
+        status: "APPROVED",
+        source: "LANDLORD",
+      },
+    });
+  await reading("MOVE_IN", "100", mid);
+  const end = await reading(
+    "PERIODIC",
+    "225",
+    new Date("2024-04-30T16:00:00Z"),
+    first,
+  );
+  const path = "/contracts/" + c.id + "/billing-preview";
+  const preview = (period, options = {}, token = mine) =>
+    call(path, token, "POST", { period, ...options });
+  const line = (bill, name) => bill.lines.find((l) => l.name === name);
+  const input = {
+    manual: [{ feeId: manual.id, amount: "15000" }],
+    extras: [
+      { type: "SURCHARGE", name: "Thẻ", amount: "5000" },
+      { type: "DISCOUNT", name: "Ưu đãi", amount: "100000" },
+    ],
+  };
+  await t.test("Scope and immutable server terms", async () => {
+    const list = "/properties/" + property.id + "/billing?period=2024-04";
+    assert.equal((await read(call(list, mine)))[0].id, c.id);
+    await read(call(list, other), 404);
+    await read(preview("2024-04", {}, null), 401);
+    await read(preview("2024-04", {}, other), 404);
+    await read(preview("2024-04", {}, admin), 403);
+    await read(preview("2024-04", { totalAmount: "1" }), 400);
+    await read(preview("2024-04", input), 400);
+    await read(
+      preview("2024-05", { manual: [...input.manual, ...input.manual] }),
+      400,
+    );
+  });
+  await t.test(
+    "Real day fractions, distinct stays, half-up per line, month-end due date",
+    async () => {
+      const bill = await read(preview("2024-04"));
+      assert.deepEqual(bill.problems, []);
+      assert.equal(bill.dueDate, "2024-04-30");
+      assert.equal(line(bill, "Tiền phòng").amount, "1500000");
+      assert.equal(line(bill, "Nước").calculationSnapshot.personDays, 25);
+      assert.equal(line(bill, "Nước").amount, "83333");
+      assert.equal(line(bill, "Xe").amount, "80001");
+      assert.equal(line(bill, "Internet").amount, "0");
+      assert.equal(bill.totalAmount, "1663334");
+    },
+  );
+  await t.test(
+    "Mixed billing periods, manual fees, adjustments and no writes",
+    async () => {
+      const pending = await read(preview("2024-05"));
+      assert.equal(pending.totalAmount, null);
+      assert.equal(pending.manualFees[0].feeId, manual.id);
+      const bill = await read(preview("2024-05", input));
+      assert.deepEqual(bill.problems, []);
+      assert.equal(line(bill, "Tiền phòng").periodStart, "2024-05-01");
+      assert.equal(line(bill, "Điện").periodStart, "2024-04-16");
+      assert.equal(line(bill, "Điện").amount, "437500");
+      assert.equal(line(bill, "Điện").endReadingId, end.id);
+      assert.equal(bill.subtotal, "3817501");
+      assert.equal(bill.totalAmount, "3717501");
+      assert.equal(bill.discountTotal, "100000");
+      assert.equal(await db.invoice.count(), 0);
+      assert.equal(await db.invoiceItem.count(), 0);
+      const excessive = await read(
+        preview("2024-04", {
+          extras: [{ type: "DISCOUNT", name: "X", amount: "9999999" }],
+        }),
+      );
+      assert.equal(excessive.totalAmount, null);
+    },
+  );
+  await t.test(
+    "Missing readings and rate gaps block final amount",
+    async () => {
+      const june = await read(preview("2024-06", input));
+      assert.equal(june.totalAmount, null);
+      assert.ok(june.problems.some((p) => p.includes("Điện")));
+      await db.contractRentPeriod.update({
+        where: { id: rate.id },
+        data: { effectiveTo: new Date("2024-04-25") },
+      });
+      assert.equal((await read(preview("2024-04"))).totalAmount, null);
+      await db.contractRentPeriod.update({
+        where: { id: rate.id },
+        data: { effectiveTo: null },
+      });
+    },
+  );
+  await t.test(
+    "Full-period split on rent change, no double charge at role handover",
+    async () => {
+      await db.contract.update({
+        where: { id: c.id },
+        data: { rentProration: "FULL_PERIOD" },
+      });
+      await db.contractService.update({
+        where: { id: water.id },
+        data: { prorationPolicy: "FULL_PERIOD" },
+      });
+      const change = new Date("2024-04-21");
+      await db.contractRentPeriod.update({
+        where: { id: rate.id },
+        data: { effectiveTo: change },
+      });
+      await db.contractRentPeriod.create({
+        data: {
+          contractId: c.id,
+          effectiveFrom: change,
+          monthlyRent: "3300000",
+          confirmedAt: new Date(),
+        },
+      });
+      const bill = await read(preview("2024-04"));
+      assert.equal(line(bill, "Nước").amount, "200000");
+      assert.deepEqual(
+        bill.lines.filter((r) => r.type === "RENT").map((r) => r.amount),
+        ["1000000", "2200000"],
+      );
+    },
+  );
+  await t.test(
+    "Actual move-out is exclusive, last postpaid month still included",
+    async () => {
+      await db.contract.update({
+        where: { id: c.id },
+        data: { status: "TERMINATED", actualMoveOutDate: may },
+      });
+      const missing = await read(preview("2024-05", input));
+      assert.equal(missing.totalAmount, null);
+      assert.ok(missing.problems.some((p) => p.includes("chỉ số trả phòng")));
+      await reading("MOVE_OUT", "225", may, null);
+      const bill = await read(preview("2024-05", input));
+      assert.equal(bill.totalAmount, "357500");
+      assert.equal(line(bill, "Tiền phòng"), undefined);
+      await read(preview("2024-06"), 404);
+    },
+  );
+});

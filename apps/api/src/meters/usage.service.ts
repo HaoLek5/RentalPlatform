@@ -19,16 +19,17 @@ import { periodDate } from "./reading-sheet";
 const action = "USAGE_SPIKE_CONFIRMED";
 const billedPoint = { select: { readingAt: true, meterId: true } };
 const midnight = (month: string) => new Date(month + "-01T00:00:00+07:00");
-async function collect(
+export async function collect(
   tx: Tx,
   owner: string,
   propertyId: string,
   period: string,
   only?: string,
+  lock = false,
 ) {
   if (period > monthVN())
     throw new BadRequestException("Không thể tổng hợp kỳ tương lai.");
-  await property(tx, owner, propertyId, !!only);
+  await property(tx, owner, propertyId, lock);
   const first = periodDate(period),
     next = periodDate(shift(period, 1));
   const contracts = await tx.contract.findMany({
@@ -198,6 +199,7 @@ export class UsageService {
         propertyId,
         input.period,
         input.contractId,
+        true,
       );
       const row = rows.find((r) => r.type === input.type);
       if (!row || row.status !== "REVIEW" || row.revision !== input.revision)
