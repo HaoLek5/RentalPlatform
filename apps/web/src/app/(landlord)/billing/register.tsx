@@ -10,6 +10,8 @@ import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { secondary, vnd } from "../properties/labels";
 import { Detail } from "./detail";
+import { BankPanel, useBank } from "./bank-panel";
+import { PrintInvoice } from "./print";
 
 type Scope = { owner: string; property: string; period: string };
 const labels = { DRAFT: "Bản nháp", ISSUED: "Đã phát hành", VOID: "Đã hủy" };
@@ -67,6 +69,8 @@ export function Register(
   props: Scope & { targets: { id: string; room: string; code: string }[] },
 ) {
   const { targets, period } = props;
+  const bank = useBank(props.owner, props.property);
+  const receiving = bank.current;
   const [selected, set] = useState<string[]>([]);
   const { drafts, key, url, refresh } = useChanges(props);
   const list = useQuery({
@@ -81,12 +85,13 @@ export function Register(
     mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
       authenticated("/invoices/" + id + (reason ? "/void" : "/issue"), {
         method: "POST",
-        data: reason ? { reason } : {},
+        data: reason ? { reason } : { bankAccountId: receiving?.id ?? null },
       }),
     onSuccess: refresh,
   });
   return (
     <section className="mt-7 grid min-w-0 gap-4 text-sm">
+      <BankPanel bank={bank} />
       {targets.length > 0 && (
         <details className="rounded-2xl border bg-white p-5">
           <summary className="cursor-pointer font-semibold">
@@ -181,10 +186,15 @@ export function Register(
           {i.lines.map((line, n) => (
             <Detail key={n} line={line} />
           ))}
+          {i.status === "ISSUED" && <PrintInvoice i={i} period={period} />}
           <div className="flex flex-wrap items-center gap-4 border-t p-5">
             {i.status === "DRAFT" && (
               <Button
-                disabled={change.isPending}
+                disabled={
+                  change.isPending ||
+                  !bank.settings.data ||
+                  bank.update.isPending
+                }
                 onClick={() => {
                   if (
                     window.confirm(
@@ -194,6 +204,14 @@ export function Register(
                         vnd(i.totalAmount) +
                         ", hạn " +
                         date(i.dueDate) +
+                        (receiving
+                          ? " · " +
+                            receiving.bankName +
+                            " " +
+                            receiving.accountNumber +
+                            " · " +
+                            receiving.accountHolder
+                          : " · Không kèm tài khoản nhận tiền") +
                         "?",
                     )
                   )

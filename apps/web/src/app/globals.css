@@ -8,3 +8,15 @@ body {
   outline: 3px solid #ca752e;
   outline-offset: 4px;
 }
+@media print {
+  body:has(> .invoice-paper) > :not(.invoice-paper) {
+    display: none !important;
+  }
+  body:has(> .invoice-paper) {
+    background: white;
+  }
+  .invoice-paper {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+}

@@ -16,6 +16,7 @@ import {
 import { Database } from "../database";
 import { property, type Tx } from "../properties/unit-store";
 import { preview } from "./billing.service";
+import { recipient } from "./banks";
 
 const include = {
   invoiceItemAsInvoice: { orderBy: { sortOrder: "asc" } },
@@ -97,19 +98,33 @@ export class Invoices {
       include,
       orderBy: { createdAt: "desc" },
     });
-    return rows.map((i) => ({
-      id: i.id,
-      code: i.code,
-      status: i.issueStatus,
-      room: i.contract.unit.code,
-      contractCode: i.contract.code,
-      dueDate: day(i.dueDate),
-      totalAmount: i.totalAmount.toFixed(),
-      lines: linesOf(i),
-      voidReason: i.voidReason,
-      payer:
-        (i.payerSnapshot as { fullName?: string } | null)?.fullName ?? null,
-    }));
+    return rows.map((i) => {
+      const place = i.propertySnapshot as {
+        room?: string;
+        contractCode?: string;
+        name?: string;
+        addressLine?: string;
+      } | null;
+      return {
+        id: i.id,
+        code: i.code,
+        status: i.issueStatus,
+        room: place?.room ?? i.contract.unit.code,
+        contractCode: place?.contractCode ?? i.contract.code,
+        propertyName: place?.name ?? null,
+        address: place?.addressLine ?? null,
+        issuedAt: i.issuedAt?.toISOString() ?? null,
+        paymentReference:
+          i.issueStatus === "ISSUED" ? i.paymentReference : null,
+        bank: i.issueStatus === "ISSUED" ? i.bankSnapshot : null,
+        dueDate: day(i.dueDate),
+        totalAmount: i.totalAmount.toFixed(),
+        lines: linesOf(i),
+        voidReason: i.voidReason,
+        payer:
+          (i.payerSnapshot as { fullName?: string } | null)?.fullName ?? null,
+      };
+    });
   }
   async drafts(
     owner: string,
@@ -180,7 +195,12 @@ export class Invoices {
     }
     return results;
   }
-  async change(owner: string, id: string, reason?: string) {
+  async change(
+    owner: string,
+    id: string,
+    reason?: string,
+    expected: string | null = null,
+  ) {
     return this.db
       .$transaction(
         async (tx) => {
@@ -278,6 +298,13 @@ export class Invoices {
               throw new ConflictException("Thiếu người đại diện hợp đồng.");
             data = {
               issueStatus: "ISSUED",
+              ...(await recipient(
+                tx,
+                owner,
+                contract.unit.property.id,
+                expected,
+                i.code,
+              )),
               issuedAt: new Date(),
               payerSnapshot: payer,
               propertySnapshot: {

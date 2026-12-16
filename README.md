@@ -1,4 +1,15 @@
-# Nhà thuê · Phase 8B
+# Nhà thuê · Phase 8C
+
+## Nghiệm thu tài khoản nhận tiền, VietQR và bản in
+
+1. Chủ trọ mở [Tính tiền](http://localhost:3000/billing), chọn khu rồi mở **Nhận tiền**. Chọn ngân hàng, nhập số tài khoản dạng chuỗi từ 1 đến 19 chữ số và tên chủ tài khoản. Tên do chủ trọ khai báo, chưa đối soát với ngân hàng.
+2. Tài khoản được thêm khi chưa có tài khoản hoạt động sẽ làm mặc định. Có thể đặt mặc định khác hoặc chọn riêng cho khu. Tắt một tài khoản sẽ gỡ lựa chọn đó tại mọi khu đang dùng. Khu không có lựa chọn riêng sẽ dùng mặc định của chủ trọ nếu có.
+3. Kiểm tra người nhận trên hộp xác nhận phát hành. Nếu chưa cấu hình tài khoản, vẫn có thể phát hành không kèm QR. Hóa đơn đã phát hành giữ thông tin nhận tiền ban đầu kể cả khi đổi cấu hình hoặc tắt tài khoản. Không tự bổ sung QR vào hóa đơn cũ.
+4. Mở hóa đơn đã phát hành. Chọn **In hóa đơn / Lưu PDF** để in riêng chứng từ đó. Hóa đơn đã hủy không hiển thị QR hoặc nút in. Bản giấy và PDF đã lưu trước khi hủy không tự cập nhật.
+
+QR được tạo cục bộ theo [định dạng VietQR](https://kiemtrabank.com/documents/QR_Format_T%26C_v1.0_VN_092021.pdf) với số tiền nguyên dương tối đa 13 chữ số và nội dung chuyển khoản riêng cho từng hóa đơn. Danh mục BIN dùng bản trích từ [VietQR](https://api.vietqr.io/v2/banks) ngày 16/12/2026. Quét mã không cập nhật trạng thái thanh toán. Khi nghiệm thu chỉ đối chiếu dữ liệu, không cần chuyển tiền.
+
+## Phase 8B
 
 ## Nghiệm thu hóa đơn định kỳ
 

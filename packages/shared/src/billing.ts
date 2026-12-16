@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { monthKey } from "./reading";
+import { bankSnapshot } from "./banks";
 
 export const billMonth = monthKey.refine((v) => v > "1000-01" && v < "9999-12");
 const amount = z
@@ -115,5 +116,11 @@ export const invoiceView = z.object({
   lines: billLine.array(),
   voidReason: z.string().nullable(),
   payer: z.string().nullable(),
+  bank: bankSnapshot.nullable(),
+  paymentReference: z.string().nullable(),
+  issuedAt: z.iso.datetime().nullable(),
+  propertyName: z.string().nullable(),
+  address: z.string().nullable(),
 });
+export type InvoiceView = z.infer<typeof invoiceView>;
 export type DraftBatch = z.infer<typeof draftBatch>;

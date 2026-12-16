@@ -375,4 +375,70 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test(
+    "8C bank scope, override, stale choice, immutable QR and cancellation",
+    async () => {
+      const path = "/properties/" + property.id + "/banks";
+      const edit = (data, status = 200) =>
+        read(call(path, mine, "POST", data), status);
+      const bank = {
+        action: "ADD",
+        bankBin: "970436",
+        accountHolder: "NGUYEN VAN A",
+        accountNumber: "00123456789",
+      };
+      await read(call(path, other), 404);
+      await edit({ ...bank, bankBin: "000000" }, 400);
+      await edit({ ...bank, accountNumber: "123X" }, 400);
+      const a = await edit(bank);
+      await edit(bank, 409);
+      const b = await edit({ ...bank, bankBin: "970415" });
+      const foreign = await db.bankAccount.create({
+        data: {
+          ownerId: user.id,
+          bankBin: "970436",
+          bankName: "Vietcombank",
+          accountNumber: "999999",
+          accountHolder: "OTHER",
+        },
+      });
+      await edit({ action: "PROPERTY", id: foreign.id }, 404);
+      await edit({ action: "DEFAULT", id: b.id });
+      await edit({ action: "PROPERTY", id: a.id });
+      assert.ok((await read(batch([row])))[0].code);
+      const [draft] = await list();
+      assert.equal(draft.bank, null);
+      await read(action(draft.id, "issue", { bankAccountId: b.id }), 409);
+      await read(action(draft.id, "issue", { bankAccountId: a.id }));
+      await edit({ action: "DISABLE", id: a.id });
+      const settings = await read(call(path, mine));
+      assert.equal(settings.propertyBankId, null);
+      assert.equal(settings.accounts.find((x) => x.isDefault).id, b.id);
+      const [issued] = await list();
+      assert.equal(issued.bank.accountNumber, bank.accountNumber);
+      assert.equal(issued.bank.bankBin, "970436");
+      assert.equal(issued.paymentReference, issued.code.replaceAll("-", ""));
+      const { crc16, vietQR } = await import("@rent/shared").then(
+        (m) => m.default ?? m,
+      );
+      assert.equal(crc16("123456789"), "29B1");
+      const qr = vietQR(
+        issued.bank,
+        issued.totalAmount,
+        issued.paymentReference,
+      );
+      assert.ok(
+        qr.includes(
+          "00069704360111001234567890208QRIBFTTA530370454063575005802VN",
+        ),
+      );
+      assert.ok(
+        qr.endsWith(issued.paymentReference + "6304" + crc16(qr.slice(0, -4))),
+      );
+      assert.equal(vietQR(issued.bank, "0", issued.paymentReference), null);
+      await read(action(draft.id, "void", { reason: "Hủy thử" }));
+      assert.equal((await list())[0].bank, null);
+      assert.equal((await list())[0].paymentReference, null);
+    },
+  );
 });
