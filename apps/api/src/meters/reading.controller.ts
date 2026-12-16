@@ -29,11 +29,13 @@ import {
   tenantEntry,
   readingBatch,
   reviewEntry,
+  usageConfirmation,
 } from "@rent/shared";
 import { AccessGuard } from "../auth/access.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { Readings } from "./readings.service";
+import { UsageService } from "./usage.service";
 type Actor = { user: { id: string } };
 function schema(input: z.ZodType) {
   const { $schema, ...data } = z.toJSONSchema(input, {
@@ -47,7 +49,39 @@ function schema(input: z.ZodType) {
 @ApiBearerAuth()
 @UseGuards(AccessGuard, OwnerGuard)
 export class ReadingController {
-  constructor(private service: Readings) {}
+  constructor(
+    private service: Readings,
+    private usage: UsageService,
+  ) {}
+  @Get("properties/:id/usage")
+  @Header("Cache-Control", "private, no-store")
+  @ApiQuery({ name: "period", example: "2026-12" })
+  @ApiOperation({ summary: "Đối soát tiêu thụ điện nước trước khi tính tiền" })
+  async report(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("period") period: unknown,
+  ) {
+    return {
+      data: await this.usage.report(user.id, id, parseInput(monthKey, period)),
+    };
+  }
+  @Post("properties/:id/usage/confirm")
+  @ApiBody({ schema: schema(usageConfirmation) as object })
+  @ApiOperation({ summary: "Xác nhận đã kiểm tra tiêu thụ tăng đột biến" })
+  async confirm(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.usage.confirm(
+        user.id,
+        id,
+        parseInput(usageConfirmation, input),
+      ),
+    };
+  }
   @Get("properties/:id/readings")
   @Header("Cache-Control", "private, no-store")
   @ApiQuery({ name: "period", example: "2026-12" })

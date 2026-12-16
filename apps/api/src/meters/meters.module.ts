@@ -19,6 +19,7 @@ import { DatabaseModule } from "../database";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { Meters } from "./meters.service";
+import { UsageService } from "./usage.service";
 import { ReadingController } from "./reading.controller";
 import { Readings } from "./readings.service";
 import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
@@ -105,6 +106,7 @@ class MeterController {
     OwnerGuard,
     Meters,
     Readings,
+    UsageService,
     { provide: ImageStore, useClass: LocalImageStore },
   ],
   controllers: [MeterController, ReadingController],

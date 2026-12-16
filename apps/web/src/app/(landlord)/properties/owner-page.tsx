@@ -59,6 +59,9 @@ export function OwnerPage({
           <Link href="/readings" className="hover:underline">
             Chốt chỉ số
           </Link>
+          <Link href="/usage" className="hover:underline">
+            Tiêu thụ
+          </Link>
         </nav>
       )}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">

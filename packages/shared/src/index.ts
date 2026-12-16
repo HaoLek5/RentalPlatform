@@ -10,6 +10,7 @@ export * from "./lease";
 export * from "./service";
 export * from "./meter";
 export * from "./reading";
+export * from "./usage";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });

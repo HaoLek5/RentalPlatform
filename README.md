@@ -1,4 +1,12 @@
-# Nhà thuê · Phase 7C
+# Nhà thuê · Phase 7D
+
+## Nghiệm thu tổng hợp tiêu thụ
+
+1. Chủ trọ mở [Tiêu thụ](http://localhost:3000/usage), chọn khu và tháng. Mỗi dòng tương ứng với một hợp đồng và một loại dịch vụ tính theo đồng hồ. Các khoản cố định hoặc theo đầu người nằm ngoài báo cáo này.
+2. Mở chi tiết để đối chiếu thời điểm, sê-ri, hai chỉ số, lượng tiêu thụ và đơn giá mỗi đoạn. Dùng mốc cuối kỳ trước hoặc mốc bắt đầu hợp lệ trong tháng. Khi thay hoặc đặt lại, phải có cặp mốc tháo và lắp được liên kết. Không trừ ngang hai chu kỳ. Khi đổi khách, khoảng phòng trống không thuộc hợp đồng nào. Mốc trả phòng thực tế ngày đầu tháng đóng kỳ trước.
+3. Bảng tổng chỉ cộng dòng **Đủ dữ liệu**. Các dòng thiếu mốc, có ảnh chờ duyệt, sai giá hoặc trùng với khoản đã đưa lên hóa đơn chưa hủy được đánh dấu **Chưa thể tính**. Số 0 hợp lệ và có cảnh báo riêng.
+4. Mức dùng vượt 200% trung bình ba kỳ liền trước của cùng hợp đồng và loại đồng hồ cần xác nhận. So sánh khi thời lượng kỳ đang xem chênh không quá 20% so với từng kỳ trước. Thiếu kỳ so sánh thì không suy đoán. Bản xác nhận nằm trong AuditLog và gắn với các mốc, phiên bản giá và dữ liệu đối chiếu. Thay đổi dữ liệu sẽ cần kiểm tra lại nếu vẫn vượt ngưỡng.
+5. Chạy `pnpm test:meters` sau khi build với PostgreSQL thử nghiệm. Xem GET /api/properties/{id}/usage và POST /api/properties/{id}/usage/confirm trong [Swagger](http://localhost:3001/api/docs). Báo cáo chưa phát hành hóa đơn.
 
 ## Nghiệm thu chốt chỉ số định kỳ
 

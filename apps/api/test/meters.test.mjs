@@ -7,7 +7,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
-test("Phase 7B/7C · meters", { timeout: 90000 }, async (t) => {
+test("Phase 7B–7D · meters", { timeout: 90000 }, async (t) => {
   const mediaDir = await mkdtemp(join(tmpdir(), "meter-photos-"));
   t.after(() => rm(mediaDir, { recursive: true, force: true }));
   const server = createServer().listen(0, "127.0.0.1");
@@ -391,6 +391,234 @@ test("Phase 7B/7C · meters", { timeout: 90000 }, async (t) => {
         data: { confirmationStatus: "DISPUTED" },
       });
       await read(call(photo, other), 404);
+    },
+  );
+  const usage = "/properties/" + property.id + "/usage";
+  const report = (period) => read(call(usage + "?period=" + period, mine));
+  const byWater = async (period) =>
+    (await report(period)).rows.find((r) => r.type === "WATER");
+  await t.test(
+    "7D · owner boundaries, approved corrections, replacement, reset and handback",
+    async () => {
+      await read(call(usage + "?period=2024-01", other), 404);
+      await read(call(usage + "?period=2024-01", admin), 403);
+      await read(call(usage + "?period=2024-13", mine), 400);
+      const jan = await report("2024-01");
+      assert.equal(jan.electricity, "164");
+      assert.equal(jan.water, "9");
+      const power = jan.rows.find((r) => r.type === "ELECTRICITY");
+      assert.equal(new Set(power.segments.map((s) => s.meterId)).size, 3);
+      assert.deepEqual(
+        power.segments.map((s) => s.quantity),
+        ["33.567", "5.433", "40", "65", "20"],
+      );
+      assert.equal((await byWater("2024-02")).status, "BLOCKED");
+      assert.equal((await byWater(period)).quantity, null);
+    },
+  );
+  await t.test("7D · rate boundary and overlapping settlement", async () => {
+    const old = await db.contractService.findFirst({
+      where: { contractId: c.id, category: "ELECTRICITY" },
+    });
+    const boundary = new Date("2024-01-03");
+    await db.contractService.update({
+      where: { id: old.id },
+      data: { effectiveTo: boundary },
+    });
+    await db.contractService.create({
+      data: {
+        contractId: c.id,
+        category: "ELECTRICITY",
+        name: "Điện",
+        unitLabel: "kWh",
+        unitPrice: "3200.0001",
+        effectiveFrom: boundary,
+        billingMethod: "METERED",
+        billingTiming: "POSTPAID",
+        prorationPolicy: "NOT_APPLICABLE",
+      },
+    });
+    const power = (await report("2024-01")).rows.find(
+      (r) => r.type === "ELECTRICITY",
+    );
+    assert.equal(power.segments[0].unitPrice, "3000");
+    assert.equal(power.segments[1].unitPrice, "3200.0001");
+    const invoice = await db.invoice.create({
+      data: {
+        code: "usage",
+        contractId: c.id,
+        type: "FINAL_SETTLEMENT",
+        issueStatus: "DRAFT",
+        billingPeriod: new Date("2024-01-01"),
+        dueDate: boundary,
+        subtotal: "0",
+        discountTotal: "0",
+        totalAmount: "0",
+        createdById: owner.id,
+      },
+    });
+    await db.invoiceItem.create({
+      data: {
+        invoiceId: invoice.id,
+        type: "ELECTRICITY",
+        name: "Điện",
+        quantity: "1",
+        unitPrice: "1",
+        amount: "1",
+        startReadingId: power.segments[0].startId,
+        endReadingId: power.segments[0].endId,
+      },
+    });
+    assert.equal((await report("2024-01")).electricity, "0");
+    await db.invoice.update({
+      where: { id: invoice.id },
+      data: { issueStatus: "VOID", voidReason: "Test", voidedAt: new Date() },
+    });
+    assert.equal((await report("2024-01")).electricity, "164");
+  });
+  await t.test(
+    "7D · exact threshold, stale confirmation, single confirmation, correction and zero usage",
+    async () => {
+      const meterId = (await water()).meterId;
+      const values = ["11", "12", "13", "14", "16", "16"];
+
+      for (const [i, v] of values.entries()) {
+        const billingPeriod = new Date(Date.UTC(2024, i + 1, 1));
+        await db.meterReading.create({
+          data: {
+            meterId,
+            contractId: c.id,
+            readingType: "PERIODIC",
+            billingPeriod,
+            readingAt: new Date(Date.UTC(2024, i + 2, 0, 12)),
+            submittedValue: v,
+            approvedValue: v,
+            approvedById: owner.id,
+            approvedAt: new Date(),
+            submittedById: owner.id,
+            source: "LANDLORD",
+            status: "APPROVED",
+          },
+        });
+      }
+      const threshold = await byWater("2024-06");
+      assert.equal(threshold.average, "1");
+      assert.equal(threshold.spike, false);
+      assert.equal((await byWater("2024-07")).quantity, "0");
+      const correct = async (month, value) => {
+        const current = (await getBoard(month)).find(
+          (r) => r.type === "WATER",
+        ).entry;
+        await read(review(current, "CORRECT", value, "Test"), 201);
+      };
+      await correct("2024-07", "18");
+      await correct("2024-06", "16.001");
+      const spike = await byWater("2024-06");
+      assert.equal(spike.status, "REVIEW");
+      const confirm = (r) =>
+        call(usage + "/confirm", mine, "POST", {
+          period: r.period,
+          type: r.type,
+          contractId: r.contractId,
+          revision: r.revision,
+        });
+      await read(confirm(threshold), 409);
+      const both = await Promise.all([confirm(spike), confirm(spike)]);
+      assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+      assert.equal((await byWater("2024-06")).confirmed, true);
+      await correct("2024-06", "17");
+      assert.equal((await byWater("2024-06")).status, "REVIEW");
+    },
+  );
+  await t.test(
+    "7D · two leases, vacant interval and first-of-month handback",
+    async () => {
+      const room = await db.unit.create({
+        data: {
+          propertyId: property.id,
+          code: "B02",
+          area: 18,
+          maxOccupants: 2,
+          suggestedRent: 1,
+        },
+      });
+      const device = await db.meter.create({
+        data: {
+          unitId: room.id,
+          type: "ELECTRICITY",
+          installedAt: day,
+          initialValue: "0",
+        },
+      });
+      for (const [code, start, end, initial, final] of [
+        ["B1", "2025-03-02", "2025-03-14", "10", "40"],
+        ["B2", "2025-03-18", "2025-04-01", "52", "68"],
+      ]) {
+        const from = new Date(start),
+          to = new Date(end);
+        const contract = await db.contract.create({
+          data: {
+            unitId: room.id,
+            code,
+            createdById: owner.id,
+            status: "ENDED",
+            unitSnapshot: {},
+            landlordSnapshot: {},
+            startDate: from,
+            endDate: to,
+            actualMoveInDate: from,
+            actualMoveOutDate: to,
+            depositRequired: 0,
+            rentTiming: "PREPAID",
+            paymentDueDay: 5,
+            rentProration: "ACTUAL_DAYS",
+          },
+        });
+        await db.contractService.create({
+          data: {
+            contractId: contract.id,
+            name: "Điện",
+            category: "ELECTRICITY",
+            billingMethod: "METERED",
+            unitPrice: 3000,
+            unitLabel: "kWh",
+            billingTiming: "POSTPAID",
+            prorationPolicy: "NOT_APPLICABLE",
+            effectiveFrom: from,
+            effectiveTo: to,
+          },
+        });
+        for (const [readingType, readingAt, value] of [
+          ["MOVE_IN", from, initial],
+          ["MOVE_OUT", to, final],
+        ]) {
+          await db.meterReading.create({
+            data: {
+              meterId: device.id,
+              contractId: contract.id,
+              readingType,
+              readingAt,
+              submittedValue: value,
+              approvedValue: value,
+              status: "APPROVED",
+              source: "LANDLORD",
+              approvedAt: new Date(),
+              approvedById: owner.id,
+              submittedById: owner.id,
+            },
+          });
+        }
+      }
+      const march = await report("2025-03");
+      assert.deepEqual(
+        march.rows.filter((r) => r.room === "B02").map((r) => r.quantity),
+        ["30", "16"],
+      );
+      assert.equal(march.electricity, "46");
+      assert.equal(
+        (await report("2025-04")).rows.some((r) => r.room === "B02"),
+        false,
+      );
     },
   );
 });
