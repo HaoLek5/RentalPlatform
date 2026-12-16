@@ -292,6 +292,14 @@ export default function Profile() {
                     </button>
                   ))}
                 </div>
+                {mode === "LANDLORD" && (
+                  <Button className="mt-4 w-full" asChild>
+                    <Link href="/properties">
+                      <Building2 size={17} />
+                      Quản lý khu trọ
+                    </Link>
+                  </Button>
+                )}
               </section>
             )}
             <section className="rounded-2xl border border-stone-200 bg-white p-6">

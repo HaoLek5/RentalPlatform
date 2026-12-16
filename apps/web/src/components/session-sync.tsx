@@ -15,7 +15,7 @@ export function SessionSync() {
       }
       forget();
       cache.clear();
-      if (location.pathname === "/account" || location.pathname === "/admin") {
+      if (["/account", "/admin", "/properties"].includes(location.pathname)) {
         if (msg === "login") location.reload();
         else router.replace("/login");
       }

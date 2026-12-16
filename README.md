@@ -1,4 +1,4 @@
-# Nhà thuê · Phase 4C
+# Nhà thuê · Phase 5A
 
 Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 
@@ -16,6 +16,14 @@ Sau khi cài dependencies và chạy `pnpm build:local`, mở Terminal tại th�
 Chế độ này tạo cluster PostgreSQL riêng ở .local/review, cổng 55875. Chỉ áp dụng migration vào cluster này. Dữ liệu test được giữ giữa các lần chạy. SMTP 1025 và trang hộp thư 8025 chỉ lắng nghe trên loopback, không gửi ra ngoài, giữ tối đa 20 thư trong bộ nhớ. Hộp thư không có xác thực, chỉ dùng thông tin giả trên máy riêng. Không chia sẻ file .local hoặc .env.
 
 Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập. Access token chỉ lưu trong bộ nhớ. Khi mở lại /account hoặc access token hết hạn, trình duyệt dùng cookie HttpOnly để xoay refresh token, giữ nguyên ngày hết hạn tuyệt đối. Các tab dùng Web Locks để tránh làm mới đồng thời và BroadcastChannel để thông báo thay đổi. Trình duyệt thiếu Web Locks có thể cần đăng nhập lại nếu nhiều tab làm mới cùng lúc. Dùng lại mã refresh cũ sẽ thu hồi phiên liên quan. Quản trị thuộc 4C. Dev tự sinh khóa tạm khi chưa cấu hình. Production cần WEB_ORIGIN HTTPS, JWT_ACCESS_SECRET và JWT_REFRESH_SECRET độc lập tối thiểu 32 byte ngẫu nhiên, SMTP_HOST, SMTP_PORT, SMTP_SECURE, MAIL_FROM và tùy máy chủ có thêm SMTP_USER, SMTP_PASS. Hạn mức yêu cầu hiện tính trên từng tiến trình API.
+
+## Nghiệm thu khu trọ
+
+1. Đăng nhập bằng USER, chọn **Chủ trọ** ở [tài khoản](http://localhost:3000/account) rồi chọn **Quản lý khu trọ** để mở [danh sách](http://localhost:3000/properties). ADMIN không được quản lý tài sản. Chế độ giao diện không thay đổi quyền của USER.
+2. Chọn **Thêm khu trọ**, điền tên, loại hình, địa chỉ và kỳ thu. Mặc định trên biểu mẫu là trả trước và vị trí gần đúng. Chưa có tin công khai. Nếu nhập tọa độ, điền cả cặp. Nguồn [danh mục địa chỉ và cách cập nhật](docs/locations.md).
+3. Thử loại **Nhà nguyên căn**. Điền diện tích, sức chứa và giá. Tiền cọc trống nghĩa là chưa xác định, 0 nghĩa là không thu. Lưu thành công tạo đúng một phòng WHOLE. Các loại khác bắt đầu với 0 phòng. Đổi qua lại giữa hai mô hình cho thuê chưa được hỗ trợ.
+4. Tìm khu theo tên hoặc dòng địa chỉ, lọc trạng thái, mở chi tiết và sửa thông tin. Thử mở cùng biểu mẫu ở hai tab. Lần lưu sau báo xung đột và giữ bản đang nhập để so sánh.
+5. Đăng nhập USER khác ở cửa sổ riêng để kiểm tra danh sách độc lập. Các thao tác quản lý từng phòng và lưu trữ thuộc 5B. Tiện ích và ảnh thuộc 5C.
 
 ## Quản trị
 
@@ -42,10 +50,12 @@ Sau khi build, đặt TEST_DATABASE_URL trong terminal trỏ đến database th�
 
 Chạy thêm `pnpm test:admin` với TEST_DATABASE_URL của PostgreSQL thử nghiệm và quyền CREATEDB. Bộ kiểm thử tạo database riêng tên ngẫu nhiên, áp dụng migration và xóa database vừa tạo sau khi chạy.
 
+Chạy `pnpm test:properties` với cùng điều kiện như test:admin để thử API khu trọ, địa chỉ, phân quyền, xung đột phiên bản, giới hạn sức chứa và hoàn tác giao dịch.
+
 ## Workspace
 
 - apps/api — NestJS, Swagger, ValidationPipe, exception filter, CORS theo WEB_ORIGIN, AuthModule, UsersModule, Passport JWT, Argon2id, SMTP và kiểm tra Origin cho cookie.
-- apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Các thư mục (landlord) và (tenant) chưa có trang.
+- apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Nhóm (landlord) có trang /properties. Nhóm (tenant) chưa có trang.
 - packages/shared — hợp đồng health, kiểu lỗi, vai trò, chế độ và hai tọa độ trường minh họa chưa xác minh.
 - packages/database — schema Phase 2, Prisma Client 6.19.0, 42 model, 48 enum và migration PostgreSQL. Sau khi sửa schema chạy pnpm db:generate.
 - scripts/sync.mjs — chép output hai package nội bộ vào node_modules/@rent sau build do Windows hạn chế tạo liên kết. Chạy lại build khi sửa thư viện. Giữ node-linker=hoisted và injectWorkspacePackages trong cấu hình này.

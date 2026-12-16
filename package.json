@@ -13,6 +13,7 @@
     "review:local": "node scripts/review.mjs",
     "admin:bootstrap": "node apps/api/scripts/bootstrap.mjs",
     "test:admin": "node --test apps/api/test/admin.test.mjs",
+    "test:properties": "node --test apps/api/test/properties.test.mjs",
     "test:auth": "node --test apps/api/test/auth.test.mjs",
     "build:local": "pnpm db:generate && pnpm -r run build",
     "dev:local": "pnpm db:generate && pnpm --filter ./packages/* run build && pnpm --parallel --filter ./apps/* run dev",
