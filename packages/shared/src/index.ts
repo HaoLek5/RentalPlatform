@@ -27,3 +27,36 @@ export const universities = [
     longitude: 106.6822,
   },
 ] as const;
+const name = z.string().trim().min(2, "Họ tên cần ít nhất 2 ký tự.").max(100);
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9]{8,15}$/, "Số điện thoại cần 8 đến 15 chữ số.");
+export const profileUpdate = z
+  .strictObject({
+    fullName: name.optional(),
+    phone: phone.nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0);
+export const modeUpdate = z.strictObject({ mode: modes });
+export const myProfile = z.object({
+  id: z.uuid(),
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  preferredMode: modes.nullable(),
+  role: roles,
+  emailVerifiedAt: z.string().nullable(),
+  phoneVerifiedAt: z.string().nullable(),
+});
+export type MyProfile = z.infer<typeof myProfile>;
+export const devices = z.array(
+  z.object({
+    id: z.uuid(),
+    deviceName: z.string(),
+    current: z.boolean(),
+    createdAt: z.string(),
+    lastUsedAt: z.string().nullable(),
+    expiresAt: z.string(),
+  }),
+);

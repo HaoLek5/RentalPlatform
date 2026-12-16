@@ -1,3 +1,5 @@
+import { SessionService, type Principal } from "./session.service";
+import { AccessGuard } from "./access.guard";
 import {
   Body,
   Controller,
@@ -6,24 +8,26 @@ import {
   UseGuards,
   Headers,
   Res,
+  Req,
   Header,
   applyDecorators,
 } from "@nestjs/common";
-import { ApiBody, ApiTags, ApiResponse, ApiOperation } from "@nestjs/swagger";
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiTags,
+  ApiResponse,
+  ApiOperation,
+} from "@nestjs/swagger";
 import { z } from "zod";
 import { parse } from "cookie";
 import type { Response } from "express";
 import { authInput } from "@rent/shared";
 import { AuthGuardrails } from "./rate.guard";
 import { AuthService } from "./auth.service";
-import { fail, cookieOptions, lifetime } from "./config";
+import { cookieOptions } from "./config";
+import { parseInput } from "../parse-input";
 
-function parseInput<T extends z.ZodType>(schema: T, body: unknown) {
-  const result = schema.safeParse(body);
-  if (!result.success)
-    fail(400, "INVALID_INPUT", "Vui lòng kiểm tra các trường đã nhập.");
-  return result.data;
-}
 function endpoint(
   path: string,
   code: number,
@@ -48,7 +52,10 @@ function endpoint(
 @ApiTags("Tài khoản")
 @UseGuards(AuthGuardrails)
 export class AuthController {
-  constructor(private auth: AuthService) {}
+  constructor(
+    private auth: AuthService,
+    private sessions: SessionService,
+  ) {}
   @endpoint("register", 202, "Đăng ký tài khoản", authInput.register)
   register(@Body() body: unknown) {
     return this.auth.register(parseInput(authInput.register, body));
@@ -97,10 +104,14 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { email, password } = parseInput(authInput.login, body);
-    const { refresh, data } = await this.auth.login(email, password, agent);
+    const { refresh, data, expiresAt } = await this.auth.login(
+      email,
+      password,
+      agent,
+    );
     res.cookie("rental_refresh", refresh, {
       ...cookieOptions,
-      maxAge: lifetime * 1000,
+      expires: expiresAt,
     });
     return { data };
   }
@@ -111,7 +122,41 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     parseInput(z.strictObject({}), body);
-    await this.auth.logout(parse(cookies ?? "").rental_refresh);
+    await this.sessions.logout(parse(cookies ?? "").rental_refresh);
+    res.clearCookie("rental_refresh", cookieOptions);
+  }
+
+  @endpoint(
+    "refresh",
+    200,
+    "Làm mới phiên và xoay refresh token",
+    z.strictObject({}),
+  )
+  async refresh(
+    @Headers("cookie") cookies: string | undefined,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    parseInput(z.strictObject({}), body);
+    const { refresh, data, expiresAt } = await this.sessions.refresh(
+      parse(cookies ?? "").rental_refresh,
+    );
+    res.cookie("rental_refresh", refresh, {
+      ...cookieOptions,
+      expires: expiresAt,
+    });
+    return { data };
+  }
+  @ApiBearerAuth()
+  @UseGuards(AccessGuard)
+  @endpoint("logout-all", 204, "Đăng xuất mọi thiết bị", z.strictObject({}))
+  async logoutAll(
+    @Req() req: { user: Principal },
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    parseInput(z.strictObject({}), body);
+    await this.sessions.revoke(req.user.id);
     res.clearCookie("rental_refresh", cookieOptions);
   }
 }

@@ -1,3 +1,4 @@
+import { checkSessions } from "./sessions.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
@@ -228,6 +229,7 @@ test("Phase 4A · HTTP, SMTP and PostgreSQL", { timeout: 60000 }, async (t) => {
       );
     },
   );
+  await checkSessions({ t, api, post, db, id, email, password: newPassword });
   await t.test("Rate limit by normalized address", async () => {
     const address = randomUUID() + "@example.test";
     for (let i = 0; i < 5; i++)

@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import "dotenv/config";
+import { UsersModule } from "./users/users.module";
 import {
   ArgumentsHost,
   Catch,
@@ -68,7 +69,7 @@ class HealthController {
   }
 }
 @Module({
-  imports: [DatabaseModule, AuthModule],
+  imports: [DatabaseModule, AuthModule, UsersModule],
   controllers: [HealthController],
 })
 class AppModule {}
@@ -87,7 +88,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const spec = new DocumentBuilder()
     .setTitle("Rental API")
-    .setVersion("0.2")
+    .setVersion("0.3")
     .addBearerAuth()
     .build();
   SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, spec));

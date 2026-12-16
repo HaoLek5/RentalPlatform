@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { SessionService } from "./session.service";
 import { Prisma } from "@rent/database";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { argon2id, argon2Verify } from "hash-wasm";
 import { Database } from "../database";
 import { Mailer } from "./mailer";
-import { accessKey, accessSeconds, refreshKey, lifetime, fail } from "./config";
+import { fail } from "./config";
 
 type Purpose = "PASSWORD_RESET" | "EMAIL_VERIFICATION";
 const digest = (value: string) =>
@@ -28,7 +28,7 @@ const accepted = {
     message: "Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được email hướng dẫn.",
   },
 };
-const jwtOptions = { issuer: "rental-api", audience: "rental-web" };
+
 async function lock(tx: Prisma.TransactionClient, id: string) {
   await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id}::uuid FOR UPDATE`;
 }
@@ -38,7 +38,7 @@ export class AuthService {
   constructor(
     private db: Database,
     private mail: Mailer,
-    private jwt: JwtService,
+    private sessions: SessionService,
   ) {}
   private async issue(
     tx: Prisma.TransactionClient,
@@ -179,44 +179,7 @@ export class AuthService {
           "EMAIL_NOT_VERIFIED",
           "Vui lòng xác minh email trước khi đăng nhập.",
         );
-      const { id, fullName, role } = user;
-      const sid = randomUUID(),
-        sub = id;
-      const refresh = this.jwt.sign(
-        { sub, sid, kind: "refresh", jti: randomUUID() },
-        { ...jwtOptions, secret: refreshKey, expiresIn: lifetime },
-      );
-      const accessToken = this.jwt.sign(
-        { sub, sid, kind: "access" },
-        { ...jwtOptions, secret: accessKey, expiresIn: accessSeconds },
-      );
-      const now = new Date();
-      await tx.authSession.create({
-        data: {
-          id: sid,
-          userId: id,
-          refreshTokenHash: digest(refresh),
-          expiresAt: new Date(now.getTime() + lifetime * 1000),
-          userAgent: agent?.slice(0, 400),
-          lastUsedAt: now,
-        },
-      });
-      await tx.user.update({ where: { id }, data: { lastLoginAt: now } });
-      return {
-        refresh,
-        data: {
-          accessToken,
-          expiresIn: accessSeconds,
-          user: { id, email, fullName, role },
-        },
-      };
-    });
-  }
-  async logout(token?: string) {
-    if (!token) return;
-    await this.db.authSession.updateMany({
-      where: { refreshTokenHash: digest(token), revokedAt: null },
-      data: { revokedAt: new Date() },
+      return this.sessions.create(tx, user, agent);
     });
   }
 }

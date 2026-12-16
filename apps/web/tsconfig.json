@@ -19,6 +19,7 @@
       }
     ],
     "paths": {
+      "@rent/shared": ["../../packages/shared/src/index.ts"],
       "@/*": [
         "./src/*"
       ]

@@ -11,22 +11,13 @@ import {
   Mail,
 } from "lucide-react";
 import axios from "axios";
-import {
-  authInput,
-  loginResult,
-  type ApiError,
-  type LoginResult,
-} from "@rent/shared";
+import { authInput, type ApiError } from "@rent/shared";
+import { useRouter } from "next/navigation";
+import { api, exclusive, accept, forget, announce } from "@/lib/session";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import Neighborhood from "./neighborhood";
 
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api",
-  withCredentials: true,
-  timeout: 12000,
-  headers: { "X-Rental-Client": "web" },
-});
 const copy = {
   login: ["Đăng nhập", "Dùng email đã xác minh để đăng nhập.", "Đăng nhập"],
   register: [
@@ -67,7 +58,7 @@ export default function Account({ action }: { action: Action }) {
   const [error, setError] = useState("");
   const [resend, setResend] = useState(false);
   const [notice, setNotice] = useState("");
-  const [session, setSession] = useState<LoginResult | null>(null);
+  const router = useRouter();
   const [token, setToken] = useState("");
   const cache = useQueryClient();
   const login = action === "login",
@@ -108,11 +99,15 @@ export default function Account({ action }: { action: Action }) {
     }
     setBusy(true);
     try {
-      const response = await api.post("/auth/" + action, parsed.data);
+      const send = () => api.post("/auth/" + action, parsed.data);
+      const response = await (login || reset ? exclusive(send) : send());
       if (login) {
         cache.clear();
-        setSession(loginResult.parse(response.data.data));
+        accept(response.data.data);
+        router.replace("/account");
       } else if (reset) {
+        forget();
+        announce("logout");
         cache.clear();
         setNotice(
           "Mật khẩu đã được cập nhật. Hãy đăng nhập lại bằng mật khẩu mới.",
@@ -135,19 +130,6 @@ export default function Account({ action }: { action: Action }) {
           ? detail.message
           : "Chưa thể kết nối. Vui lòng thử lại.",
       );
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function logout() {
-    setBusy(true);
-    try {
-      await api.post("/auth/logout", {});
-      cache.clear();
-      setSession(null);
-      setError("");
-    } catch {
-      setError("Chưa đăng xuất được. Hãy kiểm tra kết nối và thử lại.");
     } finally {
       setBusy(false);
     }
@@ -183,44 +165,32 @@ export default function Account({ action }: { action: Action }) {
       </aside>
       <section className="flex items-center justify-center px-6 py-12 sm:px-10">
         <div className="w-full max-w-[410px]">
-          {session || notice ? (
+          {notice ? (
             <div role="status" className="space-y-5">
               {mailSent ? <Mail size={38} /> : <CheckCircle2 size={38} />}
               <h1 className="text-3xl font-bold tracking-tight">
-                {session
-                  ? "Chào " + session.user.fullName
-                  : mailSent
-                    ? "Kiểm tra hộp thư"
-                    : reset
-                      ? "Đã đổi mật khẩu"
-                      : "Xác minh thành công"}
+                {mailSent
+                  ? "Kiểm tra hộp thư"
+                  : reset
+                    ? "Đã đổi mật khẩu"
+                    : "Xác minh thành công"}
               </h1>
-              <p className="break-words text-stone-600">
-                {session
-                  ? "Bạn đã đăng nhập bằng " + session.user.email
-                  : notice}
-              </p>
-              {session ? (
-                <Button disabled={busy} onClick={logout}>
-                  Đăng xuất
+              <p className="break-words text-stone-600">{notice}</p>
+              <div className="flex flex-wrap items-center gap-5">
+                <Button asChild>
+                  <Link href="/login">Đến đăng nhập</Link>
                 </Button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-5">
-                  <Button asChild>
-                    <Link href="/login">Đến đăng nhập</Link>
-                  </Button>
-                  {mailSent && action !== "forgot-password" && (
-                    <a className={linkClass} href="/resend-verification">
-                      Gửi lại thư
-                    </a>
-                  )}
-                  {action === "forgot-password" && (
-                    <button className={linkClass} onClick={() => setNotice("")}>
-                      Gửi lại
-                    </button>
-                  )}
-                </div>
-              )}
+                {mailSent && action !== "forgot-password" && (
+                  <a className={linkClass} href="/resend-verification">
+                    Gửi lại thư
+                  </a>
+                )}
+                {action === "forgot-password" && (
+                  <button className={linkClass} onClick={() => setNotice("")}>
+                    Gửi lại
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <>

@@ -1,6 +1,6 @@
-# Nhà thuê · Phase 4A
+# Nhà thuê · Phase 4B
 
-Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Trang kiểm tra kết nối chuyển sang /status.
+Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 
 ## Nghiệm thu trên Windows
 
@@ -9,11 +9,13 @@ Sau khi cài dependencies và chạy `pnpm build:local`, mở Terminal tại th�
 1. Mở [đăng ký](http://localhost:3000/register) với địa chỉ giả dạng ten@example.test và mật khẩu thử từ 12 đến 128 ký tự.
 2. Mở [hộp thư thử nghiệm](http://127.0.0.1:8025), chọn Tải thư mới rồi Mở liên kết. Bấm Xác nhận email trên trang đích. Khi gửi lại thư, chỉ liên kết mới nhất còn hiệu lực.
 3. [Đăng nhập](http://localhost:3000/login), kiểm tra họ tên và đăng xuất. Chọn Quên mật khẩu, lấy liên kết mới từ hộp thư, đặt lại mật khẩu rồi thử cả mật khẩu cũ và mới.
-4. Dừng bằng Ctrl+C trong terminal đang chạy hoặc chạy `node scripts/review.mjs --stop` từ terminal khác.
+4. Tại [tài khoản](http://localhost:3000/account), sửa họ tên và số điện thoại, chuyển sang Chủ trọ rồi tải lại trang. Chế độ chỉ thay đổi lựa chọn giao diện. Các màn hình vận hành tài sản thuộc Phase 5.
+5. Mở thêm một tab /account để thử làm mới phiên. Đăng nhập cùng tài khoản trong cửa sổ ẩn danh để tạo một phiên riêng. Nhấn Tải lại thiết bị và thu hồi phiên ẩn danh. Phiên bị thu hồi không thể gọi API được bảo vệ từ yêu cầu tiếp theo. Trang đang mở sẽ cập nhật khi lấy lại tiêu điểm, tải lại hoặc đến lượt kiểm tra định kỳ.
+6. Dừng bằng Ctrl+C trong terminal đang chạy hoặc chạy `node scripts/review.mjs --stop` từ terminal khác.
 
 Chế độ này tạo cluster PostgreSQL riêng ở .local/review, cổng 55875. Chỉ áp dụng migration vào cluster này. Dữ liệu test được giữ giữa các lần chạy. SMTP 1025 và trang hộp thư 8025 chỉ lắng nghe trên loopback, không gửi ra ngoài, giữ tối đa 20 thư trong bộ nhớ. Hộp thư không có xác thực, chỉ dùng thông tin giả trên máy riêng. Không chia sẻ file .local hoặc .env.
 
-Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập. Hiện trạng đăng nhập trên web chỉ tồn tại trong trang đang mở. Khôi phục sau tải lại, xoay refresh token, guard cho tài nguyên riêng tư, hồ sơ và quản lý thiết bị thuộc 4B. Quản trị thuộc 4C. Dev tự sinh khóa tạm khi chưa cấu hình. Production cần WEB_ORIGIN HTTPS, JWT_ACCESS_SECRET và JWT_REFRESH_SECRET độc lập tối thiểu 32 byte ngẫu nhiên, SMTP_HOST, SMTP_PORT, SMTP_SECURE, MAIL_FROM và tùy máy chủ có thêm SMTP_USER, SMTP_PASS. Hạn mức yêu cầu hiện tính trên từng tiến trình API.
+Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập. Access token chỉ lưu trong bộ nhớ. Khi mở lại /account hoặc access token hết hạn, trình duyệt dùng cookie HttpOnly để xoay refresh token, giữ nguyên ngày hết hạn tuyệt đối. Các tab dùng Web Locks để tránh làm mới đồng thời và BroadcastChannel để thông báo thay đổi. Trình duyệt thiếu Web Locks có thể cần đăng nhập lại nếu nhiều tab làm mới cùng lúc. Dùng lại mã refresh cũ sẽ thu hồi phiên liên quan. Quản trị thuộc 4C. Dev tự sinh khóa tạm khi chưa cấu hình. Production cần WEB_ORIGIN HTTPS, JWT_ACCESS_SECRET và JWT_REFRESH_SECRET độc lập tối thiểu 32 byte ngẫu nhiên, SMTP_HOST, SMTP_PORT, SMTP_SECURE, MAIL_FROM và tùy máy chủ có thêm SMTP_USER, SMTP_PASS. Hạn mức yêu cầu hiện tính trên từng tiến trình API.
 
 ## Chạy cục bộ
 
@@ -27,11 +29,11 @@ Dùng Node.js 22.23.4 và pnpm 10.34.10 (phiên bản đã thử). Chạy các l
 
 ## Kiểm thử
 
-Sau khi build, đặt TEST_DATABASE_URL trong terminal trỏ đến database thử nghiệm đã áp dụng cả hai migration rồi chạy `pnpm test` và `pnpm test:auth`. Ba kiểm thử database dùng transaction rollback. Bộ thứ hai chạy API và SMTP tạm, dọn tài khoản thử sau khi chạy. Không sử dụng database sản xuất.
+Sau khi build, đặt TEST_DATABASE_URL trong terminal trỏ đến database thử nghiệm đã áp dụng cả hai migration rồi chạy `pnpm test` và `pnpm test:auth`. Ba kiểm thử database dùng transaction rollback. Bộ thứ hai chạy API và SMTP tạm, kiểm tra đăng nhập, khôi phục mật khẩu, phân quyền hồ sơ, thu hồi và xoay phiên, rồi dọn tài khoản thử. Không sử dụng database sản xuất.
 
 ## Workspace
 
-- apps/api — NestJS, Swagger, ValidationPipe, exception filter, CORS theo WEB_ORIGIN, AuthModule, JWT, Argon2id, SMTP và kiểm tra Origin cho cookie.
+- apps/api — NestJS, Swagger, ValidationPipe, exception filter, CORS theo WEB_ORIGIN, AuthModule, UsersModule, Passport JWT, Argon2id, SMTP và kiểm tra Origin cho cookie.
 - apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Các thư mục (landlord), (tenant), (admin) chưa có trang.
 - packages/shared — hợp đồng health, kiểu lỗi, vai trò, chế độ và hai tọa độ trường minh họa chưa xác minh.
 - packages/database — schema Phase 2, Prisma Client 6.19.0, 42 model, 48 enum và migration PostgreSQL. Sau khi sửa schema chạy pnpm db:generate.
