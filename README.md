@@ -1,4 +1,4 @@
-# Nhà thuê · Phase 5B
+# Nhà thuê · Phase 5C
 
 Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 
@@ -23,7 +23,7 @@ Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập
 2. Chọn **Thêm khu trọ**, điền tên, loại hình, địa chỉ và kỳ thu. Mặc định trên biểu mẫu là trả trước và vị trí gần đúng. Chưa có tin công khai. Nếu nhập tọa độ, điền cả cặp. Nguồn [danh mục địa chỉ và cách cập nhật](docs/locations.md).
 3. Thử loại **Nhà nguyên căn**. Điền diện tích, sức chứa và giá. Tiền cọc trống nghĩa là chưa xác định, 0 nghĩa là không thu. Lưu thành công tạo đúng một phòng WHOLE. Các loại khác bắt đầu với 0 phòng. Đổi qua lại giữa hai mô hình cho thuê chưa được hỗ trợ.
 4. Tìm khu theo tên hoặc dòng địa chỉ, lọc trạng thái, mở chi tiết và sửa thông tin. Thử mở cùng biểu mẫu ở hai tab. Lần lưu sau báo xung đột và giữ bản đang nhập để so sánh.
-5. Đăng nhập USER khác ở cửa sổ riêng để kiểm tra danh sách độc lập. Tiện ích và ảnh thuộc 5C.
+5. Đăng nhập USER khác ở cửa sổ riêng để kiểm tra danh sách độc lập.
 
 ## Nghiệm thu phòng và trạng thái vận hành
 
@@ -34,6 +34,16 @@ Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập
 5. Chọn **Trạng thái khu** để tạm ngưng, bật, lưu trữ hoặc khôi phục. Khu thường cần lưu trữ hết phòng trước. Với nhà nguyên căn, thao tác lưu trữ và khôi phục khu đồng thời cập nhật phòng WHOLE. Khôi phục trả về tạm ngưng. Bật lại khu trước khi bật phòng.
 
 API có trong [Swagger](http://localhost:3001/api/docs). Khi sửa phòng hoặc đổi trạng thái, gửi `updatedAt` từ bản đọc gần nhất. Sau khi ghi phòng, tải lại khu vì phiên bản của khu cũng thay đổi. Các thao tác tạo hàng loạt dùng `POST /api/properties/{id}/units/batch` với `template`, `codes` và `preview`. Xem trước bằng `true`, lưu bằng `false`.
+
+## Nghiệm thu danh mục và ảnh
+
+1. Nếu danh mục còn trống, dùng tài khoản ADMIN thêm lựa chọn tại [quản trị](http://localhost:3000/admin). Có thể mở một cửa sổ riêng tư để đăng nhập USER và giữ nguyên phiên ADMIN.
+2. Mở chi tiết một khu và chọn **Tiện ích và quy định**. Thêm tiện ích chung hoặc quy định rồi lưu. Trong **Quản lý phòng**, chọn một phòng và mở cùng mục để kiểm tra phần kế thừa, thêm không gian, nội thất hoặc quy định riêng. Nút **Đang áp dụng** lọc theo kết quả sau chỉnh sửa.
+3. Mặc định không cho phép miễn quy định chung. Để thử ngoại lệ với một mã RULE có sẵn, đặt biến môi trường `OVERRIDABLE_RULE_CODES` trong terminal trước khi khởi động API, ví dụ `$env:OVERRIDABLE_RULE_CODES="PETS"` trong PowerShell, rồi chạy lại môi trường nghiệm thu. Tách nhiều mã bằng dấu phẩy. Chỉ quy định thuộc danh sách này và đang được khu áp dụng mới có nút **Miễn áp dụng**. Bỏ quy định tại khu sẽ dọn các ngoại lệ liên quan.
+4. Tắt mục ở ADMIN để thử giữ liên kết cũ và ngăn chọn mới. Mục ẩn vẫn được đánh dấu trong giao diện chủ sở hữu để quản lý liên kết, bị loại khỏi kết quả áp dụng và danh mục công khai. Sao chép phòng cho phép chọn có mang theo danh mục riêng và ngoại lệ hợp lệ hay không. Máy chủ kiểm tra lại khi lưu.
+5. Trong chi tiết khu hoặc phòng, chọn **Ảnh riêng tư**. Thêm từng tệp JPEG, PNG hoặc WebP tĩnh, tối đa 10 MiB và 40 triệu điểm ảnh. Thử đổi bìa, sắp xếp, phóng to và gỡ ảnh. Chỉ chủ sở hữu được đọc qua API. Ảnh đầu tiên là bìa mặc định. Khi gỡ bìa, ảnh còn lại đầu tiên được chọn thay thế.
+
+API dùng sharp để xoay đúng chiều, bỏ siêu dữ liệu và mã hóa WebP với cạnh dài tối đa 2560 px. Tệp nằm ngoài thư mục web, trong `.local/review/media` khi nghiệm thu, hoặc `.local/media` khi chạy thông thường. Có thể cấu hình `PRIVATE_MEDIA_DIR` cho API chạy riêng. Gỡ ảnh xóa liên kết, tệp được giữ khi còn bất kỳ tham chiếu nào. Khi không còn tham chiếu, đánh dấu xóa trong database và dọn tệp sau khi giao dịch thành công. Cần sao lưu cả thư mục ảnh cùng database. Chưa công khai ảnh trên tin đăng.
 
 ## Quản trị
 
@@ -63,6 +73,8 @@ Chạy thêm `pnpm test:admin` với TEST_DATABASE_URL của PostgreSQL thử ng
 Chạy `pnpm test:properties` với cùng điều kiện như test:admin để thử API khu trọ, địa chỉ, phân quyền, xung đột phiên bản, giới hạn sức chứa và hoàn tác giao dịch.
 
 Chạy `pnpm test:units` với cùng điều kiện để kiểm tra phòng đơn, tạo hàng loạt, lưu trữ, phân quyền và các ràng buộc khi đã có tin hoặc hợp đồng.
+
+Chạy `pnpm test:assets` với cùng điều kiện để kiểm tra kế thừa danh mục, quyền xem ảnh, ảnh bìa và dọn tệp. Bộ kiểm thử dùng thư mục ảnh tạm riêng.
 
 ## Workspace
 

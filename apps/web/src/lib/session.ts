@@ -88,7 +88,7 @@ export async function authenticated(
       headers: { Authorization: "Bearer " + current.accessToken },
     });
     if (epoch !== generation) throw new Error("Phiên đã thay đổi.");
-    return response.data?.data;
+    return config.responseType === "blob" ? response.data : response.data?.data;
   };
   try {
     return await send(initial);
@@ -99,6 +99,9 @@ export async function authenticated(
       err.response?.status !== 401
     )
       throw err;
+    if (err.response.data instanceof Blob) {
+      err.response.data = JSON.parse(await err.response.data.text());
+    }
     if (err.response.data?.error?.reason !== "ACCESS_EXPIRED") return expired();
     const next = session && session !== initial ? session : await renew();
     try {

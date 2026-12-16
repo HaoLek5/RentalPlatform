@@ -72,6 +72,7 @@ const env = {
   SMTP_SECURE: "false",
   MAIL_FROM: "noreply@rental.test",
   WEB_ORIGIN: "http://localhost:3000",
+  PRIVATE_MEDIA_DIR: join(root, "media"),
   API_ORIGIN: "http://localhost:3001",
   PORT: "3001",
   NODE_ENV: "development",

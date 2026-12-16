@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./admin";
 export * from "./property";
 export * from "./unit";
+export * from "./assets";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });

@@ -13,6 +13,7 @@ import {
 } from "@rent/shared";
 import { Database } from "../database";
 import { checkCapacity } from "./properties.service";
+import { copyOptions } from "./assets/options.service";
 import {
   unitSelect,
   dto,
@@ -133,12 +134,13 @@ export class UnitsService {
   async batch(
     ownerId: string,
     propertyId: string,
-    { codes, template, preview }: UnitBatch,
+    { codes, template, preview, copyFrom }: UnitBatch,
   ) {
     return this.db.$transaction(async (tx) => {
       const parent = await forCreation(tx, ownerId, propertyId);
       const rows = await checkCodes(tx, propertyId, codes);
-      if (preview) return { created: 0, rows };
+      const copied = await copyOptions(tx, propertyId, copyFrom, preview);
+      if (preview) return { created: 0, rows, copied };
       const errors = rows.filter((r) => r.error);
       if (errors.length)
         throw new ConflictException({
@@ -149,6 +151,16 @@ export class UnitsService {
         data: rows.map(({ code }) => ({ ...template, propertyId, code })),
         select: { id: true },
       });
+      if (copied.length)
+        await tx.unitOption.createMany({
+          data: created.flatMap((u) =>
+            copied.map((o) => ({
+              unitId: u.id,
+              optionId: o.id,
+              effect: o.effect,
+            })),
+          ),
+        });
       await touch(tx, parent);
       await log(
         tx,
@@ -158,7 +170,7 @@ export class UnitsService {
         { ids: created.map((u) => u.id) },
         "Property",
       );
-      return { created: created.length, rows };
+      return { created: created.length, rows, copied };
     });
   }
   async update(

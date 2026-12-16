@@ -50,11 +50,27 @@ export const unitPatch = unitCreate
   .extend(version)
   .refine((v) => Object.keys(v).length > 1);
 export const unitBatch = z.strictObject({
+  copyFrom: z
+    .strictObject({
+      id: z.uuid(),
+      ...version,
+      optionIds: z.array(z.uuid()).optional(),
+    })
+    .optional(),
   template: unitTemplate,
   codes: z.array(z.string()).min(1).max(50),
   preview: z.boolean(),
 });
 export const batchResult = z.object({
+  copied: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        effect: z.enum(["INCLUDE", "EXCLUDE"]),
+      }),
+    )
+    .default([]),
   created: z.number().int(),
   rows: z.array(
     z.object({

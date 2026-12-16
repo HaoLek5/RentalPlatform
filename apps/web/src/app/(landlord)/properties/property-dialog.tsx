@@ -1,4 +1,5 @@
 import { Details } from "./details";
+import { AssetPanel } from "./asset-panel";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -84,6 +85,12 @@ export function PropertyDialog({ id, userId, close, saved }: Props) {
       ) : (
         <>
           <Details item={item} />
+          <AssetPanel
+            endpoint={path + "/" + item.id}
+            label={item.name}
+            archived={item.status === "ARCHIVED"}
+            onChanged={() => void detail.refetch()}
+          />
           <div className="flex flex-wrap justify-end gap-3 border-t border-stone-200 px-6 py-4">
             {item.status !== "ARCHIVED" && (
               <button className={secondary} onClick={() => edit(item)}>

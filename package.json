@@ -15,6 +15,7 @@
     "test:admin": "node --test apps/api/test/admin.test.mjs",
     "test:properties": "node --test apps/api/test/properties.test.mjs",
     "test:units": "node --test apps/api/test/units.test.mjs",
+    "test:assets": "node --test apps/api/test/assets.test.mjs",
     "test:auth": "node --test apps/api/test/auth.test.mjs",
     "build:local": "pnpm db:generate && pnpm -r run build",
     "dev:local": "pnpm db:generate && pnpm --filter ./packages/* run build && pnpm --parallel --filter ./apps/* run dev",

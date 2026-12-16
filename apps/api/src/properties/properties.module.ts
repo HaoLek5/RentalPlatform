@@ -1,11 +1,8 @@
 import {
   Body,
-  CanActivate,
   Controller,
-  ExecutionContext,
   Get,
   Header,
-  Injectable,
   Module,
   Param,
   ParseUUIDPipe,
@@ -49,14 +46,16 @@ import {
   unitStates,
 } from "@rent/shared";
 import { provinces, wards } from "./locations";
+import { OwnerGuard } from "./owner.guard";
+import {
+  PropertyAssetsController,
+  UnitAssetsController,
+} from "./assets/assets.controller";
+import { OptionsService } from "./assets/options.service";
+import { MediaService } from "./assets/media.service";
+import { ImageStore, LocalImageStore } from "./assets/image-store";
 
 type Request = { user: Principal };
-@Injectable()
-class OwnerGuard implements CanActivate {
-  canActivate(ctx: ExecutionContext) {
-    return ctx.switchToHttp().getRequest<Request>().user.role === "USER";
-  }
-}
 @ApiTags("Địa chỉ")
 @Controller("locations")
 class LocationsController {
@@ -260,7 +259,21 @@ class UnitsController {
 }
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [PropertiesController, LocationsController, UnitsController],
-  providers: [PropertiesService, OwnerGuard, UnitsService, StatusService],
+  controllers: [
+    PropertiesController,
+    LocationsController,
+    UnitsController,
+    PropertyAssetsController,
+    UnitAssetsController,
+  ],
+  providers: [
+    PropertiesService,
+    OwnerGuard,
+    UnitsService,
+    StatusService,
+    OptionsService,
+    MediaService,
+    { provide: ImageStore, useClass: LocalImageStore },
+  ],
 })
 export class PropertiesModule {}

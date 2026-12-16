@@ -7,7 +7,7 @@ import { argon2id } from "hash-wasm";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 // The first-admin constraint must be tested against an empty database.
-export async function adminFixture(t, port) {
+export async function adminFixture(t, port, { mediaDir, ruleCodes = "" } = {}) {
   const url = new URL(process.env.TEST_DATABASE_URL);
   const host = new PrismaClient({ datasourceUrl: url.href });
   const name = "admin_test_" + randomUUID().replaceAll("-", "");
@@ -33,6 +33,8 @@ export async function adminFixture(t, port) {
   const env = {
     ...process.env,
     NODE_ENV: "test",
+    PRIVATE_MEDIA_DIR: mediaDir,
+    OVERRIDABLE_RULE_CODES: ruleCodes,
     DATABASE_URL: url.href,
     PORT: String(port),
     WEB_ORIGIN: origin,

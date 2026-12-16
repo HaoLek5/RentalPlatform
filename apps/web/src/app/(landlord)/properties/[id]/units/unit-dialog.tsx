@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { path, secondary, states } from "../../labels";
 import { RoomInfo, type Panel, type Saved, statuses } from "./common";
 import { UnitForm } from "./unit-form";
+import { AssetPanel } from "../../asset-panel";
+import { unitView } from "@rent/shared";
 
 const titles = {
   new: "Thêm phòng",
@@ -34,7 +36,16 @@ export function UnitDialog({ initial, parent, close, refresh, saved }: Props) {
   useEffect(() => {
     ref.current?.scrollTo(0, 0);
   }, [panel]);
-  const back = () => (panel === initial ? close() : show(initial));
+  const back = () =>
+    panel.mode === "detail" || initial.mode !== "detail"
+      ? close()
+      : show({
+          ...initial,
+          room:
+            panel.mode !== "property" && panel.mode !== "new" && panel.room
+              ? panel.room
+              : initial.room,
+        });
   return (
     <dialog
       ref={ref}
@@ -61,6 +72,24 @@ export function UnitDialog({ initial, parent, close, refresh, saved }: Props) {
       {panel.mode === "detail" ? (
         <>
           <RoomInfo room={panel.room} />
+          <AssetPanel
+            endpoint={"/units/" + panel.room.id}
+            label={"Phòng " + panel.room.code}
+            archived={
+              parent.status === "ARCHIVED" || panel.room.status === "ARCHIVED"
+            }
+            onChanged={async () => {
+              try {
+                const room = unitView.parse(
+                  await authenticated("/units/" + panel.room.id),
+                );
+                show({ mode: "detail", room });
+                await refresh();
+              } catch {
+                close();
+              }
+            }}
+          />
           <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 p-5">
             {parent.status === "ACTIVE" && parent.type !== "WHOLE_HOUSE" && (
               <button

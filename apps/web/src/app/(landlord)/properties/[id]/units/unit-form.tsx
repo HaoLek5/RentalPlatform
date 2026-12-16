@@ -27,6 +27,7 @@ type Props = {
 };
 type Preview = {
   values: UnitBatch;
+  copied: ReturnType<typeof batchResult.parse>["copied"];
   rows: ReturnType<typeof batchResult.parse>["rows"];
 };
 export function UnitForm({
@@ -89,7 +90,14 @@ export function UnitForm({
           report("Mỗi lần chỉ tạo tối đa 50 phòng.");
           return;
         }
-        const parsed = unitBatch.safeParse({ template, codes, preview: true });
+        const parsed = unitBatch.safeParse({
+          template,
+          codes,
+          preview: true,
+          ...(room && form.has("copyChoices")
+            ? { copyFrom: { id: room.id, updatedAt: room.updatedAt } }
+            : {}),
+        });
         if (!parsed.success) {
           report(parsed.error.issues[0].message);
           return;
@@ -100,7 +108,9 @@ export function UnitForm({
             data: parsed.data,
           }),
         );
-        check({ values: parsed.data, rows: data.rows });
+        if (parsed.data.copyFrom)
+          parsed.data.copyFrom.optionIds = data.copied.map((o) => o.id);
+        check({ values: parsed.data, rows: data.rows, copied: data.copied });
       } else {
         const input = { ...template, code: value("code") };
         const parsed = edit
@@ -162,6 +172,17 @@ export function UnitForm({
                 sẵn sàng, không kèm ảnh, đồng hồ, hợp đồng, tin đăng hoặc lịch
                 sử.
               </p>
+            )}
+            {room && (
+              <label className="mb-4 flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="copyChoices"
+                  className="size-4 accent-emerald-800"
+                  defaultChecked
+                />
+                Sao chép danh mục riêng đang bật và ngoại lệ hợp lệ
+              </label>
             )}
             <label>
               Danh sách mã phòng *
@@ -307,6 +328,17 @@ export function UnitForm({
             {preview.values.template.maxOccupants} người ·{" "}
             {vnd(preview.values.template.suggestedRent)} / tháng
           </p>
+          {preview.values.copyFrom && (
+            <p className="mt-2 wrap-anywhere">
+              Danh mục riêng ·{" "}
+              {preview.copied
+                .map(
+                  (o) =>
+                    (o.effect === "EXCLUDE" ? "Miễn áp dụng " : "") + o.name,
+                )
+                .join(", ") || "Không có mục đủ điều kiện"}
+            </p>
+          )}
           <ol className="mt-4 divide-y divide-stone-200">
             {preview.rows.map((r) => (
               <li
