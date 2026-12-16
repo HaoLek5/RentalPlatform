@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   House,
   LogOut,
@@ -257,6 +258,14 @@ export default function Profile() {
         </div>
         <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_1.15fr]">
           <div className="grid gap-6">
+            {user.role === "ADMIN" && (
+              <Button asChild>
+                <Link href="/admin">
+                  <ShieldCheck size={18} />
+                  Mở trang quản trị
+                </Link>
+              </Button>
+            )}
             {user.role === "USER" && (
               <section className="rounded-2xl border border-stone-200 bg-white p-6">
                 <h2 className="text-lg font-bold">Chế độ sử dụng</h2>

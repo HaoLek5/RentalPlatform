@@ -1,5 +1,6 @@
 import { z } from "zod";
 export * from "./auth";
+export * from "./admin";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });

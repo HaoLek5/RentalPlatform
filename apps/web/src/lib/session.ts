@@ -31,6 +31,7 @@ export function accept(data: unknown) {
   forget();
   session = parsed;
   announce("login");
+  return parsed.user;
 }
 
 // Cookies are shared across tabs. Serialize writes, including login and logout.

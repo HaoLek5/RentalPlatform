@@ -103,8 +103,8 @@ export default function Account({ action }: { action: Action }) {
       const response = await (login || reset ? exclusive(send) : send());
       if (login) {
         cache.clear();
-        accept(response.data.data);
-        router.replace("/account");
+        const user = accept(response.data.data);
+        router.replace(user.role === "ADMIN" ? "/admin" : "/account");
       } else if (reset) {
         forget();
         announce("logout");

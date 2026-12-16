@@ -1,4 +1,4 @@
-# Nhà thuê · Phase 4B
+# Nhà thuê · Phase 4C
 
 Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 
@@ -17,6 +17,15 @@ Chế độ này tạo cluster PostgreSQL riêng ở .local/review, cổng 55875
 
 Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập. Access token chỉ lưu trong bộ nhớ. Khi mở lại /account hoặc access token hết hạn, trình duyệt dùng cookie HttpOnly để xoay refresh token, giữ nguyên ngày hết hạn tuyệt đối. Các tab dùng Web Locks để tránh làm mới đồng thời và BroadcastChannel để thông báo thay đổi. Trình duyệt thiếu Web Locks có thể cần đăng nhập lại nếu nhiều tab làm mới cùng lúc. Dùng lại mã refresh cũ sẽ thu hồi phiên liên quan. Quản trị thuộc 4C. Dev tự sinh khóa tạm khi chưa cấu hình. Production cần WEB_ORIGIN HTTPS, JWT_ACCESS_SECRET và JWT_REFRESH_SECRET độc lập tối thiểu 32 byte ngẫu nhiên, SMTP_HOST, SMTP_PORT, SMTP_SECURE, MAIL_FROM và tùy máy chủ có thêm SMTP_USER, SMTP_PASS. Hạn mức yêu cầu hiện tính trên từng tiến trình API.
 
+## Quản trị
+
+Trong lúc môi trường nghiệm thu đang chạy, mở terminal thứ hai ở thư mục gốc. Dùng `node apps/api/scripts/bootstrap.mjs --review ten@example.test` với email tài khoản đã xác minh. Khi dùng database phát triển riêng, bỏ `--review` và kiểm tra DATABASE_URL trong môi trường hoặc apps/api/.env trước khi chạy. Lệnh chỉ cấp ADMIN đầu tiên, thu hồi phiên và liên kết xác thực cũ, ghi nhật ký và yêu cầu đăng nhập lại. Không có mật khẩu mặc định.
+
+1. Đăng nhập bằng ADMIN để mở [quản trị](http://localhost:3000/admin). Tài khoản USER chỉ có thể xem lựa chọn công khai tại [API danh mục](http://localhost:3001/api/master-options).
+2. Thêm hai mục trong cùng nhóm, thử đổi thứ tự, sửa tên và tắt một mục. Mã và nhóm cố định sau khi tạo. Gỡ ẩn trả mục về trạng thái đã tắt. Cần bật lại để cho phép chọn mới. Các thao tác giữ nguyên ID và liên kết. Cách hiển thị trên tài sản cũ sẽ được kiểm tra khi triển khai tài sản.
+3. Mở cùng một mục trong hai tab, lưu ở tab thứ nhất rồi thử lưu ở tab thứ hai. Nếu gặp xung đột, đóng hộp thoại và mở lại để xem bản mới nhất.
+4. Tại Người dùng, thử khóa và mở khóa một USER. Cả hai thao tác cần lý do. Mở khóa không khôi phục phiên cũ. Đối chiếu trong Nhật ký. Xem hợp đồng API ở [Swagger](http://localhost:3001/api/docs).
+
 ## Chạy cục bộ
 
 Dùng Node.js 22.23.4 và pnpm 10.34.10 (phiên bản đã thử). Chạy các lệnh từ thư mục chứa pnpm-workspace.yaml.
@@ -31,10 +40,12 @@ Dùng Node.js 22.23.4 và pnpm 10.34.10 (phiên bản đã thử). Chạy các l
 
 Sau khi build, đặt TEST_DATABASE_URL trong terminal trỏ đến database thử nghiệm đã áp dụng cả hai migration rồi chạy `pnpm test` và `pnpm test:auth`. Ba kiểm thử database dùng transaction rollback. Bộ thứ hai chạy API và SMTP tạm, kiểm tra đăng nhập, khôi phục mật khẩu, phân quyền hồ sơ, thu hồi và xoay phiên, rồi dọn tài khoản thử. Không sử dụng database sản xuất.
 
+Chạy thêm `pnpm test:admin` với TEST_DATABASE_URL của PostgreSQL thử nghiệm và quyền CREATEDB. Bộ kiểm thử tạo database riêng tên ngẫu nhiên, áp dụng migration và xóa database vừa tạo sau khi chạy.
+
 ## Workspace
 
 - apps/api — NestJS, Swagger, ValidationPipe, exception filter, CORS theo WEB_ORIGIN, AuthModule, UsersModule, Passport JWT, Argon2id, SMTP và kiểm tra Origin cho cookie.
-- apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Các thư mục (landlord), (tenant), (admin) chưa có trang.
+- apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Các thư mục (landlord) và (tenant) chưa có trang.
 - packages/shared — hợp đồng health, kiểu lỗi, vai trò, chế độ và hai tọa độ trường minh họa chưa xác minh.
 - packages/database — schema Phase 2, Prisma Client 6.19.0, 42 model, 48 enum và migration PostgreSQL. Sau khi sửa schema chạy pnpm db:generate.
 - scripts/sync.mjs — chép output hai package nội bộ vào node_modules/@rent sau build do Windows hạn chế tạo liên kết. Chạy lại build khi sửa thư viện. Giữ node-linker=hoisted và injectWorkspacePackages trong cấu hình này.
