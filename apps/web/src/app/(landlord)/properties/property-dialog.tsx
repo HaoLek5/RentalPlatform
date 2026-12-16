@@ -1,4 +1,5 @@
 import { Details } from "./details";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, X } from "lucide-react";
@@ -83,14 +84,17 @@ export function PropertyDialog({ id, userId, close, saved }: Props) {
       ) : (
         <>
           <Details item={item} />
-          {item.status !== "ARCHIVED" && (
-            <div className="flex justify-end border-t border-stone-200 px-6 py-4">
-              <Button onClick={() => edit(item)}>
+          <div className="flex flex-wrap justify-end gap-3 border-t border-stone-200 px-6 py-4">
+            {item.status !== "ARCHIVED" && (
+              <button className={secondary} onClick={() => edit(item)}>
                 <Pencil size={16} />
                 Chỉnh sửa
-              </Button>
-            </div>
-          )}
+              </button>
+            )}
+            <Button asChild>
+              <Link href={path + "/" + item.id + "/units"}>Quản lý phòng</Link>
+            </Button>
+          </div>
         </>
       )}
     </dialog>

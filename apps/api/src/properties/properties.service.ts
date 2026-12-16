@@ -36,6 +36,7 @@ const select = {
     where: { code: "WHOLE" },
     select: {
       id: true,
+      updatedAt: true,
       area: true,
       maxOccupants: true,
       suggestedRent: true,
@@ -74,7 +75,7 @@ async function get(db: Prisma.TransactionClient, ownerId: string, id: string) {
 
 // Dates in the database are calendar days. Departures and arrivals on the
 // same day share a boundary, so combine their deltas before counting.
-async function checkCapacity(
+export async function checkCapacity(
   tx: Prisma.TransactionClient,
   unitId: string,
   capacity: number,
@@ -224,7 +225,12 @@ export class PropertiesService {
           await checkCapacity(tx, unit.id, house.maxOccupants);
         await tx.unit.update({
           where: { id: unit.id, propertyId: id },
-          data: house,
+          data: {
+            ...house,
+            updatedAt: new Date(
+              Math.max(Date.now(), unit.updatedAt.getTime() + 1),
+            ),
+          },
         });
       }
       await tx.property.update({

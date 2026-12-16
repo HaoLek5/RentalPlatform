@@ -1,4 +1,4 @@
-# Nhà thuê · Phase 5A
+# Nhà thuê · Phase 5B
 
 Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 
@@ -23,7 +23,17 @@ Access JWT 10 phút và cookie refresh 30 ngày được cấp khi đăng nhập
 2. Chọn **Thêm khu trọ**, điền tên, loại hình, địa chỉ và kỳ thu. Mặc định trên biểu mẫu là trả trước và vị trí gần đúng. Chưa có tin công khai. Nếu nhập tọa độ, điền cả cặp. Nguồn [danh mục địa chỉ và cách cập nhật](docs/locations.md).
 3. Thử loại **Nhà nguyên căn**. Điền diện tích, sức chứa và giá. Tiền cọc trống nghĩa là chưa xác định, 0 nghĩa là không thu. Lưu thành công tạo đúng một phòng WHOLE. Các loại khác bắt đầu với 0 phòng. Đổi qua lại giữa hai mô hình cho thuê chưa được hỗ trợ.
 4. Tìm khu theo tên hoặc dòng địa chỉ, lọc trạng thái, mở chi tiết và sửa thông tin. Thử mở cùng biểu mẫu ở hai tab. Lần lưu sau báo xung đột và giữ bản đang nhập để so sánh.
-5. Đăng nhập USER khác ở cửa sổ riêng để kiểm tra danh sách độc lập. Các thao tác quản lý từng phòng và lưu trữ thuộc 5B. Tiện ích và ảnh thuộc 5C.
+5. Đăng nhập USER khác ở cửa sổ riêng để kiểm tra danh sách độc lập. Tiện ích và ảnh thuộc 5C.
+
+## Nghiệm thu phòng và trạng thái vận hành
+
+1. Mở một khu trong [danh sách khu trọ](http://localhost:3000/properties) và chọn **Quản lý phòng**. Thử thêm phòng với mã `001a`. Hệ thống lưu `001A`, giữ số 0 đầu và từ chối mã trùng trong cùng khu, kể cả khi phòng cũ đã lưu trữ.
+2. Mở phòng và chọn **Sao chép** hoặc chọn **Tạo hàng loạt** để nhập mẫu mới. Mỗi dòng một mã, tối đa 50 dòng. Thử `001A`, `002A` và `002a` để xem lỗi. Sửa thành các mã mới khác nhau rồi xem trước và lưu. Máy chủ kiểm tra lại trước khi ghi toàn bộ. Chỉ các thông số trong biểu mẫu được sao chép.
+3. Lọc theo mã, tên, trạng thái vận hành hoặc tình trạng thuê. Sẵn sàng, bảo trì và tạm ngưng là trạng thái vận hành. Tình trạng thuê lấy từ hợp đồng. Một phòng đang trống vẫn có thể có khách sắp nhận. Các phòng lưu trữ được giữ trong danh sách và có bộ lọc riêng.
+4. Mở phòng để đổi tên, thông số hoặc trạng thái. Mã cố định sau khi có tin hoặc hợp đồng. Bảo trì giữ hợp đồng hiện có. Tin đang đăng chặn bảo trì, tạm ngưng và lưu trữ. Hợp đồng đang thuê hoặc sắp nhận chặn tạm ngưng và lưu trữ.
+5. Chọn **Trạng thái khu** để tạm ngưng, bật, lưu trữ hoặc khôi phục. Khu thường cần lưu trữ hết phòng trước. Với nhà nguyên căn, thao tác lưu trữ và khôi phục khu đồng thời cập nhật phòng WHOLE. Khôi phục trả về tạm ngưng. Bật lại khu trước khi bật phòng.
+
+API có trong [Swagger](http://localhost:3001/api/docs). Khi sửa phòng hoặc đổi trạng thái, gửi `updatedAt` từ bản đọc gần nhất. Sau khi ghi phòng, tải lại khu vì phiên bản của khu cũng thay đổi. Các thao tác tạo hàng loạt dùng `POST /api/properties/{id}/units/batch` với `template`, `codes` và `preview`. Xem trước bằng `true`, lưu bằng `false`.
 
 ## Quản trị
 
@@ -51,6 +61,8 @@ Sau khi build, đặt TEST_DATABASE_URL trong terminal trỏ đến database th�
 Chạy thêm `pnpm test:admin` với TEST_DATABASE_URL của PostgreSQL thử nghiệm và quyền CREATEDB. Bộ kiểm thử tạo database riêng tên ngẫu nhiên, áp dụng migration và xóa database vừa tạo sau khi chạy.
 
 Chạy `pnpm test:properties` với cùng điều kiện như test:admin để thử API khu trọ, địa chỉ, phân quyền, xung đột phiên bản, giới hạn sức chứa và hoàn tác giao dịch.
+
+Chạy `pnpm test:units` với cùng điều kiện để kiểm tra phòng đơn, tạo hàng loạt, lưu trữ, phân quyền và các ràng buộc khi đã có tin hoặc hợp đồng.
 
 ## Workspace
 

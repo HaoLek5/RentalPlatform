@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import { OwnerPage } from "./owner-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   House,
   Building2,
   MapPin,
   DoorOpen,
-  CircleUser,
   Plus,
   Search,
   ArrowRight,
@@ -15,12 +14,7 @@ import {
   ChevronRight,
   SlidersHorizontal,
 } from "lucide-react";
-import {
-  myProfile,
-  paged,
-  propertyView,
-  type PropertyView,
-} from "@rent/shared";
+import { paged, propertyView, type PropertyView } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import Neighborhood from "@/components/neighborhood";
@@ -28,56 +22,7 @@ import { types, states, path, field, secondary, address, vnd } from "./labels";
 import { PropertyDialog } from "./property-dialog";
 
 export default function Properties() {
-  const profile = useQuery({
-    queryKey: ["me"],
-    queryFn: async () => myProfile.parse(await authenticated("/users/me")),
-    retry: false,
-  });
-  return (
-    <div className="min-h-dvh bg-[#f6f7f2]">
-      <header className="border-b border-emerald-900/10 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-8">
-          <div className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">
-            <span className="rounded-xl bg-[#124e40] p-2 text-white">
-              <House size={22} />
-            </span>
-            Nhà thuê
-            <span className="ml-3 hidden border-l border-stone-300 pl-5 text-sm font-normal tracking-normal text-stone-600 sm:block">
-              Chủ trọ
-            </span>
-          </div>
-          <Link
-            className="flex items-center gap-2 text-sm font-semibold hover:underline"
-            href="/account"
-          >
-            <CircleUser size={18} />
-            Tài khoản
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
-        {profile.isPending ? (
-          <p role="status">Đang kiểm tra tài khoản…</p>
-        ) : profile.error ? (
-          <p role="alert">
-            {errorText(profile.error)}{" "}
-            <Link className="underline" href="/login">
-              Đăng nhập
-            </Link>
-          </p>
-        ) : profile.data.role !== "USER" ? (
-          <p role="alert">
-            Hãy dùng tài khoản người dùng để quản lý khu trọ.{" "}
-            <Link className="underline" href="/account">
-              Về tài khoản
-            </Link>
-          </p>
-        ) : (
-          <Portfolio key={profile.data.id} userId={profile.data.id} />
-        )}
-      </main>
-    </div>
-  );
+  return <OwnerPage>{(id) => <Portfolio key={id} userId={id} />}</OwnerPage>;
 }
 function Portfolio({ userId }: { userId: string }) {
   const cache = useQueryClient();

@@ -34,7 +34,7 @@ export const propertyQuery = z.strictObject({
 const money = z
   .string()
   .regex(/^(0|[1-9]\d{0,17})$/, "Số tiền cần là số nguyên từ 0 đến 18 chữ số.");
-const houseFields = z.strictObject({
+export const houseFields = z.strictObject({
   area: z
     .string()
     .regex(

@@ -37,6 +37,17 @@ import { AccessGuard } from "../auth/access.guard";
 import type { Principal } from "../auth/session.service";
 import { parseInput } from "../parse-input";
 import { PropertiesService } from "./properties.service";
+import { UnitsService } from "./units.service";
+import { StatusService } from "./status.service";
+import {
+  propertyTransition,
+  unitTransition,
+  unitQuery,
+  unitBatch,
+  unitCreate,
+  unitPatch,
+  unitStates,
+} from "@rent/shared";
 import { provinces, wards } from "./locations";
 
 type Request = { user: Principal };
@@ -135,9 +146,121 @@ class PropertiesController {
     };
   }
 }
+@ApiTags("Phòng và vận hành")
+@ApiBearerAuth()
+@UseGuards(AccessGuard, OwnerGuard)
+@Controller()
+class UnitsController {
+  constructor(
+    private units: UnitsService,
+    private states: StatusService,
+  ) {}
+  @Get("properties/:id/units")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Danh sách phòng trong khu" })
+  @ApiQuery({ name: "q", required: false })
+  @ApiQuery({ name: "status", enum: unitStates.options, required: false })
+  @ApiQuery({
+    name: "occupancy",
+    enum: ["OCCUPIED", "VACANT", "SCHEDULED"],
+    required: false,
+  })
+  @ApiQuery({ name: "page", type: Number, required: false })
+  @ApiQuery({ name: "limit", type: Number, required: false })
+  async list(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query() query: unknown,
+  ) {
+    return {
+      data: await this.units.list(user.id, id, parseInput(unitQuery, query)),
+    };
+  }
+  @Get("units/:id")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Chi tiết phòng" })
+  async detail(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return { data: await this.units.detail(user.id, id) };
+  }
+  @Post("properties/:id/units")
+  @body(unitCreate)
+  @ApiOperation({ summary: "Thêm một phòng" })
+  async create(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.units.create(user.id, id, parseInput(unitCreate, input)),
+    };
+  }
+  @Post("properties/:id/units/batch")
+  @body(unitBatch)
+  @ApiOperation({
+    summary: "Tạo tối đa 50 phòng theo mẫu",
+    description:
+      "Gửi preview=true để kiểm tra từng mã. Gửi lại cùng dữ liệu và preview=false để kiểm tra lại và lưu trong một giao dịch.",
+  })
+  async batch(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.units.batch(user.id, id, parseInput(unitBatch, input)),
+    };
+  }
+  @Patch("units/:id")
+  @body(unitPatch)
+  @ApiOperation({ summary: "Sửa thông tin phòng" })
+  async update(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.units.update(user.id, id, parseInput(unitPatch, input)),
+    };
+  }
+  @Patch("properties/:id/status")
+  @body(propertyTransition)
+  @ApiOperation({ summary: "Thay đổi trạng thái khu, khôi phục về INACTIVE" })
+  async property(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.states.changeProperty(
+        user.id,
+        id,
+        parseInput(propertyTransition, input),
+      ),
+    };
+  }
+  @Patch("units/:id/status")
+  @body(unitTransition)
+  @ApiOperation({ summary: "Thay đổi trạng thái phòng, khôi phục về INACTIVE" })
+  async state(
+    @Req() { user }: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.states.changeUnit(
+        user.id,
+        id,
+        parseInput(unitTransition, input),
+      ),
+    };
+  }
+}
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [PropertiesController, LocationsController],
-  providers: [PropertiesService, OwnerGuard],
+  controllers: [PropertiesController, LocationsController, UnitsController],
+  providers: [PropertiesService, OwnerGuard, UnitsService, StatusService],
 })
 export class PropertiesModule {}
