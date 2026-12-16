@@ -16,7 +16,9 @@ export function SessionSync() {
       forget();
       cache.clear();
       if (
-        ["/account", "/admin", "/properties"].includes(location.pathname) ||
+        ["/account", "/admin", "/properties", "/residents"].includes(
+          location.pathname,
+        ) ||
         location.pathname.startsWith("/properties/")
       ) {
         if (msg === "login") location.reload();

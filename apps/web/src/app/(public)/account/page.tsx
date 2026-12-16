@@ -293,12 +293,17 @@ export default function Profile() {
                   ))}
                 </div>
                 {mode === "LANDLORD" && (
-                  <Button className="mt-4 w-full" asChild>
-                    <Link href="/properties">
-                      <Building2 size={17} />
-                      Quản lý khu trọ
-                    </Link>
-                  </Button>
+                  <>
+                    <Button className="mt-4 w-full" asChild>
+                      <Link href="/properties">
+                        <Building2 size={17} />
+                        Quản lý khu trọ
+                      </Link>
+                    </Button>
+                    <Button className="mt-2 w-full" asChild>
+                      <Link href="/residents">Quản lý cư dân</Link>
+                    </Button>
+                  </>
                 )}
               </section>
             )}

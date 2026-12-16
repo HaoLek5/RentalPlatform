@@ -1,4 +1,12 @@
-# Nhà thuê · Phase 5C
+# Nhà thuê · Phase 6A
+
+## Nghiệm thu hồ sơ cư dân
+
+1. Đăng nhập USER, chọn Chủ trọ rồi mở [Quản lý cư dân](http://localhost:3000/residents). Mỗi chủ có danh sách riêng. Hồ sơ chưa lưu trữ không đồng nghĩa đang thuê.
+2. Tạo hồ sơ chỉ với họ tên hoặc nhập thêm điện thoại, email, ngày sinh, liên hệ khẩn cấp và ghi chú. Không nhập CCCD. Thông tin liên hệ không tự tạo hoặc liên kết tài khoản.
+3. Thử nhập lại cùng email hoặc số điện thoại. Hệ thống chuẩn hóa chữ hoa trong email, bỏ dấu cách và đổi đầu số +84 thành 0. Có thể mở lại hồ sơ cũ hoặc xác nhận lưu riêng. Hồ sơ lưu trữ cũng được kiểm tra.
+4. Thử lọc, sửa, lưu trữ và khôi phục. Người có lịch cư trú chưa kết thúc trong hợp đồng ACTIVE hoặc SCHEDULED không thể lưu trữ. Ngày trả tính theo giờ Việt Nam và không nằm trong thời gian ở.
+5. Chạy `pnpm test:residents` với TEST_DATABASE_URL và quyền CREATEDB như test:admin. Xem API ở [Swagger](http://localhost:3001/api/docs). Hợp đồng nháp thuộc 6B, lời mời và xác nhận cư trú thuộc 6C.
 
 Trang chủ chuyển đến đăng nhập. Đợt 4A có đăng ký, gửi lại thư xác minh, xác minh, đăng nhập, đăng xuất phiên hiện tại, quên và đặt lại mật khẩu. Sau đăng nhập, /account cho phép sửa hồ sơ, đổi chế độ, xem và thu hồi phiên đăng nhập. Trang kiểm tra kết nối ở /status.
 

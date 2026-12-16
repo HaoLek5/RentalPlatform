@@ -36,6 +36,19 @@ export function OwnerPage({
           </Link>
         </div>
       </header>
+      {profile.data?.role === "USER" && (
+        <nav
+          aria-label="Chủ trọ"
+          className="mx-auto flex max-w-6xl gap-5 px-4 pt-5 text-sm font-semibold sm:px-8"
+        >
+          <Link href="/properties" className="hover:underline">
+            Khu trọ
+          </Link>
+          <Link href="/residents" className="hover:underline">
+            Cư dân
+          </Link>
+        </nav>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
         {profile.isPending ? (
           <p role="status">Đang kiểm tra tài khoản…</p>

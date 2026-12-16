@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import "dotenv/config";
 import { AdminModule } from "./admin/admin.module";
+import { ResidentsModule } from "./residents/residents.module";
 import { PropertiesModule } from "./properties/properties.module";
 import { UsersModule } from "./users/users.module";
 import {
@@ -77,6 +78,7 @@ class HealthController {
     UsersModule,
     AdminModule,
     PropertiesModule,
+    ResidentsModule,
   ],
   controllers: [HealthController],
 })
@@ -96,7 +98,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const spec = new DocumentBuilder()
     .setTitle("Rental API")
-    .setVersion("0.5")
+    .setVersion("0.6")
     .addBearerAuth()
     .build();
   SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, spec));
