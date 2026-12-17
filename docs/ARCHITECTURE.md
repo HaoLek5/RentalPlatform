@@ -56,6 +56,12 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 
 Sau thanh lý, API trả biên bản đã lưu, chặn ghi sổ hoặc thu thêm. Giao diện dùng chế độ in của trình duyệt để xuất riêng biên bản được chọn.
 
+## Báo hỏng 10A
+
+[MaintenanceModule](../apps/api/src/maintenance/maintenance.module.ts) cung cấp GET và POST tại `/api/leases/{id}/maintenance`. POST nhận multipart với UUID do ứng dụng tạo và tối đa 5 trường tệp cùng tên photos. Gửi trùng UUID trả 409. GET lọc theo người gửi đang cư trú hoặc chủ trọ của hợp đồng. Đường dẫn con `/{requestId}/photos/{mediaId}` kiểm tra quan hệ giữa hợp đồng, yêu cầu và ảnh trước khi trả WebP riêng tư.
+
+[Dịch vụ bảo trì](../apps/api/src/maintenance/maintenance.service.ts) kiểm tra cư trú trước khi xử lý ảnh và kiểm tra lại sau khi khóa hợp đồng. Yêu cầu, liên kết ảnh, nhật ký và thông báo trong cơ sở dữ liệu được ghi chung một giao dịch. Khi có lỗi, dịch vụ xóa các tệp mới đã ghi.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

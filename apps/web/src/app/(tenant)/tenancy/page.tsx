@@ -1,5 +1,6 @@
 "use client";
 import { TenantReadings } from "./tenant-readings";
+import { Maintenance } from "./maintenance";
 import { TenantInvoices } from "@/components/payments";
 import { FormerSettlements } from "@/components/settlement";
 import { Checkout } from "@/components/checkout";
@@ -127,6 +128,7 @@ function Home() {
           >
             <Summary lease={c} />
             {c.self.role === "PRIMARY" && <Checkout lease={c} tenant />}
+            <Maintenance contractId={c.id} />
             <TenantReadings contractId={c.id} />
             <TenantInvoices contractId={c.id} />
             <h2 className="font-bold">Thông tin của bạn</h2>

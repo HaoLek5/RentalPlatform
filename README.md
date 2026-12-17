@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 10A · Nghiệm thu báo hỏng
+
+1. Đăng nhập bằng tài khoản cư dân đã xác nhận và đang ở. Mở [Hợp đồng của tôi](http://localhost:3000/tenancy) → hợp đồng cần báo → **Báo hỏng và theo dõi bảo trì**. Người ở ghép cũng gửi được.
+2. Nhập tiêu đề, mô tả, chọn hạng mục, vị trí trong phòng hoặc khu vực chung và mức ưu tiên. Có thể ghi thời gian thuận tiện và đính kèm tối đa 5 ảnh tĩnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 10 MiB.
+3. Chọn **Gửi báo hỏng**. Kiểm tra trạng thái **Chờ tiếp nhận** trong **Yêu cầu của tôi**. Tải lại trang, mở lại yêu cầu và chọn xem từng ảnh.
+4. Dùng tài khoản khác cùng phòng để kiểm tra danh sách riêng. Thử gửi không ảnh, chọn 6 ảnh hoặc tệp hỏng. Giao diện tiếp nhận của chủ trọ thuộc 10B.
+
 ## Phase 9E · Nghiệm thu thanh lý
 
 1. Dùng hợp đồng mẫu đã ghi sổ 9D. Vào [Hợp đồng](http://localhost:3000/contracts) → **Đã nhận lại phòng** → mở hồ sơ → **Xem quyết toán**. Đối chiếu số nợ lúc quyết toán và số nợ hiện tại.

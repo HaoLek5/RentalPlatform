@@ -90,6 +90,17 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Khóa hồ sơ sau khi thanh lý. Giữ nguyên nợ tại thời điểm quyết toán, ghi riêng số dư tại thời điểm thanh lý. Phòng đã được giải phóng từ bước bàn giao 9C. Thanh lý không thay đổi tình trạng cho thuê hiện tại.
 - Chủ trọ và tài khoản đại diện đã xác nhận, còn liên kết tại kỳ bàn giao được xem và in biên bản. Chỉ lưu tên các bên, thông tin phòng, ngày ở thực tế, hiện trạng và kết quả quyết toán cần thiết cho biên bản. Không in mã giao dịch ngân hàng hay dữ liệu liên hệ.
 
+## Phase 10 · Quyết định đã duyệt
+
+| Mã | Đợt | Quy tắc |
+|---|---|---|
+| BR32 | 10A | Mọi cư dân đang ở, có tài khoản liên kết và đã xác nhận được gửi yêu cầu. Phạm vi xem ở 10A gồm người gửi đang ở và chủ trọ của hợp đồng. |
+| BR33 | 10A | Ảnh không bắt buộc, tối đa 5 ảnh riêng tư. Yêu cầu bắt đầu ở OPEN. |
+| BR34 | 10B | Chủ trọ tiếp nhận, xử lý và cập nhật tiến độ. |
+| BR35 | 10C | Chủ trọ chịu, người thuê chịu hoặc chia sẻ chi phí. Đại diện người thuê xác nhận phần phải trả. Tạm khóa thu khoản đang tranh chấp. |
+| BR36 | 10D | Mỗi khoản chỉ thu một lần qua hóa đơn hoặc trừ cọc khi quyết toán. |
+| BR37 | 10D | Cư dân xác nhận đóng hoặc tự đóng sau 72 giờ kể từ khi báo đã xử lý nếu không có phản đối. |
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
@@ -97,6 +108,6 @@ Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng
 | Phân hệ | Điểm cần quyết định |
 |---|---|
 | Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
-| Bảo trì | Ai xác nhận chi phí và khi nào được thu qua hóa đơn hoặc cọc. Phải chặn thu hai lần. |
+| Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |
 | Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
 | Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |

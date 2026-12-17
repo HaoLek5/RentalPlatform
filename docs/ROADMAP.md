@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 9. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 10A. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -26,13 +26,21 @@
 | 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã chốt |
 | 9E | Thanh lý và lưu lịch sử sau khi đã giải phóng phòng ở 9C | Đã chốt |
 
+## Phase 10 · Đã duyệt nghiệp vụ bảo trì
+
+| Đợt | Phạm vi | Trạng thái |
+|---|---|---|
+| 10A | Cư dân báo hỏng, đính kèm ảnh và theo dõi yêu cầu | Đã chốt |
+| 10B | Chủ trọ tiếp nhận, xử lý và cập nhật tiến độ | Đã duyệt, chưa triển khai |
+| 10C | Phân bổ, xác nhận chi phí và xử lý tranh chấp | Đã duyệt, chưa triển khai |
+| 10D | Tích hợp hóa đơn và cọc, đóng yêu cầu, lưu lịch sử | Đã duyệt, chưa triển khai |
+
 ## Phần còn lại của MVP
 
-Phạm vi 10–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Phạm vi 11–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 10 | Bảo trì | Cư dân báo hỏng. Chủ trọ tiếp nhận, xử lý, xác nhận chi phí. Một khoản chỉ được thu một lần. |
 | 11 | Thị trường cho thuê | Bật tin từ phòng đủ điều kiện, tìm kiếm theo vị trí, giá, tiện ích và trường học. Tự ẩn tin khi có hợp đồng mới. |
 | 12 | Hẹn xem phòng | Đặt, xác nhận, đổi và hủy lịch. Chặn lịch trùng khi một người tham gia ở hai vai trò. |
 | 13 | Đánh giá xác thực | Kiểm tra lịch sử cư trú, chấm năm tiêu chí, sửa có lịch sử, báo cáo và kiểm duyệt. |

@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 17/12/2026 · Phase 10A
+
+- **10A · Đã chốt** — Cư dân báo hỏng, đính kèm tối đa 5 ảnh riêng tư và theo dõi yêu cầu mình gửi.
+
 ## 17/12/2026 · Phase 9E
 
 - **9E · Đã chốt** — Đối chiếu số dư hiện tại, chủ trọ xác nhận thanh lý, khóa hồ sơ và lưu biên bản để hai bên xem lại, in hoặc lưu PDF.
@@ -37,6 +41,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 9E | [f0f98a6](https://github.com/HaoLek5/RentalPlatform/commit/f0f98a62e016a000d0091d048fc13679de4ce8a3) | Thanh lý và lưu biên bản |
 | 9D | [c544b59](https://github.com/HaoLek5/RentalPlatform/commit/c544b595707bdfda7998d3a89667544e6bec435c) | Quyết toán và hoàn cọc |
 | 9C | [0595b2d](https://github.com/HaoLek5/RentalPlatform/commit/0595b2d363c2d04f89f2cd95d5b3720dde66c810) | Thông báo và bàn giao trả phòng |
 | 9B | [134810c](https://github.com/HaoLek5/RentalPlatform/commit/134810c76e09b8a7ffc8114e770ef634882293c2) | Gia hạn và chuyển cọc |
