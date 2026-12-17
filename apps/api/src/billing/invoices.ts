@@ -17,8 +17,10 @@ import { Database } from "../database";
 import { property, type Tx } from "../properties/unit-store";
 import { preview } from "./billing.service";
 import { recipient } from "./banks";
+import { ledger, balances, tenantScope, lockInvoice } from "./ledger";
 
 const include = {
+  ...ledger,
   invoiceItemAsInvoice: { orderBy: { sortOrder: "asc" } },
   contract: { select: { code: true, unit: { select: { code: true } } } },
 } satisfies Prisma.InvoiceInclude;
@@ -77,7 +79,8 @@ async function audit(
 function conflict(e: unknown) {
   if (
     e instanceof Prisma.PrismaClientKnownRequestError &&
-    ["P2002", "P2034"].includes(e.code)
+    (["P2002", "P2034"].includes(e.code) ||
+      (e.code === "P2010" && ["40001", "40P01"].includes(String(e.meta?.code))))
   )
     return new ConflictException(
       "Kỳ đã có hóa đơn hoặc dữ liệu vừa thay đổi. Hãy tải lại.",
@@ -98,6 +101,24 @@ export class Invoices {
       include,
       orderBy: { createdAt: "desc" },
     });
+    return this.views(rows);
+  }
+  async tenant(user: string, contractId: string) {
+    return this.db.$transaction(
+      async (tx) => {
+        const where = await tenantScope(tx, user, contractId);
+        if (!where) return [];
+        const rows = await tx.invoice.findMany({
+          where,
+          include,
+          orderBy: { billingPeriod: "desc" },
+        });
+        return this.views(rows, user);
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+  private views(rows: Stored[], tenant?: string) {
     return rows.map((i) => {
       const place = i.propertySnapshot as {
         room?: string;
@@ -107,8 +128,10 @@ export class Invoices {
       } | null;
       return {
         id: i.id,
+        period: day(i.billingPeriod).slice(0, 7),
         code: i.code,
         status: i.issueStatus,
+        payments: balances(i, tenant),
         room: place?.room ?? i.contract.unit.code,
         contractCode: place?.contractCode ?? i.contract.code,
         propertyName: place?.name ?? null,
@@ -204,6 +227,7 @@ export class Invoices {
     return this.db
       .$transaction(
         async (tx) => {
+          if (reason) await lockInvoice(tx, id);
           const i = await tx.invoice.findFirst({
             where: { id, ...scope(owner) },
             include: {

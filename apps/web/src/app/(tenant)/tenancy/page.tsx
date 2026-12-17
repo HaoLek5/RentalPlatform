@@ -1,5 +1,6 @@
 "use client";
 import { TenantReadings } from "./tenant-readings";
+import { TenantInvoices } from "@/components/payments";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -124,6 +125,7 @@ function Home() {
           >
             <Summary lease={c} />
             <TenantReadings contractId={c.id} />
+            <TenantInvoices contractId={c.id} />
             <h2 className="font-bold">Thông tin của bạn</h2>
             <Stay person={c.self} />
             {!!c.housemates.length && (

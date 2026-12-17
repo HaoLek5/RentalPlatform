@@ -12,6 +12,7 @@ import { secondary, vnd } from "../properties/labels";
 import { Detail } from "./detail";
 import { BankPanel, useBank } from "./bank-panel";
 import { PrintInvoice } from "./print";
+import { PaymentPanel } from "@/components/payments";
 
 type Scope = { owner: string; property: string; period: string };
 const labels = { DRAFT: "Bản nháp", ISSUED: "Đã phát hành", VOID: "Đã hủy" };
@@ -186,7 +187,12 @@ export function Register(
           {i.lines.map((line, n) => (
             <Detail key={n} line={line} />
           ))}
-          {i.status === "ISSUED" && <PrintInvoice i={i} period={period} />}
+          {i.status === "ISSUED" && (
+            <>
+              <PaymentPanel i={i} reload={refresh} />
+              <PrintInvoice i={i} period={period} />
+            </>
+          )}
           <div className="flex flex-wrap items-center gap-4 border-t p-5">
             {i.status === "DRAFT" && (
               <Button
@@ -221,7 +227,10 @@ export function Register(
                 Phát hành
               </Button>
             )}
-            {i.status !== "VOID" ? (
+            {i.status !== "VOID" &&
+            (i.payments.receipts.length > 0 || i.payments.claims.length > 0) ? (
+              <p>Đã có lịch sử thanh toán hoặc báo chuyển khoản.</p>
+            ) : i.status !== "VOID" ? (
               <button
                 disabled={change.isPending}
                 className="font-semibold text-red-800"

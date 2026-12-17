@@ -1,5 +1,8 @@
 import {
   Module,
+  UseInterceptors,
+  UploadedFile,
+  StreamableFile,
   Controller,
   Get,
   Post,
@@ -14,6 +17,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiTags,
+  ApiConsumes,
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
@@ -35,6 +39,15 @@ import { DatabaseModule } from "../database";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { BillingService } from "./billing.service";
+import { Payments } from "./payments";
+import { FileInterceptor } from "@nestjs/platform-express";
+import {
+  imageLimit,
+  receiptInput,
+  decisionInput,
+  claimInput,
+} from "@rent/shared";
+import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
 
 type Owner = { user: { id: string } };
 const { $schema, ...schema } = z.toJSONSchema(previewInput, {
@@ -50,7 +63,105 @@ class BillingController {
     private service: BillingService,
     private invoices: Invoices,
     private banks: Banks,
+    private payments: Payments,
   ) {}
+  @Get("tenancy/:id/invoices")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "Hóa đơn đã phát hành cho người đại diện đang cư trú",
+  })
+  async tenant(@Req() { user }: Owner, @Param("id", ParseUUIDPipe) id: string) {
+    return { data: await this.invoices.tenant(user.id, id) };
+  }
+  @Post("invoices/:id/receipts")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Ghi nhận một phần hoặc toàn bộ số tiền đã nhận" })
+  @ApiBody({
+    schema: z.toJSONSchema(receiptInput, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  async receive(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.payments.receive(
+        user.id,
+        id,
+        parseInput(receiptInput, body),
+      ),
+    };
+  }
+  @Post("invoices/:id/claims")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Báo chuyển khoản, có thể kèm ảnh riêng tư" })
+  @ApiConsumes("multipart/form-data", "application/json")
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["amount"],
+      properties: {
+        amount: { type: "string" },
+        file: { type: "string", format: "binary" },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: imageLimit, files: 1, fields: 1 },
+    }),
+  )
+  async claim(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    return {
+      data: await this.payments.submit(
+        user.id,
+        id,
+        parseInput(claimInput, body).amount,
+        file?.buffer,
+      ),
+    };
+  }
+  @Post("invoices/:id/claims/:claimId/review")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Xác nhận tiền vào hoặc từ chối có lý do" })
+  @ApiBody({
+    schema: z.toJSONSchema(decisionInput, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  async review(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("claimId", ParseUUIDPipe) claimId: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.payments.review(
+        user.id,
+        id,
+        claimId,
+        parseInput(decisionInput, body),
+      ),
+    };
+  }
+  @Get("claims/:id/proof")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  @ApiOperation({ summary: "Chủ trọ xem ảnh báo chuyển khoản" })
+  async proof(@Req() { user }: Owner, @Param("id", ParseUUIDPipe) id: string) {
+    return new StreamableFile(await this.payments.proof(user.id, id), {
+      type: "image/webp",
+    });
+  }
   @Get("properties/:id/banks")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({
@@ -202,6 +313,13 @@ class BillingController {
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [BillingController],
-  providers: [BillingService, OwnerGuard, Invoices, Banks],
+  providers: [
+    BillingService,
+    OwnerGuard,
+    Invoices,
+    Banks,
+    Payments,
+    { provide: ImageStore, useClass: LocalImageStore },
+  ],
 })
 export class BillingModule {}

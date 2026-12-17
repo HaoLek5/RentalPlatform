@@ -13,6 +13,7 @@ export * from "./reading";
 export * from "./usage";
 export * from "./billing";
 export * from "./banks";
+export * from "./payments";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),
 });

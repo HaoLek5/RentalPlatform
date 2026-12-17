@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { monthKey } from "./reading";
 import { bankSnapshot } from "./banks";
+import { paymentInfo } from "./payments";
 
 export const billMonth = monthKey.refine((v) => v > "1000-01" && v < "9999-12");
 const amount = z
@@ -106,6 +107,8 @@ export const draftOutcome = z.object({
   error: z.string().optional(),
 });
 export const invoiceView = z.object({
+  payments: paymentInfo,
+  period: billMonth,
   id: z.uuid(),
   code: z.string(),
   room: z.string(),

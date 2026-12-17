@@ -1,4 +1,9 @@
 import test from "node:test";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import sharp from "sharp";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { once } from "node:events";
@@ -8,8 +13,10 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
   await once(server, "listening");
   const port = server.address().port;
   server.close();
+  const mediaDir = await mkdtemp(join(tmpdir(), "billing-"));
+  t.after(() => rm(mediaDir, { recursive: true, force: true }));
   const { db, api, origin, bootstrap, password, owner, user, pending } =
-    await adminFixture(t, port);
+    await adminFixture(t, port, { mediaDir });
   const call = (path, token, method = "GET", data) =>
     fetch(api + path, {
       method,
@@ -439,6 +446,103 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       await read(action(draft.id, "void", { reason: "Hủy thử" }));
       assert.equal((await list())[0].bank, null);
       assert.equal((await list())[0].paymentReference, null);
+    },
+  );
+  await t.test(
+    "8D claims, proof, idempotency, partial and concurrent payments",
+    async () => {
+      const bank = await db.bankAccount.findFirstOrThrow({
+        where: { ownerId: owner.id, isDefault: true },
+      });
+      assert.ok((await read(batch([row])))[0].code);
+      const [draft] = await list();
+      const send = (body, token = mine) =>
+        action(draft.id, "receipts", body, token);
+      const cash = { amount: "50000", method: "CASH", key: randomUUID() };
+      await read(send(cash), 404);
+      await read(action(draft.id, "issue", { bankAccountId: bank.id }));
+      await read(send(cash, other), 404);
+      await read(send({ ...cash, amount: "0" }), 400);
+      const tenant = () => read(call("/tenancy/" + c.id + "/invoices", other));
+      assert.deepEqual(await tenant(), []);
+      await db.contract.update({
+        where: { id: c.id },
+        data: { status: "ACTIVE", actualMoveOutDate: null },
+      });
+      await db.resident.update({
+        where: { id: b.id },
+        data: { userId: user.id },
+      });
+      await db.contractMember.updateMany({
+        where: { residentId: b.id },
+        data: {
+          confirmedById: user.id,
+          confirmedAt: new Date(),
+          confirmationStatus: "CONFIRMED",
+        },
+      });
+      const report = (data) => action(draft.id, "claims", data, other);
+      const decide = (id, body) =>
+        action(draft.id, "claims/" + id + "/review", body);
+      const first = await read(report({ amount: "100000" }));
+      await read(report({ amount: "100000" }), 409);
+      await read(send(cash), 409);
+      assert.equal((await tenant())[0].payments.remaining, "357500");
+      await read(decide(first.id, { action: "REJECT", reason: "Chưa nhận" }));
+      const form = new FormData();
+      form.set("amount", "100000");
+      form.set(
+        "file",
+        new Blob([
+          await sharp({
+            create: {
+              width: 100,
+              height: 100,
+              channels: 3,
+              background: "white",
+            },
+          })
+            .png()
+            .toBuffer(),
+        ]),
+        "proof.png",
+      );
+      const claim = await read(report(form));
+      const path = "/claims/" + claim.id + "/proof";
+      assert.equal(
+        (await call(path, mine)).headers.get("content-type"),
+        "image/webp",
+      );
+      await read(call(path, other), 404);
+      const approve = { action: "APPROVE", reference: "txn123" };
+      const responses = await Promise.all([
+        decide(claim.id, approve),
+        decide(claim.id, approve),
+      ]);
+      assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+      assert.equal(await db.payment.count(), 1);
+      const next = await read(report({ amount: "10000" }));
+      await read(decide(next.id, approve), 409);
+      assert.equal(
+        (await db.paymentClaim.findUnique({ where: { id: next.id } })).status,
+        "PENDING",
+      );
+      await read(decide(next.id, { action: "REJECT", reason: "Trùng" }));
+      const paid = await read(send(cash));
+      assert.equal((await read(send(cash))).code, paid.code);
+      await read(send({ ...cash, amount: "100" }), 409);
+      await read(send({ ...cash, key: randomUUID(), amount: "207501" }), 409);
+      const final = () =>
+        send({ ...cash, key: randomUUID(), amount: "207500" });
+      assert.deepEqual(
+        (await Promise.all([final(), final()])).map((r) => r.status).sort(),
+        [200, 409],
+      );
+      const [invoice] = await tenant();
+      assert.equal(invoice.payments.remaining, "0");
+      assert.equal(invoice.payments.paid, "357500");
+      assert.ok(invoice.payments.receipts.every((p) => p.reference === null));
+      await read(action(draft.id, "void", { reason: "Không cho hủy" }), 409);
     },
   );
 });

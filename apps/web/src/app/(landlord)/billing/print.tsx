@@ -7,10 +7,17 @@ const date = (s: string) => s.split("-").reverse().join("/");
 function Payment({ i }: { i: InvoiceView }) {
   const b = i.bank,
     ref = i.paymentReference;
-  if (i.totalAmount === "0") return <p>Không phát sinh số tiền phải thu.</p>;
+  if (i.payments.remaining === "0")
+    return (
+      <p>
+        {i.totalAmount === "0"
+          ? "Không phát sinh số tiền phải thu."
+          : "Đã thanh toán đủ."}
+      </p>
+    );
   if (!b || !ref)
     return <p>Hóa đơn phát hành không kèm tài khoản chuyển khoản.</p>;
-  const qr = vietQR(b, i.totalAmount, ref);
+  const qr = vietQR(b, i.payments.remaining, ref);
   return (
     <div className="flex flex-wrap items-center gap-4 break-inside-avoid">
       {qr && (
@@ -122,6 +129,10 @@ export function PrintInvoice({
                 <strong className="text-lg">
                   Tổng phải thu · {vnd(i.totalAmount)}
                 </strong>
+              </p>
+              <p>
+                Đã thu {vnd(i.payments.paid)} · Còn phải thu{" "}
+                {vnd(i.payments.remaining)}
               </p>
               <Payment i={i} />
             </footer>
