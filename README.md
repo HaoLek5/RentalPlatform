@@ -1,4 +1,32 @@
-# Nhà thuê · Phase 8C
+# RentalPlatform · Nền tảng cho thuê nhà
+
+## Tài liệu dự án
+
+Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu các vai trò và luồng sử dụng. Mở [Lộ trình](docs/ROADMAP.md) để xem mốc đã chốt, bản đang nghiệm thu và phần còn lại của MVP.
+
+| Cần tra cứu | Tài liệu |
+|---|---|
+| Quy tắc tính tiền, quyền truy cập, ngoại lệ | [Quy tắc nghiệp vụ](docs/BUSINESS-RULES.md) |
+| Kiến trúc, module, cách chạy và kiểm thử | [Kiến trúc](docs/ARCHITECTURE.md) |
+| Thay đổi và commit GitHub theo Phase | [Lịch sử phiên bản](docs/CHANGELOG.md) |
+| Thiết kế cơ sở dữ liệu | [Phiếu duyệt Phase 2](docs/phase-2.md) · [Schema hiện tại](packages/database/prisma/schema.prisma) |
+| Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
+| Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
+
+## Phase 8D
+
+Các mục bên dưới ghi lại cách nghiệm thu theo từng đợt, từ mới đến cũ. Giới hạn ở một đợt có thể đã được xử lý trong đợt sau.
+
+## Nghiệm thu ghi nhận thanh toán
+
+1. Chủ trọ mở [Tính tiền](http://localhost:3000/billing), chọn khu, tháng và hóa đơn đã phát hành. Có thể thu một phần hoặc toàn bộ bằng tiền mặt. Chuyển khoản cần có tài khoản nhận trên hóa đơn và mã giao dịch trên sao kê. Mã này khác nội dung chuyển khoản in trên hóa đơn. Chỉ xác nhận sau khi đã kiểm tra tiền vào.
+2. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), người đại diện đang ở đã xác nhận và đứng tên trên hóa đơn có thể xem các khoản thu, in hóa đơn và báo chuyển khoản. Ảnh minh chứng là tùy chọn. Khi đang chờ, số dư chưa giảm. Không chuyển lại khoản đã báo.
+3. Chủ trọ chọn **Cập nhật thanh toán** để xem báo chuyển khoản. Có thể xem ảnh riêng tư, xác nhận kèm mã giao dịch hoặc từ chối có lý do. Mỗi hóa đơn chỉ có một yêu cầu đang chờ. Cần xử lý xong yêu cầu này trước khi thu trực tiếp.
+4. Hai bên chọn **Cập nhật thanh toán** để xem kết quả. Hệ thống tạo phiếu thu, phân bổ tiền vào hóa đơn và ghi nhật ký trong cùng giao dịch. Mã VietQR và bản in mới sử dụng số tiền còn thiếu. Khi đã thu đủ, ứng dụng ẩn QR. Ảnh hoặc PDF lưu trước đó vẫn chứa số tiền cũ.
+
+Mỗi lần thu áp dụng cho một hóa đơn, không thu vượt số còn lại. Thời điểm ghi nhận là lúc chủ trọ xác nhận. Chưa tích hợp đối soát tự động với ngân hàng, hoàn tiền hay đảo phiếu thu. Hóa đơn đã có lịch sử báo chuyển hoặc thu tiền không thể hủy trong giao diện này.
+
+## Phase 8C
 
 ## Nghiệm thu tài khoản nhận tiền, VietQR và bản in
 
@@ -169,8 +197,8 @@ Chạy `pnpm test:assets` với cùng điều kiện để kiểm tra kế thừ
 ## Workspace
 
 - apps/api — NestJS, Swagger, ValidationPipe, exception filter, CORS theo WEB_ORIGIN, AuthModule, UsersModule, Passport JWT, Argon2id, SMTP và kiểm tra Origin cho cookie.
-- apps/web — Next App Router, Tailwind CSS, cấu hình shadcn/ui, Button cục bộ, Axios, TanStack Query. Nhóm (landlord) có trang /properties. Nhóm (tenant) chưa có trang.
-- packages/shared — hợp đồng health, kiểu lỗi, vai trò, chế độ và hai tọa độ trường minh họa chưa xác minh.
+- apps/web — Next App Router, Tailwind CSS, shadcn/ui, Axios và TanStack Query. Chủ trọ quản lý tài sản tại /properties và hóa đơn tại /billing. Cư dân mở /tenancy.
+- packages/shared — kiểu dữ liệu, schema Zod, vai trò, chế độ, nghiệp vụ tính tiền, VietQR và tọa độ trường minh họa.
 - packages/database — schema Phase 2, Prisma Client 6.19.0, 42 model, 48 enum và migration PostgreSQL. Sau khi sửa schema chạy pnpm db:generate.
 - scripts/sync.mjs — chép output hai package nội bộ vào node_modules/@rent sau build do Windows hạn chế tạo liên kết. Chạy lại build khi sửa thư viện. Giữ node-linker=hoisted và injectWorkspacePackages trong cấu hình này.
 
@@ -178,5 +206,5 @@ Trên máy cho phép Turborepo có thể dùng `pnpm build`, `pnpm typecheck`, `
 
 ## Giới hạn
 
-002_invariants thêm 12 unique index có điều kiện, ràng buộc CHECK và 7 exclusion constraint. Không thể suy ra toàn bộ quy tắc nghiệp vụ từ migration. Kiểm tra chéo chủ sở hữu, sức chứa theo ngày, khóa tài chính sau phát hành, tính tiền, chống phân bổ vượt dư nợ, kiểm tra chéo hai vai trò hẹn và quyền đánh giá cần làm ở các phase tiếp theo. Xem docs/phase-2.md để đối chiếu yêu cầu trước khi viết service. Chưa có seed, tài khoản mặc định hay dữ liệu người dùng.
+Các ràng buộc PostgreSQL và kiểm tra tại service cùng bảo vệ dữ liệu. Một số bảng đã có trong schema nhưng chức năng chưa triển khai. Xem [lộ trình](docs/ROADMAP.md) và [quy tắc nghiệp vụ](docs/BUSINESS-RULES.md) trước khi mở rộng.
 

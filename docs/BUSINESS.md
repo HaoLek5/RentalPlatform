@@ -1,0 +1,50 @@
+# Đặc tả nghiệp vụ RentalPlatform
+
+[Tiến độ](ROADMAP.md) · [Quy tắc và ngoại lệ](BUSINESS-RULES.md) · [Kiến trúc](ARCHITECTURE.md)
+
+## Mục tiêu và ranh giới
+
+RentalPlatform kết nối trực tiếp chủ nhà với người đi thuê, ưu tiên sinh viên và người đi làm. Sản phẩm hỗ trợ phòng trọ, chung cư mini, căn hộ và nhà nguyên căn cho thuê. Một phòng thực tế là đầu mối để quản lý người ở, chi phí và khả năng cho thuê. Mua bán bất động sản nằm ngoài MVP.
+
+Chủ trọ cần biết phòng nào còn trống, ai đang ở, đã thu bao nhiêu và còn thiếu bao nhiêu. Cư dân cần kiểm tra giá, chỉ số, kỳ tính tiền và kết quả đối chiếu. Người tìm thuê cần tin còn hiệu lực và đánh giá từ người từng ở.
+
+## Ai được làm gì?
+
+| Người dùng | Tác vụ | Giới hạn |
+|---|---|---|
+| USER trong chế độ chủ trọ | Quản lý khu, phòng, cư dân, hợp đồng, chi phí và hóa đơn | Chỉ tài sản thuộc mình và dữ liệu liên quan |
+| USER là thành viên đang ở | Xác nhận lời mời, xem hợp đồng, gửi chỉ số | Phải liên kết đúng hồ sơ và còn quyền cư trú |
+| USER là đại diện | Xem thêm thành viên hiện tại. Từ bản 8D có thể xem và báo chuyển cho hóa đơn đứng tên mình | Quyền đại diện gắn với khoảng thời gian ở và người trả trên hóa đơn |
+| ADMIN | Quản trị tài khoản, danh mục và nhật ký | Tách khỏi các API vận hành dành cho USER |
+| Người tìm thuê | Tìm, lọc, xem tin và hẹn xem | Mục tiêu marketplace, chưa triển khai |
+
+Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế độ đổi giao diện. API vẫn kiểm tra quan hệ của người gọi với từng tài nguyên.
+
+## Luồng vận hành
+
+| Mã | Bắt đầu | Thao tác và kết quả | Mốc |
+|---|---|---|---|
+| UC01 | Người dùng có email | Đăng ký, xác minh, đăng nhập, chọn chế độ. Có thể khôi phục mật khẩu và thu hồi phiên. | 4A–4B |
+| UC02 | ADMIN quản lý danh mục | Thêm, sửa, sắp xếp, bật hoặc tắt các lựa chọn về không gian, nội thất, quy định và tiện ích. | 4C |
+| UC03 | Chủ trọ có tài sản | Tạo khu và địa chỉ, khai báo phòng hoặc nhà nguyên căn, sức chứa, giá gợi ý, tiện ích và ảnh. | 5 |
+| UC04 | Có phòng sẵn sàng | Tạo hồ sơ cư dân, kiểm tra trùng, lập nháp, khai báo từng khoảng ở và người đại diện. Xác lập hợp đồng, mời từng người, ghi nhận bàn giao thực tế. | 6 |
+| UC05 | Hợp đồng đã nhận phòng | Chọn cách thu dịch vụ, ghi mốc đầu, chốt định kỳ từ bảng hoặc ảnh cư dân. Kiểm tra từng đoạn tiêu thụ và xử lý cảnh báo. | 7 |
+| UC06 | Đến kỳ thu | Chọn khu và tháng, xem từng dòng, thêm khoản thủ công, tạo nháp, đối chiếu và phát hành. In hoặc lưu PDF kèm VietQR nếu đủ điều kiện. | 8A–8C |
+| UC07 | Hóa đơn đã phát hành | Chủ trọ ghi nhận trực tiếp hoặc duyệt báo chuyển. Phân bổ tiền vào hóa đơn, cập nhật số còn lại và QR. | 8D đã chốt |
+
+### Ví dụ nghiệm thu xuyên suốt
+
+Phòng 3.000.000 đồng/tháng, trả trước theo ngày thực tế. Khách nhận phòng ngày 16/04. Điện trả sau, chỉ số đầu 100, cuối tháng 225, giá 3.500 đồng/kWh. Giả sử không có phí khác hay thay đổi giá.
+
+1. Tháng 4 có 15 ngày tính tiền thuê. Dòng tiền phòng là 1.500.000 đồng.
+2. Tháng 5, nếu khách ở trọn tháng, thu 3.000.000 đồng tiền phòng và 437.500 đồng tiền điện tháng 4. Tổng là 3.437.500 đồng.
+3. Trong 8D, đại diện báo chuyển 1.000.000 đồng. Số còn thu vẫn là 3.437.500 đồng cho đến khi chủ trọ xác nhận. Sau xác nhận còn 2.437.500 đồng.
+4. Nếu khách trả phòng ngày 01/05, tháng 5 chỉ còn khoản điện tháng 4 khi đã có mốc trả phòng hợp lệ. Quy trình thanh lý đầy đủ thuộc phần dự kiến của Phase 9.
+
+## Luồng đích chưa triển khai đầy đủ
+
+- **Vận hành** — Tổng hợp công nợ, xử lý cọc, gia hạn hoặc thanh lý. Cư dân báo hỏng, chủ trọ xác nhận chi phí và chọn cách thu.
+- **Tìm thuê** — Chủ trọ bật Listing từ Unit trống hoặc sắp hết hợp đồng. Người tìm thuê lọc theo giá, tiện ích và khoảng cách tới trường, hẹn xem rồi đổi hoặc hủy lịch nếu cần. Hợp đồng mới làm ẩn tin.
+- **Đánh giá** — Xác minh lịch sử thuê tại khu trước khi cho chấm tổng thể, chủ trọ, an ninh, Wi-Fi và minh bạch điện nước. Lưu lịch sử sửa và hỗ trợ báo cáo vi phạm.
+
+Xem [lộ trình](ROADMAP.md) để xác định các mốc. Chi tiết cần Product Owner quyết định được ghi ở cuối [quy tắc nghiệp vụ](BUSINESS-RULES.md).

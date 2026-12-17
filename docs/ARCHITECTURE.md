@@ -1,0 +1,52 @@
+# Kiến trúc và hướng dẫn đọc mã nguồn
+
+RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo. NestJS cung cấp REST API dùng chung. Next.js là ứng dụng khách hiện tại. React Native và Expo thuộc định hướng sau MVP. Không triển khai microservices, Kafka, RabbitMQ hoặc WebSocket trong phạm vi này.
+
+## Luồng một yêu cầu
+
+1. Trang Next.js gọi API qua [lớp phiên Axios](../apps/web/src/lib/session.ts). TanStack Query quản lý dữ liệu phía trình duyệt. Tailwind CSS và các thành phần giao diện dùng chung phục vụ hiển thị.
+2. [Điểm khởi động NestJS](../apps/api/src/main.ts) cấu hình tiền tố `/api`, CORS, ValidationPipe, xử lý lỗi và Swagger. API nghiệp vụ trả JSON. Các endpoint ảnh riêng tư trả dữ liệu nhị phân sau kiểm tra quyền.
+3. Passport JWT xác thực người gọi. Guard kiểm tra vai trò, service kiểm tra sở hữu hoặc quan hệ cư trú. Access token dùng giữa các yêu cầu. Phiên làm mới được lưu để hỗ trợ xoay token và thu hồi thiết bị.
+4. Controller kiểm tra dữ liệu đầu vào bằng các schema Zod trong [shared](../packages/shared/src). Service xử lý nghiệp vụ và ghi nhiều bảng liên quan trong giao dịch Prisma.
+5. PostgreSQL thực thi khóa ngoại, ràng buộc giá trị, chỉ mục duy nhất có điều kiện và ràng buộc chống chồng lấn. Sau thao tác ghi, giao diện tải lại dữ liệu liên quan.
+
+## Bản đồ mã nguồn
+
+| Khu vực | Điểm vào | Trách nhiệm |
+|---|---|---|
+| Web | [App Router](../apps/web/src/app) | Nhóm (public), (landlord), (tenant), (admin). Tên nhóm không xuất hiện trong URL. |
+| Danh tính | [auth](../apps/api/src/auth), [users](../apps/api/src/users), [admin](../apps/api/src/admin) | Xác minh, phiên, hồ sơ, chế độ và danh mục |
+| Tài sản | [properties](../apps/api/src/properties) | Khu, phòng, tùy chọn, địa chỉ, ảnh |
+| Cư trú | [residents](../apps/api/src/residents), [contracts](../apps/api/src/contracts) | Hồ sơ, lịch thành viên, lời mời và bàn giao |
+| Định giá | [services](../apps/api/src/services), [meters](../apps/api/src/meters) | Giá theo thời gian, chỉ số và đối soát |
+| Thu tiền | [billing](../apps/api/src/billing) | Dự tính, hóa đơn, tài khoản nhận. Bản 8D bổ sung thu và phân bổ tiền. |
+| Dữ liệu | [schema Prisma](../packages/database/prisma/schema.prisma), [migrations](../packages/database/prisma/migrations) | Mô hình quan hệ và SQL bổ sung |
+| Kiểm thử | [test API](../apps/api/test), [test database](../tests) | Kiểm thử tích hợp với PostgreSQL riêng |
+
+## Ranh giới dữ liệu
+
+- **Tài sản** — Property chứa Unit. Listing tham chiếu Unit. Trạng thái vận hành, khoảng thuê và tình trạng đăng tin là ba thông tin riêng.
+- **Cư trú** — User là danh tính đăng nhập. Resident là hồ sơ do chủ trọ quản lý. ContractMember nối người ở với Contract theo khoảng ngày. ContractRentPeriod và ContractService lưu điều kiện giá theo hiệu lực.
+- **Hóa đơn** — [Tính thử](../apps/api/src/billing/calculate.ts) sử dụng kết quả đối soát đồng hồ và thời gian cư trú. [Phát hành](../apps/api/src/billing/invoices.ts) kiểm tra lại từng dòng và lưu dữ liệu tại thời điểm phát hành. InvoiceItem giữ liên kết giá và chỉ số nguồn.
+- **Thanh toán 8D** — PaymentClaim là thông báo từ người thuê. Payment lưu khoản đã nhận. PaymentAllocation liên kết khoản thu với hóa đơn. Khi ghi nhận, khóa hóa đơn trước khi kiểm tra số dư. Mã giao dịch ngân hàng khác nội dung chuyển khoản do ứng dụng tạo.
+- **Tiền và ngày** — Truyền tiền dưới dạng chuỗi. Dùng Decimal cho đơn giá và phép tính, số nguyên cho tổng tiền đồng. Ngày nghiệp vụ theo giờ Việt Nam. Khoảng cư trú và kỳ dòng hóa đơn loại ngày kết thúc.
+- **Riêng tư** — Bảo vệ ảnh bằng quyền tài nguyên. Không ghi mật khẩu, token, dữ liệu thật hoặc đường dẫn lưu ảnh riêng tư vào tài liệu và Git. Tạo VietQR tại trình duyệt.
+
+## Chạy và kiểm tra
+
+Xem [README](../README.md) để chuẩn bị môi trường. Chạy các lệnh dưới đây từ thư mục gốc. Danh sách script chính thức nằm trong [package.json](../package.json).
+
+| Mục đích | Lệnh hoặc địa chỉ |
+|---|---|
+| Tạo Prisma Client và build các workspace | `pnpm build:local` |
+| Kiểm tra kiểu | `pnpm typecheck:local` |
+| Phát triển | `pnpm dev:local` |
+| Máy chủ nghiệm thu cục bộ | `pnpm review:local` |
+| Kiểm tra API | [Swagger](http://localhost:3001/api/docs) · [Readiness](http://localhost:3001/api/health/ready) |
+| Kiểm thử theo phân hệ | `pnpm test:contracts`, `pnpm test:meters`, `pnpm test:billing` |
+
+Các bài tích hợp cần build mới và `TEST_DATABASE_URL` trên PostgreSQL thử nghiệm có quyền tạo database. Tránh trỏ vào dữ liệu vận hành. Trên Windows, [sync.mjs](../scripts/sync.mjs) đồng bộ bản build thư viện nội bộ. Khi sửa shared hoặc database, build lại trước khi kiểm tra ứng dụng phụ thuộc.
+
+## Khi thay đổi thiết kế
+
+Đối chiếu [quy tắc](BUSINESS-RULES.md) và [SQL bảo toàn dữ liệu](../packages/database/prisma/migrations/002_invariants/migration.sql). Trình Product Owner duyệt thay đổi nghiệp vụ hoặc schema trước khi triển khai. Khi sửa API, cập nhật kiểu dùng chung, Swagger, bên gọi và bài thử tương ứng. Kiểm tra thêm sai chủ sở hữu, ghi đồng thời, gửi lặp và hoàn tác khi một bước lỗi.

@@ -1,0 +1,33 @@
+# Lịch sử phiên bản
+
+[Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
+
+## 17/12/2026 · Phase 8D và tài liệu dự án
+
+- **8D · Đã chốt** — Thu từng phần, báo chuyển khoản có ảnh tùy chọn, xác nhận hoặc từ chối, cập nhật số dư và VietQR. Đã chạy 79 kiểm thử tự động và thử luồng hai tài khoản trên Chrome với dữ liệu giả. Xem [hướng dẫn nghiệm thu](../README.md).
+- **Tài liệu** — Tách đặc tả sản phẩm, quy tắc, kiến trúc, tiến độ và lịch sử phiên bản.
+
+## Các mốc trên main
+
+Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết kế Phase 2 không có commit riêng trong lịch sử này. Mỗi liên kết dưới đây mở đúng thay đổi của mốc tương ứng.
+
+| Phase | Commit | Thay đổi |
+|---|---|---|
+| 8D | [50f2225](https://github.com/HaoLek5/RentalPlatform/commit/50f2225a178b88a487c13ea0c960f8d8415acf61) | Ghi nhận thu từng phần, duyệt báo chuyển khoản và cập nhật VietQR theo số dư |
+| 8C | [2f05324](https://github.com/HaoLek5/RentalPlatform/commit/2f053246c3f0e955cb16625ccce0857c586ea991) | Tài khoản nhận tiền theo khu, VietQR và in riêng hóa đơn |
+| 8B | [3e956bf](https://github.com/HaoLek5/RentalPlatform/commit/3e956bf2049573677140ac26d71476d15b4a56cb) | Tạo nháp theo lô, phát hành và hủy có lý do |
+| 8A | [0aed3ff](https://github.com/HaoLek5/RentalPlatform/commit/0aed3ff8419f1392e9485c43fe539408d4fb444e) | Tính thử tiền thuê, phí, giảm giá và kỳ trả sau |
+| 7D | [e4c3051](https://github.com/HaoLek5/RentalPlatform/commit/e4c3051852bd2395eaa1189bde981786cc30b918) | Đối soát tiêu thụ và xác nhận bất thường |
+| 7C | [b19e30e](https://github.com/HaoLek5/RentalPlatform/commit/b19e30e6a1bb804989452fa0beb230a77341e113) | Chốt chỉ số, duyệt ảnh và giữ lịch sử điều chỉnh |
+| 7B | [52bf5c3](https://github.com/HaoLek5/RentalPlatform/commit/52bf5c379ec656a2b8b64c988d858324fa4807c6) | Lắp, bàn giao, thay và đặt lại đồng hồ |
+| 7A | [60fdd3c](https://github.com/HaoLek5/RentalPlatform/commit/60fdd3c50c3ce95d56faec9c94908e20eb33ab8a) | Danh mục dịch vụ và phiên bản đơn giá |
+| 6C | [7ec78d4](https://github.com/HaoLek5/RentalPlatform/commit/7ec78d411020c645395694ac121d26dbf1c870bc) | Xác lập hợp đồng, mời cư dân và nhận phòng |
+| 6B | [7461532](https://github.com/HaoLek5/RentalPlatform/commit/74615321bf260de4e64bb0a27ba83bf191c6452a) | Hợp đồng nháp, lịch cư trú và phí |
+| 6A | [8741a73](https://github.com/HaoLek5/RentalPlatform/commit/8741a73a4af3106d6e582107827342efc696702f) | Hồ sơ cư dân, kiểm tra trùng và lưu trữ |
+| 5C | [50b086e](https://github.com/HaoLek5/RentalPlatform/commit/50b086e02393d8e5f6ad3f8f61b9857b8dbb360c) | Kế thừa danh mục và quản lý ảnh riêng tư |
+| 5B | [80006e4](https://github.com/HaoLek5/RentalPlatform/commit/80006e40e98cc7042350071fdb49ad61dc1d5af7) | Tạo phòng theo lô và quản lý trạng thái vận hành |
+| 5A | [3506770](https://github.com/HaoLek5/RentalPlatform/commit/35067708dc5df7ab576cba96f3d87aad43381026) | Khu trọ, địa chỉ và nhà nguyên căn |
+| 4C | [707c39b](https://github.com/HaoLek5/RentalPlatform/commit/707c39b886c9bfa7b826b372c5d2e8783e146204) | Quản trị tài khoản, danh mục và lịch sử thao tác |
+| 4B | [b222bdc](https://github.com/HaoLek5/RentalPlatform/commit/b222bdcb0b8b76d0fc8a77eb12b51e726fda7b6d) | Làm mới phiên, hồ sơ, chế độ và thiết bị |
+| 4A | [53dfba3](https://github.com/HaoLek5/RentalPlatform/commit/53dfba335996768276291ad3b7c39ac8fa3a4c0d) | Xác minh email, đăng nhập và khôi phục mật khẩu |
+| 3 | [5cfc374](https://github.com/HaoLek5/RentalPlatform/commit/5cfc374dd9f96ff32463248056a9e99acad81f44) | Khởi tạo monorepo và migration PostgreSQL |

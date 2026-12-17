@@ -1,0 +1,54 @@
+# Quy tắc nghiệp vụ và tình huống kiểm tra
+
+Đối chiếu với [đặc tả](BUSINESS.md), [phiếu thiết kế Phase 2](phase-2.md) và [hướng dẫn nghiệm thu](../README.md). Các mã dưới đây là điểm tham chiếu khi mô tả lỗi hoặc viết kiểm thử.
+
+## Đã triển khai đến 8C
+
+| Mã | Quy tắc | Trường hợp cần thử |
+|---|---|---|
+| BR01 | Kiểm tra vai trò, chủ sở hữu và quan hệ giữa các bản ghi trên API. | Thay ID phòng, tài khoản ngân hàng hoặc hợp đồng bằng ID của chủ khác. Không trả dữ liệu chéo. |
+| BR02 | Hồ sơ Resident thuộc chủ trọ. Thông tin liên hệ không tự liên kết User. | So trùng cả hồ sơ lưu trữ. Cho phép xác nhận lưu riêng khi hai người dùng chung liên hệ. |
+| BR03 | Khoảng ở tính ngày vào, loại ngày ra. Kiểm tra sức chứa và vai trò theo thời gian. | Một người ra ngày 15 và người khác vào ngày 15 không chồng ngày. Thử đổi ngày vào thành 14 khi phòng đã đủ người. |
+| BR04 | Nháp chưa giữ lịch. Kiểm tra lại xung đột khi xác lập và trước bàn giao. | Hai nháp cùng phòng có thể tồn tại. Khách cũ còn ACTIVE chặn bàn giao. |
+| BR05 | Lời mời theo từng khoảng cư trú, dùng một lần trong 72 giờ. | Gửi lại, thu hồi hoặc đổi email hồ sơ làm liên kết cũ mất hiệu lực. |
+| BR06 | Mỗi phòng có tối đa một đồng hồ đang hoạt động cho mỗi loại điện, nước. Không trừ ngang chu kỳ. | Thay hoặc đặt lại cần cặp mốc đóng và mở. Không tính khoảng phòng trống cho khách. |
+| BR07 | Bảng chốt chỉ số nhận tối đa 100 ô, bỏ qua ô trống, hoàn tác cả lần lưu khi có lỗi. | Một ô giảm sai trong cùng chu kỳ hoặc có người vừa sửa ở tab khác. |
+| BR08 | Cư dân đã xác nhận gửi ảnh tháng hiện tại. Mỗi đồng hồ có tối đa một bản chờ mỗi kỳ. Đổi số hoặc từ chối phải có lý do. | Giữ bản gốc khi điều chỉnh. Chặn chỉnh chỉ số đã được dòng hóa đơn tham chiếu. |
+| BR09 | Khi đủ ba kỳ liền trước cùng hợp đồng và loại đồng hồ, thời lượng mỗi kỳ so sánh chênh tối đa 20%, mức dùng vượt 200% trung bình cần xác nhận. | Đúng 200% chưa vượt ngưỡng. Thiếu mốc khác với lượng dùng bằng 0. |
+| BR10 | Tháng thu M gồm khoản trả trước của M và trả sau của M−1. Hạn thu lấy ngày hợp đồng, tối đa ngày cuối tháng. | Hạn ngày 31 trong tháng 4 thành ngày 30. Nếu hạn đã qua, giao diện cảnh báo trước khi phát hành. |
+| BR11 | Khoản theo ngày chia theo số ngày lịch thực tế. Phí đầu người dựa trên lịch ở, kể cả người chưa liên kết tài khoản. Khoản trọn kỳ chia theo thời gian áp dụng từng giá. | Đổi đại diện không tính trùng một cư dân. Đổi giá giữa kỳ không thu hai lần trọn kỳ. |
+| BR12 | Dùng số thập phân, làm tròn từng dòng đến đồng, từ nửa đồng làm tròn lên. Trừ giảm giá sau khi cộng các khoản thu. | Nhập tay 0 hợp lệ. Thiếu phí bắt buộc, thiếu mốc, cảnh báo chưa xử lý hoặc giảm quá tổng khiến số phải thu chưa xác định. |
+| BR13 | Tạo nháp tối đa 50 hợp đồng/lần, mỗi hợp đồng một giao dịch. Tối đa một PERIODIC khác VOID cho mỗi hợp đồng và tháng. | Một phòng lỗi không làm mất nháp phòng khác. Hai yêu cầu trùng kỳ chỉ tạo một nháp. |
+| BR14 | DRAFT → ISSUED sau khi tính lại và khớp dữ liệu. Có thể chuyển nháp hoặc hóa đơn đủ điều kiện sang VOID kèm lý do. | Giá hoặc hạn thay đổi thì lập lại nháp. Giữ lịch sử hủy. Chặn hủy khi có giao dịch, báo chuyển, chứng từ điều chỉnh hoặc liên kết cọc. |
+| BR15 | Ưu tiên tài khoản riêng của khu rồi đến mặc định chủ trọ. Lưu thông tin người trả, khu, phòng và ngân hàng khi phát hành. | Đổi tài khoản giữa lúc xem và phát hành phải kiểm tra lại. Đổi sau phát hành không sửa chứng từ cũ. |
+| BR16 | Chỉ hiện VietQR cho hóa đơn đã phát hành, có thông tin nhận hợp lệ và số tiền dương tối đa 13 chữ số. | Giữ số 0 đầu tài khoản. Ẩn QR khi hủy. Bản in đã lưu không tự cập nhật. |
+
+### Tài sản và danh mục
+
+| Mã | Quy tắc | Tình huống kiểm tra |
+|---|---|---|
+| TS01 | Nhà nguyên căn tạo đúng một Unit mã WHOLE. Các loại khu khác bắt đầu với danh sách phòng trống. | Phân biệt cọc chưa xác định với cọc bằng 0. Không tạo thêm phòng cho nhà nguyên căn. |
+| TS02 | Khu thường cần lưu trữ hết phòng trước khi lưu trữ khu. Nhà nguyên căn cập nhật khu và WHOLE cùng lúc. | Khôi phục đưa khu về tạm ngưng. Bật khu trước khi bật phòng. |
+| TS03 | Chỉ cho chọn mới MasterOption đang hoạt động và không bị ẩn. Giữ liên kết cũ để chủ trọ đối chiếu trạng thái. | Tắt hoặc ẩn một mục đã gắn. Kiểm tra cả phòng đang dùng và phòng chưa từng chọn mục đó. |
+| TS04 | Phòng kế thừa lựa chọn của khu. Chỉ quy định thuộc danh sách ngoại lệ mới được loại khỏi phần kế thừa. | Kiểm tra cờ canExclude trước khi dùng EXCLUDE. Thử loại một tiện ích chung để xác nhận API từ chối. |
+
+## 8D · Đã chốt
+
+| Mã | Quy tắc thanh toán | Tình huống kiểm tra |
+|---|---|---|
+| BR17 | Đại diện hiện tại phải còn ở, đã xác nhận, liên kết đúng tài khoản và đứng tên trên hóa đơn. | Người ở ghép không xem được hóa đơn qua API này. Chủ trọ mới xem được ảnh báo chuyển qua API ảnh. |
+| BR18 | Một báo chuyển đang chờ trên mỗi hóa đơn. Ảnh tùy chọn. Chưa duyệt thì chưa giảm nợ và chưa cho thu trực tiếp. | Từ chối phải ghi lý do. Duyệt đồng thời hai lần chỉ tạo một phiếu thu. |
+| BR19 | Thu từng phần trên một hóa đơn đã phát hành. Tiền phải dương và không vượt số còn lại. Ghi phiếu thu, phân bổ và nhật ký cùng giao dịch. | Gửi lại cùng khóa và nội dung trả về phiếu cũ. Tái dùng khóa với số tiền khác bị từ chối. Mã giao dịch duy nhất theo tài khoản nhận. |
+| BR20 | Còn thu = tổng hóa đơn trừ các phân bổ từ phiếu RECEIPT đã CONFIRMED. | Sau thu một phần, QR dùng số còn thiếu. Thu đủ thì ẩn QR. Không tự xác nhận từ ảnh. |
+
+## Phần cần chốt trước khi phát triển tiếp
+
+Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
+
+| Phân hệ | Điểm cần quyết định |
+|---|---|
+| Công nợ | Mốc chuyển quá hạn trong ngày, cách trình bày khoản đang chờ và quyền xem nợ sau khi trả phòng. |
+| Cọc và quyết toán | Cách xử lý thu thừa, hoàn tiền, đảo phiếu, chuyển cọc khi gia hạn và khoản trả sau của khách đã rời đi. |
+| Bảo trì | Ai xác nhận chi phí và khi nào được thu qua hóa đơn hoặc cọc. Phải chặn thu hai lần. |
+| Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
+| Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |
