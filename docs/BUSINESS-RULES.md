@@ -50,13 +50,27 @@
 | BR23 | Khoản chờ vẫn nằm trong số còn thu. Tổng chờ và tổng quá hạn có thể trùng. | Hóa đơn quá hạn còn 300.000 đồng, báo chuyển 100.000 đồng chưa duyệt thì vẫn quá hạn 300.000 đồng. |
 | BR24 | Với hợp đồng ENDED hoặc TERMINATED đã bàn giao, đại diện từng xác nhận còn liên kết đúng tài khoản được xem hóa đơn đứng tên mình. | Lịch sử chỉ đọc, không trả tài khoản ngân hàng, mã giao dịch hay QR. Không cấp quyền báo chuyển mới. |
 
+## Phase 9 · Quyết định đã duyệt
+
+| Mã | Phạm vi | Quy tắc |
+|---|---|---|
+| BR25 | 9A | Cho thu cọc nhiều lần. Khách có thể nhận phòng khi còn thiếu cọc. Theo dõi tiền cọc riêng với phiếu thu hóa đơn. |
+| BR26 | 9A | Giữ lịch sử gốc, đảo toàn bộ khoản sai một lần có lý do rồi ghi đúng bằng giao dịch mới. |
+| BR27 | 9B | Tạo hợp đồng kế tiếp liên kết hợp đồng cũ, kế thừa cư dân và dịch vụ, cho phép chỉnh giá trước xác lập. |
+| BR28 | 9B | Chuyển cọc bằng hai bút toán đối ứng cùng khóa. Thu bổ sung nếu thiếu. Hoàn phần dư hoặc giữ theo thỏa thuận có ghi nhận. |
+| BR29 | 9C–9E | Tách bàn giao thực tế và quyết toán. Có thể giải phóng phòng khi đã bàn giao dù hợp đồng cũ còn nợ. |
+| BR30 | 9D | Trả trước hạn không tự động mất cọc. Khấu trừ cần lý do và căn cứ. Đề xuất số tiền trừ nợ để chủ trọ xác nhận, đồng thời giảm cọc và dư nợ mà không ghi tăng tiền mặt. |
+| BR31 | 9D–9E | Hai bên xác nhận hoặc phản đối. Khi không có tài khoản liên kết hoặc không liên hệ được, lưu lý do và bằng chứng ngoại lệ. Giữ tranh chấp khi đã có phản đối. |
+
+Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao hoặc đang thuê, tối đa phần cọc còn thiếu. Đã nhận là tổng tiền thu trực tiếp còn hiệu lực. Đang giữ là số dư sau các biến động. Còn thiếu là phần dương của cọc yêu cầu trừ số đang giữ.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
 
 | Phân hệ | Điểm cần quyết định |
 |---|---|
-| Cọc và quyết toán | Cách xử lý thu thừa, hoàn tiền, đảo phiếu, chuyển cọc khi gia hạn và khoản trả sau của khách đã rời đi. |
+| Quyết toán | Chi tiết xử lý thu thừa hóa đơn, hoàn tiền, đảo phiếu thanh toán và khoản trả sau của khách đã rời đi. |
 | Bảo trì | Ai xác nhận chi phí và khi nào được thu qua hóa đơn hoặc cọc. Phải chặn thu hai lần. |
 | Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
 | Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |

@@ -29,6 +29,7 @@ import { parseInput } from "../parse-input";
 import { ContractsService } from "./contracts.service";
 import { LeaseController } from "./lease.controller";
 import { LeaseService } from "./lease.service";
+import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
 
 type Owner = { user: { id: string } };
@@ -84,6 +85,12 @@ class ContractsController {
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [ContractsController, LeaseController],
-  providers: [OwnerGuard, ContractsService, LeaseService, InvitationService],
+  providers: [
+    OwnerGuard,
+    ContractsService,
+    LeaseService,
+    InvitationService,
+    DepositsService,
+  ],
 })
 export class ContractsModule {}

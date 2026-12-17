@@ -16,11 +16,19 @@
 | 8D | Báo chuyển khoản, xác nhận và ghi nhận tiền | Đã chốt |
 | 8E | Công nợ | Đã chốt |
 
-**Tiếp theo** — Trình phương án Phase 9 về cọc, gia hạn, bàn giao và quyết toán để Product Owner duyệt.
+## Phase 9 · Đã duyệt nghiệp vụ
+
+| Đợt | Phạm vi | Trạng thái |
+|---|---|---|
+| 9A | Thu cọc nhiều lần, thu bổ sung và đảo giao dịch có lý do | Đã chốt |
+| 9B | Gia hạn bằng hợp đồng kế tiếp và chuyển số dư cọc | Đã duyệt, chưa triển khai |
+| 9C | Thông báo trả phòng và bàn giao thực tế | Đã duyệt, chưa triển khai |
+| 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã duyệt, chưa triển khai |
+| 9E | Thanh lý, giải phóng phòng và lưu lịch sử | Đã duyệt, chưa triển khai |
 
 ## Phần còn lại của MVP
 
-Sau 8E còn **6 phase lớn** theo cách chia dưới đây. Việc đánh số và phạm vi 9–14 là đề xuất để Product Owner xem xét. Các tiêu chí trong bảng là mục tiêu nghiệm thu, chưa phải kết quả kiểm thử.
+Phase 9 đã được duyệt. Phạm vi 10–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|

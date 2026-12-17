@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiTags, ApiBody, ApiOperation } from "@nestjs/swagger";
 import { z } from "zod";
 import {
   leaseVersion,
+  depositAction,
   handoverInput,
   invitationInput,
   inviteRecipient,
@@ -23,6 +24,7 @@ import { AuthGuardrails } from "../auth/rate.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { LeaseService } from "./lease.service";
+import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
 type Actor = { user: { id: string } };
 const empty = z.strictObject({});
@@ -41,7 +43,35 @@ export class LeaseController {
   constructor(
     private service: LeaseService,
     private invites: InvitationService,
+    private deposits: DepositsService,
   ) {}
+  @Get("leases/:id/deposits")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Sổ cọc của hợp đồng đã xác lập" })
+  async depositList(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return { data: await this.deposits.get(user.id, id) };
+  }
+  @Post("leases/:id/deposits")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @body(depositAction)
+  @ApiOperation({ summary: "Ghi nhận tiền cọc hoặc đảo toàn bộ một khoản thu" })
+  async depositPost(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.deposits.post(
+        user.id,
+        id,
+        parseInput(depositAction, input),
+      ),
+    };
+  }
   @Get("leases")
   @Header("Cache-Control", "no-store")
   async list(@Req() { user }: Actor) {

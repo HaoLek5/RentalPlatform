@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 9A · Nghiệm thu sổ tiền cọc
+
+1. Mở [Hợp đồng](http://localhost:3000/contracts) với tài khoản chủ trọ. Mở hợp đồng chờ bàn giao hoặc đang thuê, chọn **Mở sổ cọc**. Kiểm tra số yêu cầu, đã nhận, còn thiếu và đang giữ. Hợp đồng không yêu cầu cọc sẽ không có biểu mẫu thu.
+2. Với hợp đồng yêu cầu 3.000.000 đồng, thử thu 1.000.000 đồng tiền mặt. Số còn thiếu là 2.000.000 đồng. Có thể bàn giao khi chưa thu đủ. Thu tiếp 2.000.000 đồng bằng chuyển khoản, nhập mã tham chiếu nếu có. Chỉ ghi nhận sau khi đã nhận tiền.
+3. Chọn **Đảo khoản thu** ở khoản thứ hai và nhập lý do. Bút toán gốc vẫn hiện với trạng thái đã đảo. Số đang giữ trở về 1.000.000 đồng. Nếu cần sửa số tiền, ghi khoản đúng bằng giao dịch mới. Đảo khoản thu dùng để sửa ghi nhận sai. Hoàn tiền thực tế thuộc đợt quyết toán.
+4. Thử mở sổ ở hai tab. Khi một tab đã ghi, tab còn lại phải đối chiếu lại trước khi ghi tiếp. Chạy `pnpm test:contracts` sau khi build trên PostgreSQL thử nghiệm riêng.
+
 ## Phase 8E · Nghiệm thu công nợ
 
 1. Mở [Công nợ](http://localhost:3000/debts) bằng tài khoản chủ trọ. Chọn khu, phòng, hợp đồng hoặc trạng thái và đối chiếu các tổng theo bộ lọc. Mở từng hóa đơn để xem các phiếu thu.

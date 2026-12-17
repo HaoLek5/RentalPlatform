@@ -1,4 +1,5 @@
 import test from "node:test";
+import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { once } from "node:events";
@@ -308,6 +309,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   const d = await read(
     create({
       ...input,
+      depositRequired: "3000000",
       fees: [water, { ...(await config()).effective, serviceId }],
     }),
     201,
@@ -324,6 +326,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
     "Owner-only, two tabs, immutable snapshots and overlapping leases",
     async () => {
       await read(establish(d, other), 404);
+      await read(call(url + "/deposits", mine), 404);
       await read(establish(d, admin), 403);
       await db.listing.create({
         data: {
@@ -365,6 +368,84 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         ).fullName,
         "An",
       );
+    },
+  );
+  const deposits = url + "/deposits";
+  await t.test(
+    "9A scheduled deposit, owner boundaries, replay, concurrency, reversal and audit",
+    async () => {
+      const initial = await read(call(deposits, mine));
+      assert.equal(initial.missing, "3000000");
+      await read(call(deposits, admin), 403);
+      await read(call(deposits, other), 404);
+      const receipt = {
+        key: randomUUID(),
+        method: "CASH",
+        action: "RECEIVE",
+        revision: 0,
+        amount: "1000000",
+      };
+      const send = (body) => post(deposits, body);
+      await read(post(deposits, receipt, other), 404);
+      await read(send({ ...receipt, amount: "0" }), 400);
+      await read(send({ ...receipt, amount: "3000001" }), 409);
+      const first = await read(send(receipt));
+      assert.equal(first.balance, "1000000");
+      assert.equal(first.entries[0].type, "RECEIVED");
+      assert.deepEqual(await read(send(receipt)), first);
+      await read(send({ ...receipt, amount: "1" }), 409);
+      const extra = {
+        ...receipt,
+        revision: 1,
+        method: "BANK_TRANSFER",
+        reference: "tx-2",
+        amount: "2000000",
+      };
+      const attempt = () => send({ ...extra, key: randomUUID() });
+      const replies = await Promise.all([attempt(), attempt()]);
+      assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+      const full = await read(replies.find((r) => r.ok));
+      assert.equal(full.missing, "0");
+      const target = full.entries.find((e) => e.type === "ADDITIONAL");
+      assert.equal(target.reference, "TX-2");
+      const reverse = {
+        action: "REVERSE",
+        revision: 2,
+        key: randomUUID(),
+        target: target.id,
+        reason: "Sai số tiền",
+      };
+      await read(send({ ...reverse, reason: " " }), 400);
+      await read(send({ ...reverse, target: randomUUID() }), 409);
+      const partial = await read(send(reverse));
+      assert.equal(partial.balance, "1000000");
+      assert.equal(partial.received, "1000000");
+      assert.equal(partial.missing, "2000000");
+      assert.equal(
+        partial.entries.find((e) => e.id === target.id).reversed,
+        true,
+      );
+      assert.deepEqual(await read(send(reverse)), partial);
+      await read(send({ ...reverse, key: randomUUID(), revision: 3 }), 409);
+      await read(
+        send({
+          ...reverse,
+          key: randomUUID(),
+          revision: 3,
+          target: reverse.key,
+        }),
+        409,
+      );
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            entityType: "DepositTransaction",
+            entityId: { in: partial.entries.map((e) => e.id) },
+          },
+        }),
+        3,
+      );
+      assert.equal(await db.payment.count(), 0);
     },
   );
   const memberPath = (m) => url + "/members/" + m.id;
@@ -448,6 +529,17 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       });
       await read(move(day));
       const [active] = await read(call("/tenancy", other));
+      const topped = await read(
+        post(deposits, {
+          action: "RECEIVE",
+          revision: 3,
+          key: randomUUID(),
+          method: "CASH",
+          amount: "2000000",
+        }),
+      );
+      assert.equal(topped.balance, "3000000");
+      assert.equal(topped.missing, "0");
       assert.equal(active.housemates.length, 1);
       assert.equal(active.housemates[0].fullName, "Bình");
       assert.ok(!JSON.stringify(active).includes(closed.email));

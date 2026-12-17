@@ -32,6 +32,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC06 | Đến kỳ thu | Chọn khu và tháng, xem từng dòng, thêm khoản thủ công, tạo nháp, đối chiếu và phát hành. In hoặc lưu PDF kèm VietQR nếu đủ điều kiện. | 8A–8C |
 | UC07 | Hóa đơn đã phát hành | Chủ trọ ghi nhận trực tiếp hoặc duyệt báo chuyển. Phân bổ tiền vào hóa đơn, cập nhật số còn lại và QR. | 8D đã chốt |
 | UC08 | Chủ trọ cần đối chiếu | Lọc theo khu, phòng, hợp đồng và trạng thái. Xem số còn thu và phiếu thu. Đại diện đã trả phòng xem lịch sử hóa đơn của mình. | 8E đã chốt |
+| UC09 | Hợp đồng đã xác lập | Chủ trọ mở sổ cọc, ghi nhận từng lần thu, đối chiếu số còn thiếu và đảo bút toán sai có lý do. | 9A đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

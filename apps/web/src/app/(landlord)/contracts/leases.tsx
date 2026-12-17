@@ -4,6 +4,7 @@ import { ownerLease, draftView, localDay, type OwnerLease } from "@rent/shared";
 import { Button } from "@/components/ui/button";
 import { Summary, Stay } from "@/components/lease-summary";
 import { RateForm } from "../services/rate-form";
+import { Deposits } from "./deposits";
 import { authenticated, errorText } from "@/lib/session";
 import { field, secondary } from "../properties/labels";
 
@@ -117,6 +118,7 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
       </summary>
       <div className="mt-5 grid gap-5">
         <Summary lease={c} />
+        <Deposits id={c.id} />
         <RateForm key={c.updatedAt} lease={c} />
         {c.status === "SCHEDULED" ? (
           <form

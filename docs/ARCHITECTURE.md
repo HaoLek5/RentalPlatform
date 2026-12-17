@@ -32,6 +32,10 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 - **Tiền và ngày** — Truyền tiền dưới dạng chuỗi. Dùng Decimal cho đơn giá và phép tính, số nguyên cho tổng tiền đồng. Ngày nghiệp vụ theo giờ Việt Nam. Khoảng cư trú và kỳ dòng hóa đơn loại ngày kết thúc.
 - **Riêng tư** — Bảo vệ ảnh bằng quyền tài nguyên. Không ghi mật khẩu, token, dữ liệu thật hoặc đường dẫn lưu ảnh riêng tư vào tài liệu và Git. Tạo VietQR tại trình duyệt.
 
+## Sổ cọc 9A
+
+`GET` và `POST /api/leases/{id}/deposits` dùng [dịch vụ sổ cọc](../apps/api/src/contracts/deposits.service.ts). Khi ghi, khóa hợp đồng, kiểm tra chủ sở hữu và phiên bản theo số bút toán, rồi ghi DepositTransaction cùng AuditLog. UUID của yêu cầu làm ID giao dịch để gửi lại an toàn. Không xóa giao dịch gốc. Khi tính số dư, bỏ qua cả bút toán đã đảo và bút toán đảo tương ứng.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.
