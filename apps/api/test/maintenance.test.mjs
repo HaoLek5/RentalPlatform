@@ -204,6 +204,67 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test(
+    "10B · owner isolation, concurrent progress, resident feedback and resolution without closing",
+    async () => {
+      const inbox = "/maintenance";
+      assert.deepEqual(await read(call(inbox, other)), []);
+      await read(call(inbox, admin), 403);
+      const rows = await read(call(inbox, mine));
+      assert.equal(rows.length, 2);
+      const ticket = rows.find((r) => r.photos.length === 5);
+      assert.equal(ticket.room, unit.code);
+      assert.equal(ticket.property, property.name);
+      assert.equal(ticket.contractId, c.id);
+      const patch = (body, actor = mine) =>
+        call(inbox + "/" + ticket.id, actor, "PATCH", body);
+      const accept = { updatedAt: ticket.updatedAt, action: "ACKNOWLEDGE" };
+      await read(patch(accept, other), 404);
+      await read(patch(accept, rep), 404);
+      await read(patch(accept, admin), 403);
+      await read(patch({ ...accept, action: "START" }), 409);
+      await read(patch({ ...accept, tenantCost: 20000 }), 400);
+      const results = await Promise.all([patch(accept), patch(accept)]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      const current = async () => (await read(call(path, other)))[0];
+      const change = async (action, note, status = 200) =>
+        read(
+          patch({ action, note, updatedAt: (await current()).updatedAt }),
+          status,
+        );
+      assert.equal((await current()).status, "ACKNOWLEDGED");
+      await change("RESOLVE", "Sửa xong", 409);
+      await change("START");
+      await change("UPDATE", "Đang thay vòi");
+      assert.equal((await current()).resolutionNote, "Đang thay vòi");
+      await change("RESOLVE", "   ", 400);
+      await change("RESOLVE", "Đã thay vòi và kiểm tra");
+      assert.equal((await current()).status, "RESOLVED");
+      await change("UPDATE", "Sửa tiếp", 409);
+      await change("CLOSE", undefined, 400);
+      const final = await db.maintenanceRequest.findUniqueOrThrow({
+        where: { id: ticket.id },
+      });
+      assert.ok(final.resolvedAt);
+      assert.equal(final.closedAt, null);
+      assert.equal(final.totalCost, null);
+      assert.equal(final.tenantCost, null);
+      assert.equal(
+        await db.auditLog.count({ where: { entityId: ticket.id } }),
+        5,
+      );
+      assert.equal(
+        await db.notification.count({
+          where: { userId: user.id, type: "MAINTENANCE" },
+        }),
+        4,
+      );
+      assert.deepEqual(
+        (await read(call(path, rep))).map((r) => r.status),
+        ["OPEN"],
+      );
+    },
+  );
   await t.test("Membership and actual handover end tenant access", async () => {
     await db.contractMember.update({
       where: { id: m.id },

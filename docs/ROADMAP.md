@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 10A. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 10B. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -31,7 +31,7 @@
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
 | 10A | Cư dân báo hỏng, đính kèm ảnh và theo dõi yêu cầu | Đã chốt |
-| 10B | Chủ trọ tiếp nhận, xử lý và cập nhật tiến độ | Đã duyệt, chưa triển khai |
+| 10B | Chủ trọ tiếp nhận, xử lý và cập nhật tiến độ | Đã chốt |
 | 10C | Phân bổ, xác nhận chi phí và xử lý tranh chấp | Đã duyệt, chưa triển khai |
 | 10D | Tích hợp hóa đơn và cọc, đóng yêu cầu, lưu lịch sử | Đã duyệt, chưa triển khai |
 

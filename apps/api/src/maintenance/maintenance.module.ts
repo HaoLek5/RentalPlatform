@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   ParseUUIDPipe,
@@ -22,7 +23,12 @@ import {
   ApiOperation,
 } from "@nestjs/swagger";
 import { z } from "zod";
-import { repairInput, repairPhotoLimit, imageLimit } from "@rent/shared";
+import {
+  repairInput,
+  repairPhotoLimit,
+  imageLimit,
+  repairChange,
+} from "@rent/shared";
 import { AccessGuard } from "../auth/access.guard";
 import { AuthModule } from "../auth/auth.module";
 import { DatabaseModule } from "../database";
@@ -110,9 +116,47 @@ class MaintenanceController {
     );
   }
 }
+@ApiBearerAuth()
+@ApiTags("Bảo trì")
+@Controller("maintenance")
+@UseGuards(AccessGuard, OwnerGuard)
+class OwnerMaintenanceController {
+  constructor(private service: MaintenanceService) {}
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "Danh sách báo hỏng của các khu do chủ trọ quản lý",
+  })
+  async list(@Req() { user }: Actor) {
+    return { data: await this.service.inbox(user.id) };
+  }
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Tiếp nhận, bắt đầu, báo tiến độ hoặc ghi kết quả sửa chữa",
+  })
+  @ApiBody({
+    schema: z.toJSONSchema(repairChange, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  async process(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.service.change(
+        user.id,
+        id,
+        parseInput(repairChange, body),
+      ),
+    };
+  }
+}
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [MaintenanceController],
+  controllers: [MaintenanceController, OwnerMaintenanceController],
   providers: [
     OwnerGuard,
     MaintenanceService,

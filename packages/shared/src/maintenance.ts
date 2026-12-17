@@ -63,3 +63,30 @@ export const repairView = repairInput.extend({
 });
 export type RepairInput = z.infer<typeof repairInput>;
 export type RepairView = z.infer<typeof repairView>;
+export const ownerRepair = repairView.extend({
+  contractId: z.uuid(),
+  contractCode: z.string(),
+  propertyId: z.uuid(),
+  property: z.string(),
+  room: z.string(),
+  reporter: z.string(),
+  resolvedAt: z.iso.datetime().nullable(),
+});
+export type OwnerRepair = z.infer<typeof ownerRepair>;
+const changeVersion = { updatedAt: z.iso.datetime() };
+const message = z.string().trim().min(1).max(1000);
+export const repairChange = z.discriminatedUnion("action", [
+  z.strictObject({ ...changeVersion, action: z.literal("ACKNOWLEDGE") }),
+  z.strictObject({ ...changeVersion, action: z.literal("START") }),
+  z.strictObject({
+    ...changeVersion,
+    action: z.literal("UPDATE"),
+    note: message,
+  }),
+  z.strictObject({
+    ...changeVersion,
+    action: z.literal("RESOLVE"),
+    note: message,
+  }),
+]);
+export type RepairChange = z.infer<typeof repairChange>;

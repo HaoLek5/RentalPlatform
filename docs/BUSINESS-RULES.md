@@ -101,6 +101,12 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 | BR36 | 10D | Mỗi khoản chỉ thu một lần qua hóa đơn hoặc trừ cọc khi quyết toán. |
 | BR37 | 10D | Cư dân xác nhận đóng hoặc tự đóng sau 72 giờ kể từ khi báo đã xử lý nếu không có phản đối. |
 
+### Phạm vi đã chốt 10B
+
+- Chỉ chủ trọ của hợp đồng và khu trọ được cập nhật. Trình tự thông thường là OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED. Yêu cầu đã mở lại có thể quay về IN_PROGRESS.
+- Trong lúc xử lý, chủ trọ có thể gửi nhiều phản hồi. Cần nhập nội dung khi gửi tiến độ hoặc xác nhận kết quả. Cư dân xem phản hồi mới nhất. Nhật ký lưu từng lần cập nhật.
+- Ghi thời điểm xử lý xong khi chuyển sang RESOLVED. Việc này chưa làm phát sinh chi phí hoặc đóng yêu cầu. Hai lần cập nhật cùng phiên bản chỉ được ghi nhận một lần.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

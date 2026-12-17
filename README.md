@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 10B · Nghiệm thu xử lý bảo trì
+
+1. Dùng tài khoản cư dân gửi một yêu cầu mẫu kèm ảnh theo hướng dẫn 10A. Mở [Bảo trì](http://localhost:3000/maintenance) bằng tài khoản chủ trọ của hợp đồng.
+2. Tìm theo phòng, tên người gửi, mã hợp đồng hoặc tiêu đề. Lọc theo khu trọ, trạng thái và mức ưu tiên. Mở yêu cầu để xem mô tả, thời gian thuận tiện và từng ảnh.
+3. Chọn **Tiếp nhận yêu cầu** → **Bắt đầu xử lý**. Nhập phản hồi rồi chọn **Gửi tiến độ**. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), cư dân mở mục bảo trì và chọn **Cập nhật yêu cầu** để xem phản hồi mới nhất.
+4. Nhập kết quả sửa chữa và chọn **Xác nhận đã xử lý**. Kiểm tra hai bên cùng thấy **Đã xử lý**. Yêu cầu chưa đóng, chưa phát sinh khoản thu. Nếu hai tab cùng cập nhật, tab cũ cần tải lại danh sách.
+
 ## Phase 10A · Nghiệm thu báo hỏng
 
 1. Đăng nhập bằng tài khoản cư dân đã xác nhận và đang ở. Mở [Hợp đồng của tôi](http://localhost:3000/tenancy) → hợp đồng cần báo → **Báo hỏng và theo dõi bảo trì**. Người ở ghép cũng gửi được.

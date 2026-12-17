@@ -62,6 +62,12 @@ Sau thanh lý, API trả biên bản đã lưu, chặn ghi sổ hoặc thu thêm
 
 [Dịch vụ bảo trì](../apps/api/src/maintenance/maintenance.service.ts) kiểm tra cư trú trước khi xử lý ảnh và kiểm tra lại sau khi khóa hợp đồng. Yêu cầu, liên kết ảnh, nhật ký và thông báo trong cơ sở dữ liệu được ghi chung một giao dịch. Khi có lỗi, dịch vụ xóa các tệp mới đã ghi.
 
+## Xử lý bảo trì 10B
+
+`GET /api/maintenance` trả danh sách theo chủ hợp đồng đồng thời là chủ khu trọ. Trang [Bảo trì](../apps/web/src/app/(landlord)/maintenance/page.tsx) lọc và sắp xếp trên trình duyệt. Hai bên dùng chung đường dẫn ảnh có kiểm tra quyền của 10A.
+
+`PATCH /api/maintenance/{id}` nhận updatedAt và hành động ACKNOWLEDGE, START, UPDATE hoặc RESOLVE. Điều kiện ghi kiểm tra lại chủ trọ, trạng thái và phiên bản. Ghi yêu cầu, AuditLog và Notification trong cùng giao dịch. Khi nhận 409, tải lại dữ liệu trước khi tiếp tục.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

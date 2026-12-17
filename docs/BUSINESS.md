@@ -38,6 +38,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC12 | Quyết toán | Chủ trọ đối chiếu hóa đơn và cọc. Đại diện xác nhận hoặc phản đối. Chủ trọ ghi nhận tiền đã hoàn, nợ chưa trả tiếp tục theo dõi trên hóa đơn. | 9D đã chốt |
 | UC13 | Thanh lý | Sau khi đã ghi sổ, hết nợ, hết cọc và không còn tranh chấp, chủ trọ xác nhận khóa hồ sơ. Hai bên xem lại biên bản và in hoặc lưu PDF. | 9E đã chốt |
 | UC14 | Báo hỏng | Cư dân đã xác nhận báo sự cố của phòng hoặc khu vực chung, gửi ảnh nếu cần và theo dõi yêu cầu cá nhân. | 10A đã chốt |
+| UC15 | Xử lý bảo trì | Chủ trọ đối chiếu ảnh, tiếp nhận, bắt đầu sửa chữa, gửi tiến độ và xác nhận kết quả. Cư dân xem phản hồi trên yêu cầu. | 10B đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

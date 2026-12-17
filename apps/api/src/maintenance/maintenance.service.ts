@@ -5,7 +5,14 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
-import type { RepairInput, RepairView } from "@rent/shared";
+import {
+  repairStatuses,
+  type OwnerRepair,
+  type RepairChange,
+  type RepairInput,
+  type RepairView,
+} from "@rent/shared";
+import { version, nextTime } from "../properties/unit-store";
 import { Database } from "../database";
 import type { Tx } from "../properties/unit-store";
 import { today } from "../contracts/lease-view";
@@ -45,6 +52,62 @@ async function scope(tx: Tx, actor: string, id: string) {
   if (!resident) throw missing();
   return { owner, where: { contractId: id, reportedById: actor } };
 }
+const fields = {
+  id: true,
+  title: true,
+  description: true,
+  category: true,
+  location: true,
+  priority: true,
+  preferredTime: true,
+  status: true,
+  resolutionNote: true,
+  createdAt: true,
+  updatedAt: true,
+  maintenanceMediaAsRequest: {
+    select: { mediaId: true },
+    orderBy: { sortOrder: "asc" },
+  },
+} satisfies Prisma.MaintenanceRequestSelect;
+type Row = Prisma.MaintenanceRequestGetPayload<{ select: typeof fields }>;
+function present({
+  maintenanceMediaAsRequest,
+  createdAt,
+  updatedAt,
+  ...r
+}: Row): RepairView {
+  return {
+    ...r,
+    photos: maintenanceMediaAsRequest.map((m) => m.mediaId),
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+const owned = (owner: string) => ({
+  contract: { createdById: owner, unit: { property: { ownerId: owner } } },
+});
+const conflict = () =>
+  new ConflictException(
+    "Yêu cầu đã thay đổi hoặc không thể chuyển trạng thái. Hãy tải lại danh sách.",
+  );
+function progress(current: RepairView["status"], input: RepairChange) {
+  switch (input.action) {
+    case "ACKNOWLEDGE":
+      if (current === "OPEN") return "ACKNOWLEDGED";
+      break;
+    case "START":
+      if (current === "ACKNOWLEDGED" || current === "REOPENED")
+        return "IN_PROGRESS";
+      break;
+    case "UPDATE":
+      if (current === "IN_PROGRESS") return "IN_PROGRESS";
+      break;
+    case "RESOLVE":
+      if (current === "IN_PROGRESS") return "RESOLVED";
+      break;
+  }
+  throw conflict();
+}
 @Injectable()
 export class MaintenanceService {
   constructor(
@@ -58,35 +121,108 @@ export class MaintenanceService {
         const rows = await tx.maintenanceRequest.findMany({
           where,
           orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-          select: {
-            id: true,
-            title: true,
-            description: true,
-            category: true,
-            location: true,
-            priority: true,
-            preferredTime: true,
-            status: true,
-            resolutionNote: true,
-            createdAt: true,
-            updatedAt: true,
-            maintenanceMediaAsRequest: {
-              select: { mediaId: true },
-              orderBy: { sortOrder: "asc" },
-            },
-          },
+          select: fields,
         });
-        return rows.map(
-          ({ maintenanceMediaAsRequest, createdAt, updatedAt, ...r }) => ({
-            ...r,
-            photos: maintenanceMediaAsRequest.map((m) => m.mediaId),
-            createdAt: createdAt.toISOString(),
-            updatedAt: updatedAt.toISOString(),
-          }),
-        );
+        return rows.map(present);
       },
       { isolationLevel: "RepeatableRead" },
     );
+  }
+  async inbox(owner: string): Promise<OwnerRepair[]> {
+    const rows = await this.db.maintenanceRequest.findMany({
+      where: owned(owner),
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      select: {
+        ...fields,
+        contractId: true,
+        resolvedAt: true,
+        reportedBy: { select: { fullName: true } },
+        contract: {
+          select: {
+            code: true,
+            unit: {
+              select: {
+                code: true,
+                property: { select: { id: true, name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    return rows.map(
+      ({ contract, contractId, reportedBy, resolvedAt, ...r }) => ({
+        ...present(r),
+        contractId,
+        contractCode: contract.code,
+        room: contract.unit.code,
+        property: contract.unit.property.name,
+        propertyId: contract.unit.property.id,
+        reporter: reportedBy.fullName,
+        resolvedAt: resolvedAt?.toISOString() ?? null,
+      }),
+    );
+  }
+  async change(owner: string, id: string, input: RepairChange) {
+    return this.db.$transaction(async (tx) => {
+      const current = await tx.maintenanceRequest.findFirst({
+        where: { ...owned(owner), id },
+        select: {
+          updatedAt: true,
+          status: true,
+          reportedById: true,
+          contractId: true,
+        },
+      });
+      if (!current) throw missing();
+      version(current.updatedAt, input.updatedAt);
+      const status = progress(current.status, input);
+      const updatedAt = nextTime(current.updatedAt);
+      const resolutionNote = "note" in input ? input.note : undefined;
+      const changed = await tx.maintenanceRequest.updateMany({
+        where: {
+          ...owned(owner),
+          id,
+          status: current.status,
+          updatedAt: current.updatedAt,
+        },
+        data: {
+          status,
+          updatedAt,
+          resolutionNote,
+          resolvedAt: status === "RESOLVED" ? updatedAt : null,
+        },
+      });
+      if (!changed.count) throw conflict();
+      await tx.auditLog.create({
+        data: {
+          entityType: "MaintenanceRequest",
+          entityId: id,
+          actorId: owner,
+          action: "MAINTENANCE_" + input.action,
+          beforeData: { status: current.status },
+          afterData: {
+            status,
+            updatedAt: updatedAt.toISOString(),
+            ...(resolutionNote ? { resolutionNote } : {}),
+          },
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: current.reportedById,
+          type: "MAINTENANCE",
+          title: "Cập nhật yêu cầu bảo trì",
+          message:
+            input.action === "UPDATE"
+              ? "Chủ trọ đã cập nhật tiến độ sửa chữa."
+              : repairStatuses[status],
+          data: { requestId: id, contractId: current.contractId },
+          deduplicationKey: "maintenance:" + id + ":" + updatedAt.toISOString(),
+        },
+      });
+      return { id, status, updatedAt: updatedAt.toISOString() };
+    });
   }
   async photo(actor: string, id: string, requestId: string, mediaId: string) {
     const key = await this.db.$transaction(
