@@ -139,6 +139,7 @@ function Home() {
           </section>
         ))
       )}
+      <TenantInvoices />
     </>
   );
 }

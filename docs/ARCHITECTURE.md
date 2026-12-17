@@ -34,6 +34,8 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 
 ## Chạy và kiểm tra
 
+Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.
+
 Xem [README](../README.md) để chuẩn bị môi trường. Chạy các lệnh dưới đây từ thư mục gốc. Danh sách script chính thức nằm trong [package.json](../package.json).
 
 | Mục đích | Lệnh hoặc địa chỉ |

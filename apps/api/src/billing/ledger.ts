@@ -34,7 +34,10 @@ export const ledger = {
   },
 } satisfies Prisma.InvoiceInclude;
 type Invoice = Prisma.InvoiceGetPayload<{ include: typeof ledger }>;
-export function balances(i: Invoice, tenant?: string) {
+export function balances(
+  i: Pick<Invoice, "totalAmount" | keyof typeof ledger>,
+  tenant?: string,
+) {
   const receipts = i.paymentAllocationAsInvoice
     .filter(
       (a) => a.payment.type === "RECEIPT" && a.payment.status === "CONFIRMED",

@@ -41,13 +41,21 @@
 | BR19 | Thu từng phần trên một hóa đơn đã phát hành. Tiền phải dương và không vượt số còn lại. Ghi phiếu thu, phân bổ và nhật ký cùng giao dịch. | Gửi lại cùng khóa và nội dung trả về phiếu cũ. Tái dùng khóa với số tiền khác bị từ chối. Mã giao dịch duy nhất theo tài khoản nhận. |
 | BR20 | Còn thu = tổng hóa đơn trừ các phân bổ từ phiếu RECEIPT đã CONFIRMED. | Sau thu một phần, QR dùng số còn thiếu. Thu đủ thì ẩn QR. Không tự xác nhận từ ảnh. |
 
+## 8E · Đã chốt
+
+| Mã | Quy tắc | Tình huống kiểm tra |
+|---|---|---|
+| BR21 | Chỉ tính PERIODIC đã ISSUED của đúng chủ, kể cả hợp đồng đã kết thúc. Hết dư nợ là đã tất toán. | Nháp, hóa đơn hủy và dữ liệu chủ khác không làm đổi tổng. |
+| BR22 | Nếu còn nợ, quá hạn từ 00 giờ ngày sau ngày hạn theo giờ Việt Nam. | Đúng ngày hạn vẫn chưa quá hạn. Tải lại sau nửa đêm để cập nhật. |
+| BR23 | Khoản chờ vẫn nằm trong số còn thu. Tổng chờ và tổng quá hạn có thể trùng. | Hóa đơn quá hạn còn 300.000 đồng, báo chuyển 100.000 đồng chưa duyệt thì vẫn quá hạn 300.000 đồng. |
+| BR24 | Với hợp đồng ENDED hoặc TERMINATED đã bàn giao, đại diện từng xác nhận còn liên kết đúng tài khoản được xem hóa đơn đứng tên mình. | Lịch sử chỉ đọc, không trả tài khoản ngân hàng, mã giao dịch hay QR. Không cấp quyền báo chuyển mới. |
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
 
 | Phân hệ | Điểm cần quyết định |
 |---|---|
-| Công nợ | Mốc chuyển quá hạn trong ngày, cách trình bày khoản đang chờ và quyền xem nợ sau khi trả phòng. |
 | Cọc và quyết toán | Cách xử lý thu thừa, hoàn tiền, đảo phiếu, chuyển cọc khi gia hạn và khoản trả sau của khách đã rời đi. |
 | Bảo trì | Ai xác nhận chi phí và khi nào được thu qua hóa đơn hoặc cọc. Phải chặn thu hai lần. |
 | Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |

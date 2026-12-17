@@ -31,6 +31,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC05 | Hợp đồng đã nhận phòng | Chọn cách thu dịch vụ, ghi mốc đầu, chốt định kỳ từ bảng hoặc ảnh cư dân. Kiểm tra từng đoạn tiêu thụ và xử lý cảnh báo. | 7 |
 | UC06 | Đến kỳ thu | Chọn khu và tháng, xem từng dòng, thêm khoản thủ công, tạo nháp, đối chiếu và phát hành. In hoặc lưu PDF kèm VietQR nếu đủ điều kiện. | 8A–8C |
 | UC07 | Hóa đơn đã phát hành | Chủ trọ ghi nhận trực tiếp hoặc duyệt báo chuyển. Phân bổ tiền vào hóa đơn, cập nhật số còn lại và QR. | 8D đã chốt |
+| UC08 | Chủ trọ cần đối chiếu | Lọc theo khu, phòng, hợp đồng và trạng thái. Xem số còn thu và phiếu thu. Đại diện đã trả phòng xem lịch sử hóa đơn của mình. | 8E đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 
@@ -43,7 +44,7 @@ Phòng 3.000.000 đồng/tháng, trả trước theo ngày thực tế. Khách n
 
 ## Luồng đích chưa triển khai đầy đủ
 
-- **Vận hành** — Tổng hợp công nợ, xử lý cọc, gia hạn hoặc thanh lý. Cư dân báo hỏng, chủ trọ xác nhận chi phí và chọn cách thu.
+- **Vận hành** — Xử lý cọc, gia hạn hoặc thanh lý. Cư dân báo hỏng, chủ trọ xác nhận chi phí và chọn cách thu.
 - **Tìm thuê** — Chủ trọ bật Listing từ Unit trống hoặc sắp hết hợp đồng. Người tìm thuê lọc theo giá, tiện ích và khoảng cách tới trường, hẹn xem rồi đổi hoặc hủy lịch nếu cần. Hợp đồng mới làm ẩn tin.
 - **Đánh giá** — Xác minh lịch sử thuê tại khu trước khi cho chấm tổng thể, chủ trọ, an ninh, Wi-Fi và minh bạch điện nước. Lưu lịch sử sửa và hỗ trợ báo cáo vi phạm.
 

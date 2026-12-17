@@ -31,6 +31,7 @@ export function SessionSync() {
           "/readings",
           "/usage",
           "/billing",
+          "/debts",
           "/tenancy",
         ].includes(location.pathname) ||
         location.pathname.startsWith("/properties/")

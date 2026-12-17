@@ -17,6 +17,7 @@ import { Database } from "../database";
 import { property, type Tx } from "../properties/unit-store";
 import { preview } from "./billing.service";
 import { recipient } from "./banks";
+import { debtTotals, debtStatus, localDay } from "@rent/shared";
 import { ledger, balances, tenantScope, lockInvoice } from "./ledger";
 
 const include = {
@@ -90,6 +91,110 @@ function conflict(e: unknown) {
 @Injectable()
 export class Invoices {
   constructor(private db: Database) {}
+  async debts(owner: string) {
+    return this.db.$transaction(
+      async (tx) => {
+        const asOf = localDay();
+        const invoices = await tx.invoice.findMany({
+          where: { ...scope(owner), issueStatus: "ISSUED" },
+          select: {
+            ...ledger,
+            id: true,
+            code: true,
+            totalAmount: true,
+            billingPeriod: true,
+            dueDate: true,
+            payerSnapshot: true,
+            contractId: true,
+            contract: {
+              select: {
+                code: true,
+                unit: {
+                  select: {
+                    id: true,
+                    code: true,
+                    property: { select: { id: true, name: true } },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: [{ dueDate: "asc" }, { code: "asc" }],
+        });
+        const rows = invoices.map((i) => {
+          const { unit } = i.contract;
+          const payments = balances(i);
+          const pending = payments.claims.reduce(
+            (sum, c) => (c.status === "PENDING" ? sum + BigInt(c.amount) : sum),
+            0n,
+          );
+          return {
+            id: i.id,
+            code: i.code,
+            period: day(i.billingPeriod).slice(0, 7),
+            dueDate: day(i.dueDate),
+            totalAmount: i.totalAmount.toFixed(),
+            propertyId: unit.property.id,
+            propertyName: unit.property.name,
+            unitId: unit.id,
+            room: unit.code,
+            contractId: i.contractId,
+            contractCode: i.contract.code,
+            payer:
+              (i.payerSnapshot as { fullName?: string } | null)?.fullName ??
+              null,
+            payments,
+            status: debtStatus(payments.remaining, day(i.dueDate), asOf),
+            pending: String(pending),
+          };
+        });
+        return { asOf, rows, totals: debtTotals(rows) };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+  async history(user: string) {
+    return this.db.$transaction(
+      async (tx) => {
+        const members = await tx.contractMember.findMany({
+          where: {
+            role: "PRIMARY",
+            confirmationStatus: "CONFIRMED",
+            confirmedById: user,
+            resident: { userId: user },
+            contract: {
+              status: { in: ["ENDED", "TERMINATED"] },
+              actualMoveInDate: { not: null },
+            },
+          },
+          select: {
+            contractId: true,
+            residentId: true,
+            resident: { select: { ownerId: true } },
+          },
+        });
+        if (!members.length) return [];
+        const rows = await tx.invoice.findMany({
+          where: {
+            issueStatus: "ISSUED",
+            OR: members.map((m) => ({
+              ...scope(m.resident.ownerId),
+              contractId: m.contractId,
+              payerSnapshot: { path: ["id"], equals: m.residentId },
+            })),
+          },
+          include,
+          orderBy: { billingPeriod: "desc" },
+        });
+        return this.views(rows, user).map((row) => ({
+          ...row,
+          bank: null,
+          paymentReference: null,
+        }));
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
   async list(owner: string, propertyId: string, period: string) {
     await property(this.db, owner, propertyId);
     const rows = await this.db.invoice.findMany({

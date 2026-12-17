@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt tài liệu và Phase 8D tại phiên bản chức năng [50f2225](https://github.com/HaoLek5/RentalPlatform/commit/50f2225a178b88a487c13ea0c960f8d8415acf61). Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 8, từ tính tiền đến quản lý công nợ. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -14,17 +14,16 @@
 | 7A–7D | Dịch vụ, đồng hồ, chỉ số và đối soát | Đã chốt |
 | 8A–8C | Tính thử, phát hành hóa đơn, ngân hàng và in | Đã chốt |
 | 8D | Báo chuyển khoản, xác nhận và ghi nhận tiền | Đã chốt |
-| 8E | Công nợ | Thuộc Phase 8 đã duyệt, chưa triển khai |
+| 8E | Công nợ | Đã chốt |
 
-**Tiếp theo là 8E · Công nợ.** Trước khi triển khai, thống nhất mốc tính quá hạn, cách hiển thị khoản chờ xác nhận và quyền xem nợ khi đã trả phòng. Xem [các điểm cần chốt](BUSINESS-RULES.md).
+**Tiếp theo** — Trình phương án Phase 9 về cọc, gia hạn, bàn giao và quyết toán để Product Owner duyệt.
 
 ## Phần còn lại của MVP
 
-Sau 8D còn **8E và 6 phase lớn** theo cách chia dưới đây. Việc đánh số và phạm vi 9–14 là đề xuất để Product Owner xem xét. Các tiêu chí trong bảng là mục tiêu nghiệm thu, chưa phải kết quả kiểm thử.
+Sau 8E còn **6 phase lớn** theo cách chia dưới đây. Việc đánh số và phạm vi 9–14 là đề xuất để Product Owner xem xét. Các tiêu chí trong bảng là mục tiêu nghiệm thu, chưa phải kết quả kiểm thử.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 8E | Công nợ | Đối chiếu số dư theo hóa đơn, phòng, hợp đồng và khu. Phân biệt chưa đến hạn, quá hạn và đã tất toán. Tổng khớp các phân bổ đã xác nhận. |
 | 9 | Cọc, gia hạn, thanh lý | Theo dõi thu, chuyển, trừ và hoàn cọc. Chốt chỉ số cuối, quyết toán và giải phóng phòng đúng ngày. |
 | 10 | Bảo trì | Cư dân báo hỏng. Chủ trọ tiếp nhận, xử lý, xác nhận chi phí. Một khoản chỉ được thu một lần. |
 | 11 | Thị trường cho thuê | Bật tin từ phòng đủ điều kiện, tìm kiếm theo vị trí, giá, tiện ích và trường học. Tự ẩn tin khi có hợp đồng mới. |

@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 17/12/2026 · Phase 8E
+
+- **8E · Đã chốt** — Tổng hợp công nợ theo bộ lọc, quá hạn theo ngày Việt Nam, hiển thị khoản chờ và tra cứu hóa đơn sau trả phòng.
+
 ## 17/12/2026 · Phase 8D và tài liệu dự án
 
 - **8D · Đã chốt** — Thu từng phần, báo chuyển khoản có ảnh tùy chọn, xác nhận hoặc từ chối, cập nhật số dư và VietQR. Đã chạy 79 kiểm thử tự động và thử luồng hai tài khoản trên Chrome với dữ liệu giả. Xem [hướng dẫn nghiệm thu](../README.md).
@@ -13,6 +17,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| Tài liệu | [94eab52](https://github.com/HaoLek5/RentalPlatform/commit/94eab52b1e15c50810ea1ff68e27aa6c57b7798c) | Chuẩn hóa tài liệu đến Phase 8D |
 | 8D | [50f2225](https://github.com/HaoLek5/RentalPlatform/commit/50f2225a178b88a487c13ea0c960f8d8415acf61) | Ghi nhận thu từng phần, duyệt báo chuyển khoản và cập nhật VietQR theo số dư |
 | 8C | [2f05324](https://github.com/HaoLek5/RentalPlatform/commit/2f053246c3f0e955cb16625ccce0857c586ea991) | Tài khoản nhận tiền theo khu, VietQR và in riêng hóa đơn |
 | 8B | [3e956bf](https://github.com/HaoLek5/RentalPlatform/commit/3e956bf2049573677140ac26d71476d15b4a56cb) | Tạo nháp theo lô, phát hành và hủy có lý do |

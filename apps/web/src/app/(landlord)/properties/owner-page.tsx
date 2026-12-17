@@ -62,6 +62,9 @@ export function OwnerPage({
           <Link href="/usage" className="hover:underline">
             Tiêu thụ
           </Link>
+          <Link href="/debts" className="hover:underline">
+            Công nợ
+          </Link>
           <Link href="/billing" className="hover:underline">
             Tính tiền
           </Link>

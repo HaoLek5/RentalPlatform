@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 8E · Nghiệm thu công nợ
+
+1. Mở [Công nợ](http://localhost:3000/debts) bằng tài khoản chủ trọ. Chọn khu, phòng, hợp đồng hoặc trạng thái và đối chiếu các tổng theo bộ lọc. Mở từng hóa đơn để xem các phiếu thu.
+2. So sánh với [Tính tiền](http://localhost:3000/billing). Nháp và chứng từ đã hủy không được tính. Báo chuyển đang chờ không làm giảm số còn thu. Duyệt khoản thu ở trang Tính tiền rồi chọn **Cập nhật** trên báo cáo.
+3. Hóa đơn còn thiếu chuyển sang quá hạn từ ngày kế tiếp ngày hạn theo giờ Việt Nam. Có thể lọc đồng thời quá hạn và chờ xác nhận. Không cộng hai số này vào số còn thu.
+4. Mở [Hợp đồng của tôi](http://localhost:3000/tenancy) bằng tài khoản đại diện đã xác nhận. Với hợp đồng đã kết thúc hoặc thanh lý, kiểm tra lịch sử chỉ đọc của hóa đơn đứng tên mình. Quy trình thanh lý trên giao diện thuộc Phase 9 dự kiến.
+
 ## Phase 8D
 
 Các mục bên dưới ghi lại cách nghiệm thu theo từng đợt, từ mới đến cũ. Giới hạn ở một đợt có thể đã được xử lý trong đợt sau.

@@ -52,9 +52,11 @@ function Proof({ id }: { id: string }) {
 export function PaymentPanel({
   i,
   tenant = false,
+  readOnly = false,
   reload,
 }: {
   i: InvoiceView;
+  readOnly?: boolean;
   tenant?: boolean;
   reload: () => Promise<unknown>;
 }) {
@@ -148,7 +150,7 @@ export function PaymentPanel({
           khoản này.
         </p>
       )}
-      {!pending && remaining !== "0" && (!tenant || i.bank) && (
+      {!readOnly && !pending && remaining !== "0" && (!tenant || i.bank) && (
         <form
           key={remaining}
           onChange={() => {
@@ -261,7 +263,7 @@ export function PaymentPanel({
     </section>
   );
 }
-export function TenantInvoices({ contractId }: { contractId: string }) {
+export function TenantInvoices({ contractId }: { contractId?: string }) {
   const list = useQuery({
     queryKey: ["tenant-invoices", contractId],
     gcTime: 0,
@@ -269,16 +271,25 @@ export function TenantInvoices({ contractId }: { contractId: string }) {
     queryFn: async () =>
       invoiceView
         .array()
-        .parse(await authenticated("/tenancy/" + contractId + "/invoices")),
+        .parse(
+          await authenticated(
+            contractId
+              ? "/tenancy/" + contractId + "/invoices"
+              : "/tenancy/invoice-history",
+          ),
+        ),
   });
   if (list.error) return <p role="alert">{errorText(list.error)}</p>;
   if (!list.data?.length) return null;
   return (
     <section className="grid min-w-0 gap-3">
-      <h2 className="font-bold">Hóa đơn của tôi</h2>
+      <h2 className="font-bold">
+        {contractId ? "Hóa đơn của tôi" : "Lịch sử hóa đơn sau trả phòng"}
+      </h2>
       {list.data.map((i) => (
         <details key={i.id} className="min-w-0 rounded-xl border">
           <summary className="cursor-pointer break-words p-4">
+            {!contractId && i.propertyName + " · " + i.room + " · "}
             {i.period} · {i.code} · {vnd(i.totalAmount)}
           </summary>
           <p className="px-4 text-sm">
@@ -287,8 +298,13 @@ export function TenantInvoices({ contractId }: { contractId: string }) {
           {i.lines.map((l, n) => (
             <Detail key={n} line={l} />
           ))}
-          <PaymentPanel i={i} tenant reload={() => list.refetch()} />
-          <PrintInvoice i={i} period={i.period} />
+          <PaymentPanel
+            i={i}
+            tenant
+            readOnly={!contractId}
+            reload={() => list.refetch()}
+          />
+          {contractId && <PrintInvoice i={i} period={i.period} />}
         </details>
       ))}
     </section>

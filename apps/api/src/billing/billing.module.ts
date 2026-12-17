@@ -65,6 +65,22 @@ class BillingController {
     private banks: Banks,
     private payments: Payments,
   ) {}
+  @Get("debts")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "Công nợ hóa đơn định kỳ của các khu thuộc chủ trọ",
+  })
+  async debts(@Req() { user }: Owner) {
+    return { data: await this.invoices.debts(user.id) };
+  }
+  @Get("tenancy/invoice-history")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "Hóa đơn đứng tên người thuê sau khi kết thúc hợp đồng",
+  })
+  async history(@Req() { user }: Owner) {
+    return { data: await this.invoices.history(user.id) };
+  }
   @Get("tenancy/:id/invoices")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({
