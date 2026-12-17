@@ -1,4 +1,5 @@
 "use client";
+import { Settlement } from "./settlement";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { handoverRecord, localDay, type LeaseTerms } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
@@ -203,12 +204,17 @@ export function Handovers({ owner }: { owner: string }) {
           </summary>
           <p className="mt-3">
             Cọc lúc bàn giao {vnd(r.deposit)} ·{" "}
-            {r.status === "COMPLETED" ? "Đã quyết toán" : "Chưa quyết toán"}
+            {r.status === "COMPLETED"
+              ? "Đã quyết toán"
+              : r.status === "OUTSTANDING"
+                ? "Đã ghi sổ, còn nợ khi quyết toán"
+                : "Chưa quyết toán"}
           </p>
           <p className="break-words">Lý do · {r.reason}</p>
           <p className="whitespace-pre-wrap break-words">
             Biên bản · {r.inspection}
           </p>
+          <Settlement id={r.id} />
         </details>
       ))}
     </section>

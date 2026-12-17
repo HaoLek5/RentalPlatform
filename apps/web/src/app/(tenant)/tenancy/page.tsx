@@ -1,6 +1,7 @@
 "use client";
 import { TenantReadings } from "./tenant-readings";
 import { TenantInvoices } from "@/components/payments";
+import { FormerSettlements } from "@/components/settlement";
 import { Checkout } from "@/components/checkout";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -141,6 +142,7 @@ function Home() {
           </section>
         ))
       )}
+      <FormerSettlements />
       <TenantInvoices />
     </>
   );

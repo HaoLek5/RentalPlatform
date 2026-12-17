@@ -76,7 +76,13 @@ export function PaymentPanel({
     <section className="grid min-w-0 gap-3 border-t p-5 text-sm">
       <div className="flex flex-wrap justify-between gap-2">
         <strong>
-          Đã thu {vnd(paid)} · Còn lại {vnd(remaining)}
+          Đã thanh toán {vnd(paid)} · Còn lại {vnd(remaining)}
+          {i.payments.credit && i.payments.credit !== "0" && (
+            <span className="block">
+              Điều chỉnh giảm {vnd(i.payments.credit)} · Đã hoàn{" "}
+              {vnd(i.payments.refunded ?? "0")}
+            </span>
+          )}
         </strong>
         <button className="underline" onClick={() => reload()}>
           Cập nhật thanh toán

@@ -994,4 +994,257 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  for (const paid of [true, false])
+    await t.test(
+      "9D · " + (paid ? "refund and dispute" : "partial offset and exception"),
+      async () => {
+        const start = new Date("2024-03-01"),
+          last = new Date("2024-04-01"),
+          end = new Date("2024-04-16");
+        const resident = await db.resident.findFirstOrThrow({
+          where: { ownerId: owner.id, userId: user.id },
+        });
+        const deposit = paid ? 3000000 : 700000;
+        const contract = await db.contract.create({
+          data: {
+            code: "SET-" + paid,
+            unitId: unit.id,
+            startDate: start,
+            actualMoveInDate: start,
+            actualMoveOutDate: end,
+            status: "TERMINATED",
+            createdById: owner.id,
+            unitSnapshot: {},
+            landlordSnapshot: {},
+            depositRequired: deposit,
+            paymentDueDay: 5,
+            rentTiming: "PREPAID",
+            rentProration: "ACTUAL_DAYS",
+          },
+        });
+        const contractId = contract.id;
+        if (paid)
+          await db.contractMember.create({
+            data: {
+              contractId,
+              residentId: resident.id,
+              role: "PRIMARY",
+              moveInDate: start,
+              confirmedById: user.id,
+              confirmedAt: start,
+              confirmationStatus: "CONFIRMED",
+            },
+          });
+        const rate = await db.contractRentPeriod.create({
+          data: {
+            contractId,
+            effectiveFrom: start,
+            monthlyRent: 3000000,
+            confirmedAt: start,
+          },
+        });
+        await db.depositTransaction.create({
+          data: {
+            contractId,
+            type: "RECEIVED",
+            amount: deposit,
+            transactionDate: start,
+            recordedById: owner.id,
+          },
+        });
+        await db.contractSettlement.create({
+          data: {
+            contractId,
+            handoverDate: end,
+            createdById: owner.id,
+            handedOverAt: end,
+            settlementSnapshot: {
+              deposit: String(deposit),
+              handedOverBy: owner.id,
+            },
+          },
+        });
+        const path = "/leases/" + contractId + "/settlement";
+        const view = (token = mine) => read(call(path, token));
+        const act = async (action, token = mine, extra = {}, expected = 200) =>
+          read(
+            post(
+              path,
+              { revision: (await view()).revision, action, ...extra },
+              token,
+            ),
+            expected,
+          );
+        assert.equal((await view()).blockers.length, 2);
+        await act("PROPOSE", mine, {}, 409);
+        await read(call(path, other), 404);
+        const bill = async (period, amount) =>
+          db.invoice.create({
+            data: {
+              contractId,
+              type: "PERIODIC",
+              billingPeriod: period,
+              dueDate: period,
+              issueStatus: "ISSUED",
+              issuedAt: period,
+              createdById: owner.id,
+              code: randomUUID(),
+              payerSnapshot: { id: resident.id },
+              propertySnapshot: {},
+              subtotal: amount,
+              discountTotal: 0,
+              totalAmount: amount,
+              ...(period === last
+                ? {
+                    invoiceItemAsInvoice: {
+                      create: {
+                        type: "RENT",
+                        name: "Thuê",
+                        rentPeriodId: rate.id,
+                        periodStart: last,
+                        periodEnd: new Date("2024-05-01"),
+                        quantity: 1,
+                        amount,
+                        unitPrice: amount,
+                      },
+                    },
+                  }
+                : {}),
+            },
+          });
+        const old = await bill(start, 300000),
+          final = await bill(last, 3000000);
+        const receipt = () =>
+          db.payment.create({
+            data: {
+              contractId,
+              confirmedById: owner.id,
+              idempotencyKey: randomUUID(),
+              code: randomUUID(),
+              amount: 3000000,
+              paidAt: last,
+              type: "RECEIPT",
+              method: "CASH",
+              paymentAllocationAsPayment: {
+                create: {
+                  amount: 3000000,
+                  invoiceId: final.id,
+                  allocatedAt: last,
+                  allocatedById: owner.id,
+                },
+              },
+            },
+          });
+        const pendingClaim = await db.paymentClaim.create({
+          data: {
+            invoiceId: old.id,
+            claimedAmount: 1000,
+            submittedById: user.id,
+          },
+        });
+        await act("PROPOSE", mine, {}, 409);
+        await db.paymentClaim.update({
+          where: { id: pendingClaim.id },
+          data: {
+            status: "REJECTED",
+            reviewedById: owner.id,
+            reviewedAt: new Date(),
+            rejectionReason: "Kiểm thử",
+          },
+        });
+        await act(
+          "PROPOSE",
+          mine,
+          { cost: { amount: "3000001", reason: "Quá cọc", evidence: "BB" } },
+          409,
+        );
+        const exception = { reason: "Không liên hệ được", evidence: "BB-1" };
+        if (paid) {
+          await act("PROPOSE");
+          const stale = await view(other);
+          await receipt();
+          await read(
+            post(path, { action: "ACCEPT", revision: stale.revision }, other),
+            409,
+          );
+          await act("PROPOSE");
+          assert.ok(
+            (await read(call("/tenancy/settlements", other))).includes(
+              contractId,
+            ),
+          );
+          await act("ACCEPT", mine, {}, 404);
+          await act("DISPUTE", other, { reason: "Cần kiểm tra" });
+          await act("EXCEPTION", mine, exception, 409);
+          await act("PROPOSE", mine, {
+            cost: { amount: "200000", reason: "Khóa", evidence: "BB-2" },
+          });
+          await act("EXCEPTION", mine, exception, 409);
+          await act("ACCEPT", other);
+          await act("APPLY", mine, {}, 409);
+        } else {
+          await act("PROPOSE");
+          await read(call(path, other), 404);
+          await act("EXCEPTION", mine, exception);
+        }
+        const { revision, plan, stage } = await view();
+        assert.equal(stage, "ACCEPTED");
+        assert.deepEqual(
+          plan.bills.map((b) => b.offset),
+          ["300000", paid ? "0" : "400000"],
+        );
+        assert.equal(plan.refund, paid ? "4000000" : "0");
+        assert.equal(plan.outstanding, paid ? "0" : "1100000");
+        const apply = () =>
+          post(path, {
+            action: "APPLY",
+            revision,
+            ...(paid
+              ? { refund: { method: "BANK_TRANSFER", reference: "GD-1" } }
+              : {}),
+          });
+        const responses = await Promise.all([apply(), apply()]);
+        assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+        assert.equal((await view()).stage, "APPLIED");
+        await act("PROPOSE", mine, {}, 409);
+        assert.equal(
+          (
+            await db.invoice.findUniqueOrThrow({ where: { id: final.id } })
+          ).totalAmount.toFixed(),
+          "3000000",
+        );
+        const debt = (await read(call("/debts", mine))).rows;
+        assert.equal(debt.find((i) => i.id === old.id).payments.remaining, "0");
+        assert.equal(
+          debt.find((i) => i.id === final.id).payments.remaining,
+          plan.outstanding,
+        );
+        if (!paid) {
+          const collect = (amount) =>
+            post("/invoices/" + final.id + "/receipts", {
+              amount,
+              key: randomUUID(),
+              method: "CASH",
+            });
+          await read(collect("1100001"), 409);
+          await read(collect("1100000"));
+          assert.equal(
+            (await read(call("/debts", mine))).rows.find(
+              (i) => i.id === final.id,
+            ).payments.remaining,
+            "0",
+          );
+        }
+        assert.equal(
+          await db.payment.count({ where: { contractId, type: "REFUND" } }),
+          paid ? 1 : 0,
+        );
+        assert.equal(
+          await db.depositTransaction.count({
+            where: { contractId, type: "REFUNDED" },
+          }),
+          paid ? 1 : 0,
+        );
+      },
+    );
 });

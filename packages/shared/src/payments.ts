@@ -35,6 +35,8 @@ export const decisionInput = z.discriminatedUnion("action", [
   }),
 ]);
 export const paymentInfo = z.object({
+  credit: z.string().optional(),
+  refunded: z.string().optional(),
   paid: z.string(),
   remaining: z.string(),
   receipts: z.array(

@@ -127,11 +127,17 @@ export function PrintInvoice({
               <p className="my-5 flex justify-between">
                 Hạn {date(i.dueDate)}{" "}
                 <strong className="text-lg">
-                  Tổng phải thu · {vnd(i.totalAmount)}
+                  Tổng hóa đơn gốc · {vnd(i.totalAmount)}
                 </strong>
               </p>
               <p>
-                Đã thu {vnd(i.payments.paid)} · Còn phải thu{" "}
+                {i.payments.credit && i.payments.credit !== "0" && (
+                  <span className="block">
+                    Điều chỉnh giảm {vnd(i.payments.credit)} · Đã hoàn{" "}
+                    {vnd(i.payments.refunded ?? "0")}
+                  </span>
+                )}
+                Đã thanh toán {vnd(i.payments.paid)} · Còn phải thu{" "}
                 {vnd(i.payments.remaining)}
               </p>
               <Payment i={i} />

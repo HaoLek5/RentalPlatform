@@ -30,6 +30,7 @@ import { ContractsService } from "./contracts.service";
 import { LeaseController } from "./lease.controller";
 import { LeaseService } from "./lease.service";
 import { CheckoutService } from "./checkout.service";
+import { SettlementService } from "./settlement.service";
 import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
 
@@ -88,6 +89,7 @@ class ContractsController {
   controllers: [ContractsController, LeaseController],
   providers: [
     CheckoutService,
+    SettlementService,
     OwnerGuard,
     ContractsService,
     LeaseService,

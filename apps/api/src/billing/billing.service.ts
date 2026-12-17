@@ -11,7 +11,7 @@ import { collect } from "../meters/usage.service";
 import { shift } from "../meters/usage-calculation";
 import { compute, windowFor, overlap } from "./calculate";
 
-const select = {
+export const select = {
   id: true,
   code: true,
   actualMoveInDate: true,

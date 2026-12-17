@@ -44,6 +44,12 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 
 `POST /api/leases/{id}/checkout` kiểm tra vai trò, khóa phòng và hợp đồng, kiểm tra phiên bản rồi ghi đề nghị, chốt lịch, hủy hoặc bàn giao. [Dịch vụ trả phòng](../apps/api/src/contracts/checkout.service.ts) lưu đề nghị trong ContractSettlement dạng DRAFT, ngày chủ trọ xác nhận trong confirmedMoveOutDate và ngày bàn giao thực tế trong actualMoveOutDate. Giao dịch ghi cả AuditLog và Notification cho bên liên kết. `GET /api/handovers` trả hồ sơ đã bàn giao của chủ trọ. Trung tâm thông báo thuộc giai đoạn sau.
 
+## Quyết toán 9D
+
+`GET /api/tenancy/settlements` tìm hồ sơ của đại diện. `GET /api/leases/{id}/settlement` trả bảng đối chiếu và phiên bản. `POST` cùng đường dẫn xử lý PROPOSE, ACCEPT, DISPUTE, EXCEPTION và APPLY. [Dịch vụ quyết toán](../apps/api/src/contracts/settlement.service.ts) khóa hồ sơ rồi khóa hóa đơn theo thứ tự ID, tính lại số dư và kiểm tra phiên bản. Lưu dữ liệu bàn giao cùng bảng điều chỉnh trong ContractSettlement.settlementSnapshot và ghi lịch sử vào AuditLog.
+
+[Ghi sổ](../apps/api/src/contracts/settlement-post.ts) liên kết DEDUCTED với RECEIPT dùng DEPOSIT_OFFSET và PaymentAllocation. Hoàn thu thừa dùng REFUND liên kết phiếu thu gốc. Hoàn cọc dùng REFUNDED. Số dư hóa đơn bằng tổng gốc trừ điều chỉnh và trừ số đã thanh toán ròng. Sau khi áp dụng, khóa tạo và hủy hóa đơn cho hợp đồng. Trạng thái OUTSTANDING phản ánh nợ lúc quyết toán. Tra cứu nợ hiện tại ở sổ công nợ.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

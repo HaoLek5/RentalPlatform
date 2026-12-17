@@ -35,6 +35,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC09 | Hợp đồng đã xác lập | Chủ trọ mở sổ cọc, ghi nhận từng lần thu, đối chiếu số còn thiếu và đảo bút toán sai có lý do. | 9A đã chốt |
 | UC10 | Gia hạn cùng phòng | Tạo nháp từ kỳ trước, chỉnh điều khoản, xác lập, mời lại cư dân, đối chiếu cọc và xác nhận chuyển tiếp. | 9B đã chốt |
 | UC11 | Kết thúc cư trú | Đại diện đề nghị ngày trả. Chủ trọ chốt lịch, kiểm tra đồng hồ, ghi nhận hiện trạng và nhận lại phòng. Hồ sơ chờ quyết toán. | 9C đã chốt |
+| UC12 | Quyết toán | Chủ trọ đối chiếu hóa đơn và cọc. Đại diện xác nhận hoặc phản đối. Chủ trọ ghi nhận tiền đã hoàn, nợ chưa trả tiếp tục theo dõi trên hóa đơn. | 9D đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 
@@ -43,7 +44,7 @@ Phòng 3.000.000 đồng/tháng, trả trước theo ngày thực tế. Khách n
 1. Tháng 4 có 15 ngày tính tiền thuê. Dòng tiền phòng là 1.500.000 đồng.
 2. Tháng 5, nếu khách ở trọn tháng, thu 3.000.000 đồng tiền phòng và 437.500 đồng tiền điện tháng 4. Tổng là 3.437.500 đồng.
 3. Trong 8D, đại diện báo chuyển 1.000.000 đồng. Số còn thu vẫn là 3.437.500 đồng cho đến khi chủ trọ xác nhận. Sau xác nhận còn 2.437.500 đồng.
-4. Nếu khách trả phòng ngày 01/05, tháng 5 chỉ còn khoản điện tháng 4 khi đã có mốc trả phòng hợp lệ. Quy trình thanh lý đầy đủ thuộc phần dự kiến của Phase 9.
+4. Nếu khách trả phòng ngày 01/05, tháng 5 chỉ còn khoản điện tháng 4 khi đã có mốc trả phòng hợp lệ. Phát hành hóa đơn này trước khi quyết toán. Thanh lý thuộc 9E.
 
 ## Luồng đích chưa triển khai đầy đủ
 

@@ -76,13 +76,21 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Ngày trả sau ngày nhận thực tế, tối đa đến ngày kết thúc nếu có. Đề nghị của cư dân không lùi ngày. Chủ trọ có thể ghi nhận ngày đã qua. Chỉ bàn giao theo ngày đã chốt và không ở tương lai. Nếu đã có kỳ gia hạn xác lập thì dùng luồng chuyển tiếp.
 - Phải xử lý chỉ số chờ duyệt và chốt mốc cuối đúng ngày cho dịch vụ theo đồng hồ. Bàn giao đúng hạn chuyển sang ENDED. Trả trước hạn hoặc kết thúc kỳ không thời hạn chuyển sang TERMINATED. Lưu số cọc tại bàn giao, không tự thu, hoàn hoặc xóa nợ.
 
+### Phạm vi đã chốt 9D
+
+- Dùng hóa đơn định kỳ. Kiểm tra các tháng thu tiền phòng và dịch vụ, bao gồm khoản trả sau của tháng cuối. Chặn bản nháp và yêu cầu thanh toán đang chờ.
+- Giữ hóa đơn gốc. Nếu thời gian đã tính vượt ngày trả, tính lại tiền thuê và dịch vụ tự động theo điều khoản hợp đồng. Giữ nguyên khoản nhập tay, chỉ số, phụ thu và giảm giá. Mức giảm tối đa bằng tổng hóa đơn. Phần đã thu vượt số mới phải hoàn riêng.
+- Trừ cọc theo tháng hóa đơn từ cũ đến mới. Chi phí khác chỉ trừ sau cùng, cần lý do và căn cứ. Bản này cho nhập một khoản tổng hợp trong giới hạn cọc còn lại. Chi phí vượt cọc cần đưa vào hóa đơn trước khi phát hành. Không nhập lại khoản đã lên hóa đơn.
+- Đại diện tại thời điểm trả phòng có thể đồng ý hoặc phản đối. Khi có phản đối, chủ trọ phải gửi lại đề xuất và chờ đại diện đồng ý. Ngoại lệ theo BR31 lưu lý do và tham chiếu bằng chứng. Nếu số tiền thay đổi phải đối chiếu lại.
+- Hoàn cọc và tiền thu thừa cùng một lần, bằng tiền mặt hoặc chuyển khoản. Chủ trọ chỉ ghi sổ sau khi đã hoàn thực tế và có biên nhận. Nợ còn lại tiếp tục thu qua hóa đơn. Thanh lý thuộc 9E.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
 
 | Phân hệ | Điểm cần quyết định |
 |---|---|
-| Quyết toán | Chi tiết xử lý thu thừa hóa đơn, hoàn tiền, đảo phiếu thanh toán và khoản trả sau của khách đã rời đi. |
+| Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
 | Bảo trì | Ai xác nhận chi phí và khi nào được thu qua hóa đơn hoặc cọc. Phải chặn thu hai lần. |
 | Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
 | Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |

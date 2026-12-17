@@ -13,6 +13,14 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 9D · Nghiệm thu quyết toán
+
+1. Dùng hợp đồng mẫu đã bàn giao 9C. Tại [Hợp đồng](http://localhost:3000/contracts) mở **Đã nhận lại phòng** → **Xem quyết toán**. Phát hành đủ [hóa đơn](http://localhost:3000/billing) theo tháng, kể cả kỳ trả sau. Xử lý các báo chuyển khoản đang chờ rồi cập nhật số liệu.
+2. Đối chiếu từng hóa đơn, phần điều chỉnh do trả sớm và số cọc còn lại. Nếu cần, ghi chi phí chưa lên hóa đơn cùng lý do và căn cứ. Gửi đề xuất.
+3. Đăng nhập bằng đại diện tại [Hợp đồng của tôi](http://localhost:3000/tenancy). Thử phản đối, yêu cầu chủ trọ gửi lại, rồi đồng ý. Cập nhật số liệu ở phía chủ trọ.
+4. Đối chiếu số thực hoàn, phương thức và biên nhận trước khi ghi sổ. Trên môi trường thử nghiệm chỉ dùng dữ liệu giả. Hệ thống không chuyển tiền. Kiểm tra cọc được trừ một lần, số nợ còn lại và lịch sử thanh toán trên hóa đơn.
+5. Thử thu thêm trong lúc chờ xác nhận. Bảng cũ phải mất hiệu lực. Sau khi ghi sổ, nợ chưa trả vẫn có thể thu theo từng hóa đơn.
+
 ## Phase 9C · Nghiệm thu trả phòng
 
 1. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), người đại diện đang ở đã xác nhận mở **Trả phòng**. Chọn ngày và gửi đề nghị. Có thể rút kèm lý do trước khi chủ trọ xác nhận.

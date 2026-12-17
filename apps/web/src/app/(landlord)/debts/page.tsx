@@ -50,7 +50,7 @@ function Report({ owner }: { owner: string }) {
   const totals = debtTotals(rows);
   const cards = [
     ["Tổng hóa đơn", totals.total],
-    ["Đã thu", totals.paid],
+    ["Đã thanh toán", totals.paid],
     ["Còn thu", totals.remaining],
     ["Quá hạn", totals.overdue],
     ["Chờ xác nhận", totals.pending],
@@ -205,7 +205,13 @@ function Entry({ row: r }: { row: DebtRow }) {
         )}
       </summary>
       <p className="mt-3 border-t pt-3">
-        Tổng {vnd(r.totalAmount)} · Đã thu {vnd(r.payments.paid)}
+        Tổng {vnd(r.totalAmount)} · Đã thanh toán {vnd(r.payments.paid)}
+        {r.payments.credit && r.payments.credit !== "0" && (
+          <span className="block">
+            Đã giảm {vnd(r.payments.credit)} · Đã hoàn{" "}
+            {vnd(r.payments.refunded ?? "0")}
+          </span>
+        )}
       </p>
       {!r.payments.receipts.length && <p>Chưa có phiếu thu.</p>}
       {r.payments.receipts.map((p) => (

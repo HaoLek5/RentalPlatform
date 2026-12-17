@@ -1,0 +1,66 @@
+import { z } from "zod";
+const note = z.string().trim().min(1).max(500);
+const revision = z.string().regex(/^[a-f0-9]{64}$/);
+const cost = z.strictObject({
+  amount: z.string().regex(/^[1-9]\d{0,17}$/),
+  reason: note,
+  evidence: note,
+});
+export const settlementInput = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("PROPOSE"),
+    revision,
+    cost: cost.optional(),
+  }),
+  z.strictObject({ action: z.literal("ACCEPT"), revision }),
+  z.strictObject({ action: z.literal("DISPUTE"), revision, reason: note }),
+  z.strictObject({
+    action: z.literal("EXCEPTION"),
+    revision,
+    reason: note,
+    evidence: note,
+  }),
+  z.strictObject({
+    action: z.literal("APPLY"),
+    revision,
+    refund: z
+      .discriminatedUnion("method", [
+        z.strictObject({ method: z.literal("CASH"), reference: note }),
+        z.strictObject({ method: z.literal("BANK_TRANSFER"), reference: note }),
+      ])
+      .optional(),
+  }),
+]);
+export type SettlementInput = z.infer<typeof settlementInput>;
+export const settlementPlan = z.object({
+  bills: z.array(
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      period: z.string(),
+      debt: z.string(),
+      credit: z.string(),
+      offset: z.string(),
+      refund: z.string(),
+    }),
+  ),
+  cost: cost.optional(),
+  deposit: z.string(),
+  returnDeposit: z.string(),
+  refund: z.string(),
+  outstanding: z.string(),
+});
+export const settlementView = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  revision,
+  stage: z.enum(["DRAFT", "PENDING", "ACCEPTED", "DISPUTED", "APPLIED"]),
+  blockers: z.array(z.string()),
+  linked: z.boolean(),
+  dispute: z.string().optional(),
+  exception: z.boolean(),
+  plan: settlementPlan,
+  method: z.enum(["CASH", "BANK_TRANSFER"]).optional(),
+  appliedAt: z.string().optional(),
+});
+export type SettlementView = z.infer<typeof settlementView>;

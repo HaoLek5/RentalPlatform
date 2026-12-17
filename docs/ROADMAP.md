@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 8, từ tính tiền đến quản lý công nợ. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 9D. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -23,7 +23,7 @@
 | 9A | Thu cọc nhiều lần, thu bổ sung và đảo giao dịch có lý do | Đã chốt |
 | 9B | Gia hạn bằng hợp đồng kế tiếp và chuyển số dư cọc | Đã chốt |
 | 9C | Thông báo trả phòng và bàn giao thực tế | Đã chốt |
-| 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã duyệt, chưa triển khai |
+| 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã chốt |
 | 9E | Thanh lý, giải phóng phòng và lưu lịch sử | Đã duyệt, chưa triển khai |
 
 ## Phần còn lại của MVP

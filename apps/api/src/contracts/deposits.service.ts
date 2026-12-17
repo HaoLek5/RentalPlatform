@@ -12,13 +12,15 @@ const conflict = () =>
   new ConflictException(
     "Sổ cọc đã thay đổi hoặc giao dịch bị trùng. Hãy tải lại để đối chiếu.",
   );
-export async function book(tx: Tx, owner: string, id: string) {
+export async function book(tx: Tx, owner: string, id: string, closed = false) {
   const c = await tx.contract.findFirst({
     where: {
       id,
       createdById: owner,
       unit: { property: { ownerId: owner } },
-      status: { in: ["SCHEDULED", "ACTIVE"] },
+      status: {
+        in: closed ? ["ENDED", "TERMINATED"] : ["SCHEDULED", "ACTIVE"],
+      },
     },
     select: { depositRequired: true },
   });

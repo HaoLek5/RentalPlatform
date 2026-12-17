@@ -18,12 +18,14 @@ import { property, type Tx } from "../properties/unit-store";
 import { preview } from "./billing.service";
 import { recipient } from "./banks";
 import { debtTotals, debtStatus, localDay } from "@rent/shared";
-import { ledger, balances, tenantScope, lockInvoice } from "./ledger";
+import { closing, ledger, balances, tenantScope, lockInvoice } from "./ledger";
 
 const include = {
   ...ledger,
   invoiceItemAsInvoice: { orderBy: { sortOrder: "asc" } },
-  contract: { select: { code: true, unit: { select: { code: true } } } },
+  contract: {
+    select: { ...closing, code: true, unit: { select: { code: true } } },
+  },
 } satisfies Prisma.InvoiceInclude;
 type Stored = Prisma.InvoiceGetPayload<{ include: typeof include }>;
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -108,6 +110,7 @@ export class Invoices {
             contractId: true,
             contract: {
               select: {
+                ...closing,
                 code: true,
                 unit: {
                   select: {
@@ -133,7 +136,9 @@ export class Invoices {
             code: i.code,
             period: day(i.billingPeriod).slice(0, 7),
             dueDate: day(i.dueDate),
-            totalAmount: i.totalAmount.toFixed(),
+            totalAmount: String(
+              BigInt(i.totalAmount.toFixed()) - BigInt(payments.credit),
+            ),
             propertyId: unit.property.id,
             propertyName: unit.property.name,
             unitId: unit.id,
@@ -265,14 +270,23 @@ export class Invoices {
       try {
         const code = await this.db.$transaction(
           async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "ContractSettlement" WHERE "contractId"=${contractId}::uuid FOR UPDATE`;
             const found = await tx.contract.findFirst({
               where: {
                 id: contractId,
                 createdById: owner,
                 unit: { propertyId },
               },
-              select: { id: true },
+              select: { id: true, ...closing },
             });
+            if (
+              (
+                found?.contractSettlementAsContract?.settlementSnapshot as {
+                  appliedAt?: string;
+                } | null
+              )?.appliedAt
+            )
+              throw new ConflictException("Đã quyết toán hợp đồng.");
             if (!found)
               throw new NotFoundException("Hợp đồng không thuộc khu đã chọn.");
             const bill = await preview(tx, owner, contractId, {
@@ -332,6 +346,7 @@ export class Invoices {
     return this.db
       .$transaction(
         async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "ContractSettlement" WHERE "contractId"=(SELECT "contractId" FROM "Invoice" WHERE id=${id}::uuid) FOR UPDATE`;
           if (reason) await lockInvoice(tx, id);
           const i = await tx.invoice.findFirst({
             where: { id, ...scope(owner) },
@@ -349,6 +364,11 @@ export class Invoices {
           });
           if (!i) throw new NotFoundException("Không tìm thấy hóa đơn.");
           if (
+            (
+              i.contract.contractSettlementAsContract?.settlementSnapshot as {
+                appliedAt?: string;
+              } | null
+            )?.appliedAt ||
             i.issueStatus === "VOID" ||
             (!reason && i.issueStatus !== "DRAFT")
           )

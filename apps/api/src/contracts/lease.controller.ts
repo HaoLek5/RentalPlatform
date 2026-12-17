@@ -16,6 +16,7 @@ import {
   leaseVersion,
   depositAction,
   checkoutInput,
+  settlementInput,
   renewalInput,
   handoverInput,
   invitationInput,
@@ -27,6 +28,7 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { LeaseService } from "./lease.service";
 import { CheckoutService } from "./checkout.service";
+import { SettlementService } from "./settlement.service";
 import { ContractsService } from "./contracts.service";
 import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
@@ -50,7 +52,38 @@ export class LeaseController {
     private deposits: DepositsService,
     private contracts: ContractsService,
     private checkout: CheckoutService,
+    private settlement: SettlementService,
   ) {}
+  @Get("tenancy/settlements")
+  @Header("Cache-Control", "private, no-store")
+  async settlementList(@Req() { user }: Actor) {
+    return { data: await this.settlement.mine(user.id) };
+  }
+  @Get("leases/:id/settlement")
+  @Header("Cache-Control", "private, no-store")
+  async settlementView(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return { data: await this.settlement.get(user.id, id) };
+  }
+  @Post("leases/:id/settlement")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @body(settlementInput)
+  async settle(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.settlement.change(
+        user.id,
+        id,
+        parseInput(settlementInput, input),
+      ),
+    };
+  }
   @Post("leases/:id/checkout")
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
