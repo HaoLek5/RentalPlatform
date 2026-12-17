@@ -1,6 +1,7 @@
 "use client";
 import { TenantReadings } from "./tenant-readings";
 import { TenantInvoices } from "@/components/payments";
+import { Checkout } from "@/components/checkout";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -124,6 +125,7 @@ function Home() {
             className="grid gap-5 rounded-2xl border bg-white p-6"
           >
             <Summary lease={c} />
+            {c.self.role === "PRIMARY" && <Checkout lease={c} tenant />}
             <TenantReadings contractId={c.id} />
             <TenantInvoices contractId={c.id} />
             <h2 className="font-bold">Thông tin của bạn</h2>

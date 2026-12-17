@@ -15,6 +15,7 @@ import { z } from "zod";
 import {
   leaseVersion,
   depositAction,
+  checkoutInput,
   renewalInput,
   handoverInput,
   invitationInput,
@@ -25,6 +26,7 @@ import { AuthGuardrails } from "../auth/rate.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { LeaseService } from "./lease.service";
+import { CheckoutService } from "./checkout.service";
 import { ContractsService } from "./contracts.service";
 import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
@@ -47,7 +49,34 @@ export class LeaseController {
     private invites: InvitationService,
     private deposits: DepositsService,
     private contracts: ContractsService,
+    private checkout: CheckoutService,
   ) {}
+  @Post("leases/:id/checkout")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  @body(checkoutInput)
+  @ApiOperation({
+    summary: "Đề nghị, xác nhận, hủy lịch hoặc ghi nhận bàn giao trả phòng",
+  })
+  async checkoutAction(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.checkout.change(
+        user.id,
+        id,
+        parseInput(checkoutInput, input),
+      ),
+    };
+  }
+  @Get("handovers")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Hồ sơ bàn giao trả phòng của chủ trọ" })
+  async handovers(@Req() { user }: Actor) {
+    return { data: await this.checkout.list(user.id) };
+  }
   @Post("leases/:id/renew")
   @HttpCode(200)
   @body(renewalInput)

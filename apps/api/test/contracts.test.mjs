@@ -868,4 +868,130 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       }
     },
   );
+  await t.test(
+    "9C notice permissions, cancellation, versioning, meter checks and physical return",
+    async () => {
+      const path = url + "/checkout";
+      const current = async () =>
+        (await read(call("/leases", mine))).find((x) => x.id === d.id);
+      const submit = async (action, fields, token = mine, updatedAt) =>
+        post(
+          path,
+          {
+            action,
+            updatedAt: updatedAt ?? (await current()).updatedAt,
+            ...fields,
+          },
+          token,
+        );
+      const original = await current();
+      await read(submit("REQUEST", { date: today }, roommate), 404);
+      await read(submit("REQUEST", { date: today }, admin), 403);
+      await read(submit("REQUEST", { date: day }, other), 409);
+      await read(submit("REQUEST", { date: today }, other));
+      assert.deepEqual((await current()).checkout, {
+        date: today,
+        confirmed: false,
+      });
+      await read(
+        submit("CONFIRM", { date: today }, mine, original.updatedAt),
+        409,
+      );
+      await read(submit("CONFIRM", { date: today }, other), 404);
+      await read(submit("CANCEL", { reason: "Đổi lịch" }, other));
+      assert.equal((await current()).checkout, null);
+      await read(submit("CONFIRM", { date: tomorrow }));
+      const report = {
+        reason: "Kết thúc thuê",
+        inspection: "Đã giao chìa khóa",
+      };
+      await read(submit("HANDOVER", report), 409);
+      await read(submit("CANCEL", { reason: "Rút" }, other), 409);
+      await read(submit("CANCEL", { reason: "Đổi ngày" }));
+      await read(submit("REQUEST", { date: today }, other));
+      await read(submit("CONFIRM", { date: today }));
+      assert.equal((await current()).status, "ACTIVE");
+      const next = await db.contract.create({
+        data: {
+          code: "NEXT-9C",
+          unitId: unit.id,
+          startDate: new Date(today),
+          status: "SCHEDULED",
+          createdById: owner.id,
+          unitSnapshot: {},
+          landlordSnapshot: {},
+          depositRequired: 0,
+          paymentDueDay: 5,
+          rentTiming: "PREPAID",
+          rentProration: "ACTUAL_DAYS",
+        },
+      });
+      await read(
+        post(path, {
+          action: "CANCEL",
+          reason: "Trùng",
+          updatedAt: (
+            await db.contract.findUnique({ where: { id: d.id } })
+          ).updatedAt.toISOString(),
+        }),
+        409,
+      );
+      await db.contract.update({
+        where: { id: next.id },
+        data: { status: "CANCELLED" },
+      });
+      await read(submit("HANDOVER", report), 409);
+      let meter = await db.meter.findFirst({
+        where: { unitId: unit.id, type: "WATER" },
+      });
+      if (!meter)
+        meter = await db.meter.create({
+          data: {
+            unitId: unit.id,
+            type: "WATER",
+            installedAt: new Date(day),
+            initialValue: 0,
+          },
+        });
+      await db.meterReading.create({
+        data: {
+          contractId: d.id,
+          meterId: meter.id,
+          readingType: "MOVE_OUT",
+          readingAt: new Date(),
+          submittedValue: 30,
+          approvedValue: 30,
+          source: "LANDLORD",
+          status: "APPROVED",
+          submittedById: owner.id,
+          approvedById: owner.id,
+          approvedAt: new Date(),
+        },
+      });
+      const stamp = (await current()).updatedAt;
+      const finish = () => submit("HANDOVER", report, mine, stamp);
+      const results = await Promise.all([finish(), finish()]);
+      assert.equal(results.filter((r) => r.ok).length, 1);
+      assert.ok(results.every((r) => [200, 404, 409].includes(r.status)));
+      const [record] = await read(call("/handovers", mine));
+      assert.equal(record.inspection, report.inspection);
+      assert.equal(record.deposit, "3000000");
+      assert.equal(record.status, "DRAFT");
+      assert.equal(record.date, today);
+      assert.deepEqual(await read(call("/handovers", other)), []);
+      assert.deepEqual(await read(call("/tenancy", other)), []);
+      assert.equal(await current(), undefined);
+      assert.equal(
+        await db.auditLog.count({
+          where: { entityId: d.id, action: "MOVE_OUT_HANDOVER" },
+        }),
+        1,
+      );
+      assert.ok(
+        await db.notification.count({
+          where: { userId: owner.id, type: "MOVE_OUT" },
+        }),
+      );
+    },
+  );
 });

@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 9C · Nghiệm thu trả phòng
+
+1. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), người đại diện đang ở đã xác nhận mở **Trả phòng**. Chọn ngày và gửi đề nghị. Có thể rút kèm lý do trước khi chủ trọ xác nhận.
+2. Tại [Hợp đồng](http://localhost:3000/contracts), chủ trọ mở hợp đồng đang thuê → **Trả phòng** → **Cập nhật lịch trả phòng**. Đồng ý ngày đề nghị hoặc từ chối kèm lý do. Khi chưa có đề nghị, chủ trọ có thể trực tiếp chốt lịch đã thỏa thuận. Hợp đồng vẫn đang thuê cho đến bàn giao.
+3. Chốt mốc trả phòng của các dịch vụ tính theo [đồng hồ](http://localhost:3000/meters) đúng ngày. Xử lý chỉ số đang chờ. Khi đã nhận lại phòng, nhập lý do, biên bản kiểm tra rồi xác nhận. Thao tác này kết thúc thời gian ở và có thể cho phép bàn giao khách kế tiếp. Chỉ thử trên hợp đồng mẫu.
+4. Kiểm tra mục **Đã nhận lại phòng** ở trang hợp đồng. Đối chiếu ngày, biên bản, số cọc đang giữ khi bàn giao. Hóa đơn và công nợ vẫn còn. Chưa tự động trừ cọc, hoàn tiền hoặc hoàn tất quyết toán.
+
 ## Phase 9B · Nghiệm thu gia hạn
 
 1. Mở [Hợp đồng](http://localhost:3000/contracts). Chọn một hợp đồng đang thuê có ngày kết thúc và chưa xác nhận trả phòng. Mở **Gia hạn hợp đồng**, chọn ngày kết thúc mới hoặc để trống cho kỳ không thời hạn. Ngày bắt đầu kỳ mới bằng ngày kết thúc kỳ cũ.

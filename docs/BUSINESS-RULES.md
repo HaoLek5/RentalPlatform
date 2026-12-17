@@ -70,6 +70,12 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Ví dụ kỳ cũ giữ 3 triệu, kỳ mới cần 2,5 triệu và đã nhận 500 nghìn thì còn thiếu 2 triệu. Chọn đã hoàn 1 triệu sẽ chuyển 2 triệu. Chọn giữ dư có thỏa thuận sẽ chuyển cả 3 triệu. Hai phương án đều đưa số dư cũ về 0.
 - Nếu số dư thay đổi trong khi đối chiếu, phải kiểm tra lại. Thiếu mốc cuối đồng hồ hoặc lỗi chuyển cọc làm hoàn tác toàn bộ bước bàn giao. Tiền chuyển nội bộ không tạo phiếu thu tiền thuê.
 
+### Phạm vi đã chốt 9C
+
+- Đại diện đã xác nhận, còn liên kết và đang ở được gửi đề nghị hoặc rút đề nghị của mình trước xác nhận. Chủ trọ có thể từ chối, xác nhận hoặc chủ động chốt lịch. Không đổi trực tiếp ngày đã chốt. Hủy phải có lý do và không được gây trùng lịch thuê hoặc làm sai mốc trả phòng đã duyệt.
+- Ngày trả sau ngày nhận thực tế, tối đa đến ngày kết thúc nếu có. Đề nghị của cư dân không lùi ngày. Chủ trọ có thể ghi nhận ngày đã qua. Chỉ bàn giao theo ngày đã chốt và không ở tương lai. Nếu đã có kỳ gia hạn xác lập thì dùng luồng chuyển tiếp.
+- Phải xử lý chỉ số chờ duyệt và chốt mốc cuối đúng ngày cho dịch vụ theo đồng hồ. Bàn giao đúng hạn chuyển sang ENDED. Trả trước hạn hoặc kết thúc kỳ không thời hạn chuyển sang TERMINATED. Lưu số cọc tại bàn giao, không tự thu, hoàn hoặc xóa nợ.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

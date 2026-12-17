@@ -29,6 +29,7 @@ import { parseInput } from "../parse-input";
 import { ContractsService } from "./contracts.service";
 import { LeaseController } from "./lease.controller";
 import { LeaseService } from "./lease.service";
+import { CheckoutService } from "./checkout.service";
 import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
 
@@ -86,6 +87,7 @@ class ContractsController {
   imports: [DatabaseModule, AuthModule],
   controllers: [ContractsController, LeaseController],
   providers: [
+    CheckoutService,
     OwnerGuard,
     ContractsService,
     LeaseService,

@@ -22,6 +22,7 @@ export async function previous(tx: Tx, owner: string, c: Link) {
       status: "ACTIVE",
       endDate: c.startDate,
       confirmedMoveOutDate: null,
+      contractSettlementAsContract: null,
       actualMoveOutDate: null,
       actualMoveInDate: { lt: c.startDate },
     },

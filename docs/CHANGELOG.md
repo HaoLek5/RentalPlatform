@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 17/12/2026 · Phase 9C
+
+- **9C · Đã chốt** — Đề nghị, xác nhận và hủy lịch trả phòng, kiểm tra mốc điện nước, lưu biên bản và số dư cọc tại bàn giao.
+
 ## 17/12/2026 · Phase 9B
 
 - **9B · Đã chốt** — Tạo nháp kế tiếp, kế thừa điều kiện cuối kỳ, đối chiếu số dư, chuyển cọc và chỉ số khi bàn giao.
@@ -25,6 +29,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 9B | [134810c](https://github.com/HaoLek5/RentalPlatform/commit/134810c76e09b8a7ffc8114e770ef634882293c2) | Gia hạn và chuyển cọc |
 | 9A | [5942b54](https://github.com/HaoLek5/RentalPlatform/commit/5942b54547bf7d448926b93a46d0e793151a5298) | Thu cọc nhiều lần và đảo giao dịch có lý do |
 | 8E | [d9eb3f8](https://github.com/HaoLek5/RentalPlatform/commit/d9eb3f8f84d4cd64972483b9c6afc1096a2c2b3b) | Công nợ và lịch sử hóa đơn sau trả phòng |
 | Tài liệu | [94eab52](https://github.com/HaoLek5/RentalPlatform/commit/94eab52b1e15c50810ea1ff68e27aa6c57b7798c) | Chuẩn hóa tài liệu đến Phase 8D |

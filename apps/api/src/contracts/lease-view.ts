@@ -10,6 +10,7 @@ import { NotFoundException } from "@nestjs/common";
 import type { Tx } from "../properties/unit-store";
 
 export const includeLease = {
+  contractSettlementAsContract: { select: { handoverDate: true } },
   contractRentPeriodAsContract: { orderBy: { effectiveFrom: "asc" } },
   contractServiceAsContract: {
     orderBy: [{ name: "asc" }, { effectiveFrom: "asc" }],
@@ -60,6 +61,12 @@ function common(c: Lease) {
     startDate: date(c.startDate),
     endDate: c.endDate && date(c.endDate),
     actualMoveInDate: c.actualMoveInDate && date(c.actualMoveInDate),
+    checkout: c.contractSettlementAsContract
+      ? {
+          date: date(c.contractSettlementAsContract.handoverDate),
+          confirmed: !!c.confirmedMoveOutDate,
+        }
+      : null,
     terms: c.terms,
     paymentDueDay: c.paymentDueDay,
     rentTiming: c.rentTiming,
@@ -104,6 +111,7 @@ export function ownerView(c: Lease, ownerId: string): OwnerLease {
 export function tenantView(c: Lease, m: Member, day?: Date): TenantLease {
   return {
     ...common(c),
+    ...(!day ? { checkout: null } : {}),
     self: stay(m),
     housemates:
       day && current(m, day) && m.role === "PRIMARY"

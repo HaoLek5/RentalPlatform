@@ -34,6 +34,10 @@ export const leaseTerms = draftInput
     status: z.enum(["ACTIVE", "SCHEDULED"]),
     updatedAt: z.iso.datetime(),
     actualMoveInDate: z.iso.date().nullable(),
+    checkout: z
+      .object({ date: z.iso.date(), confirmed: z.boolean() })
+      .nullable()
+      .optional(),
     fees: z.array(
       feeInput.extend({
         id: z.uuid(),

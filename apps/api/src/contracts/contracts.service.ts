@@ -299,7 +299,8 @@ async function renewalDraft(
     old.status !== "ACTIVE" ||
     !old.endDate ||
     old.confirmedMoveOutDate ||
-    old.actualMoveOutDate
+    old.actualMoveOutDate ||
+    (await tx.contractSettlement.count({ where: { contractId: id } }))
   )
     throw new ConflictException(
       "Cần hợp đồng đang thuê có ngày kết thúc và chưa chốt trả phòng.",
