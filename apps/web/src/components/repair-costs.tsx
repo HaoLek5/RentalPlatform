@@ -16,9 +16,11 @@ import { Button } from "@/components/ui/button";
 export function RepairCosts({
   contractId,
   requestId,
+  closed = false,
 }: {
   contractId: string;
   requestId?: string;
+  closed?: boolean;
 }) {
   const path = "/leases/" + contractId + "/maintenance";
   const tenant = !requestId;
@@ -52,7 +54,7 @@ export function RepairCosts({
             path={path}
             row={r}
             tenant={tenant}
-            active={q.data.active}
+            active={q.data.active && !closed}
             linked={q.data.linked}
           />
         ))}
@@ -97,6 +99,7 @@ function CostRow({
       await Promise.all([
         client.invalidateQueries({ queryKey: ["repair-costs"] }),
         client.invalidateQueries({ queryKey: ["owner-maintenance"] }),
+        client.invalidateQueries({ queryKey: ["maintenance"] }),
       ]);
     },
   });
@@ -162,7 +165,7 @@ function CostRow({
         </p>
       )}
       {!active ? (
-        <p>Hợp đồng đã kết thúc. Chỉ xem chi phí.</p>
+        <p>Hồ sơ đã đóng. Chỉ xem chi phí.</p>
       ) : tenant ? (
         r.costStatus === "PENDING_CONFIRMATION" && (
           <>

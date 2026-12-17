@@ -1,4 +1,5 @@
 "use client";
+import { RepairHistory } from "@/components/repair-history";
 import { useRef, useState } from "react";
 import { Photo } from "@/components/maintenance-photo";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -226,6 +227,7 @@ export function Maintenance({ contractId }: { contractId: string }) {
               timeZone: "Asia/Ho_Chi_Minh",
             })}
           </small>
+          <RepairHistory contractId={contractId} row={r} tenant />
         </article>
       ))}
     </details>

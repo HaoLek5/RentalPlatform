@@ -176,6 +176,11 @@ function Statement({
           )}
         </div>
       ))}
+      {p.repairs?.map((r) => (
+        <p key={r.id}>
+          {r.name} · Trừ cọc {vnd(r.amount)}
+        </p>
+      ))}
       {p.cost && (
         <p className="break-words">
           Chi phí {vnd(p.cost.amount)} · {p.cost.reason} · {p.cost.evidence}

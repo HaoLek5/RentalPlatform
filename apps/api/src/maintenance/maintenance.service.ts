@@ -20,7 +20,7 @@ import { ImageStore, encodePhoto } from "../properties/assets/image-store";
 
 const missing = () =>
   new NotFoundException("Không tìm thấy yêu cầu hoặc hợp đồng phù hợp.");
-async function scope(tx: Tx, actor: string, id: string) {
+export async function scope(tx: Tx, actor: string, id: string) {
   const day = today();
   const contract = await tx.contract.findUnique({
     where: { id },

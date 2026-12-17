@@ -16,6 +16,7 @@ import {
 import { Database } from "../database";
 import { property, type Tx } from "../properties/unit-store";
 import { preview } from "./billing.service";
+import { markRepair } from "../maintenance/collection";
 import { recipient } from "./banks";
 import { debtTotals, debtStatus, localDay } from "@rent/shared";
 import { closing, ledger, balances, tenantScope, lockInvoice } from "./ledger";
@@ -38,6 +39,7 @@ function linesOf(i: Stored) {
       amount: l.amount.toFixed(),
       periodStart: day(l.periodStart!),
       periodEnd: day(l.periodEnd!),
+      maintenanceRequestId: l.maintenanceRequestId ?? undefined,
       rentPeriodId: l.rentPeriodId ?? undefined,
       contractServiceId: l.contractServiceId ?? undefined,
       startReadingId: l.startReadingId ?? undefined,
@@ -48,6 +50,9 @@ function linesOf(i: Stored) {
 function restore(period: string, lines: BillLine[]) {
   return previewInput.parse({
     period,
+    repairIds: lines.flatMap((l) =>
+      l.maintenanceRequestId ? [l.maintenanceRequestId] : [],
+    ),
     manual: lines
       .filter((l) => l.calculationSnapshot.basis === "MANUAL")
       .map((l) => ({ feeId: l.contractServiceId, amount: l.unitPrice })),
@@ -462,6 +467,19 @@ export class Invoices {
                 contractCode: i.contract.code,
               },
             };
+          }
+          if (!reason || i.issueStatus === "ISSUED") {
+            for (const line of i.invoiceItemAsInvoice) {
+              if (line.maintenanceRequestId)
+                await markRepair(
+                  tx,
+                  owner,
+                  i.contractId,
+                  line.maintenanceRequestId,
+                  line.amount.toFixed(),
+                  reason ? "CONFIRMED" : "BILLED",
+                );
+            }
           }
           const updated = await tx.invoice.update({
             where: { id, issueStatus: i.issueStatus },

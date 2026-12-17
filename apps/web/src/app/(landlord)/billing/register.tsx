@@ -55,7 +55,12 @@ export function SaveDraft({
         disabled={drafts.isPending}
         onClick={() =>
           drafts.mutate([
-            { contractId: id, manual: input.manual, extras: input.extras },
+            {
+              contractId: id,
+              manual: input.manual,
+              extras: input.extras,
+              repairIds: input.repairIds,
+            },
           ])
         }
       >

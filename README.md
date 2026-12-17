@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 10D · Nghiệm thu thu phí và đóng yêu cầu
+
+1. Dùng yêu cầu mẫu đã xử lý. Người gửi vào [Hợp đồng của tôi](http://localhost:3000/tenancy), chọn **Cập nhật yêu cầu**. Thử yêu cầu xử lý lại kèm lý do. Chủ trọ bắt đầu xử lý lại, gửi kết quả rồi người gửi xác nhận đóng. Kiểm tra **Lịch sử xử lý** từ cả hai tài khoản.
+2. Dùng khoản phí người thuê đã xác nhận ở 10C. Trong [Tính tiền](http://localhost:3000/billing), xem trước hợp đồng, chọn khoản trong **Bảo trì đã xác nhận**, chọn **Tính lại**, tạo nháp và phát hành. Kiểm tra có đúng một dòng bảo trì. Không nhập lại khoản này dưới dạng phụ thu.
+3. Thử hủy hóa đơn mẫu chưa có giao dịch. Khoản bảo trì phải xuất hiện trở lại khi tính lại. Với hợp đồng đã bàn giao, kiểm tra khoản chưa lên hóa đơn ở bảng quyết toán. Chỉ trừ cọc khi ghi sổ. Không nhập lại vào chi phí khác.
+4. Yêu cầu đã xử lý đủ 72 giờ tự đóng nếu không bị mở lại, tranh chấp hoặc chờ duyệt chi phí. Máy chủ API phải chạy để kiểm tra mốc này.
+
 ## Phase 10C · Nghiệm thu chi phí bảo trì
 
 1. Dùng một yêu cầu mẫu **Đã xử lý** của hợp đồng đang ở. Tại [Bảo trì](http://localhost:3000/maintenance), chủ trọ mở yêu cầu. Chọn chủ trọ chịu, người thuê chịu hoặc hai bên chia sẻ. Nhập tổng chi phí, phần người thuê trả nếu chia sẻ và căn cứ gửi đại diện.

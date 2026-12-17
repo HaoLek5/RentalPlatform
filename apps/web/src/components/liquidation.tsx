@@ -76,6 +76,11 @@ export function Liquidation({
         <p className="mt-2">
           Cọc đã giữ {vnd(p.deposit)} · Đã bù nợ {vnd(String(offset))}
         </p>
+        {p.repairs?.map((r) => (
+          <p key={r.id}>
+            {r.name} · Trừ cọc {vnd(r.amount)}
+          </p>
+        ))}
         {p.cost && (
           <p>
             Chi phí {vnd(p.cost.amount)} · {p.cost.reason} · {p.cost.evidence}

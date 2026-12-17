@@ -383,6 +383,62 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
     },
   );
   await t.test(
+    "10D · confirmed repair is reserved, billed once and released on void",
+    async () => {
+      const repair = await db.maintenanceRequest.create({
+        data: {
+          contractId: c.id,
+          reportedById: user.id,
+          title: "Vòi nước",
+          description: "Bếp",
+          category: "PLUMBING",
+          location: "UNIT",
+          status: "RESOLVED",
+          costStatus: "DISPUTED",
+          tenantCost: 120000,
+          totalCost: 200000,
+        },
+      });
+      const withRepair = { ...row, repairIds: [repair.id] };
+      assert.ok((await read(batch([withRepair])))[0].error);
+      await db.maintenanceRequest.update({
+        where: { id: repair.id },
+        data: {
+          costStatus: "CONFIRMED",
+          costConfirmedById: user.id,
+          costConfirmedAt: new Date(),
+        },
+      });
+      assert.ok(
+        (await read(batch([{ ...row, repairIds: [repair.id, repair.id] }])))[0]
+          .error,
+      );
+      const [created] = await read(batch([withRepair]));
+      assert.ok(created.code, created.error);
+      const draft = (await list()).find((i) => i.code === created.code);
+      assert.equal(draft.totalAmount, "477500");
+      assert.equal(
+        draft.lines.find((l) => l.type === "MAINTENANCE").maintenanceRequestId,
+        repair.id,
+      );
+      const available = async () =>
+        (await read(preview("2024-05", input))).repairs.length;
+      assert.equal(await available(), 0);
+      await read(action(draft.id, "issue", {}));
+      const state = async () =>
+        (
+          await db.maintenanceRequest.findUniqueOrThrow({
+            where: { id: repair.id },
+          })
+        ).costStatus;
+      assert.equal(await state(), "BILLED");
+      assert.equal(await available(), 0);
+      await read(action(draft.id, "void", { reason: "Lập lại" }));
+      assert.equal(await state(), "CONFIRMED");
+      assert.equal(await available(), 1);
+    },
+  );
+  await t.test(
     "8C bank scope, override, stale choice, immutable QR and cancellation",
     async () => {
       const path = "/properties/" + property.id + "/banks";

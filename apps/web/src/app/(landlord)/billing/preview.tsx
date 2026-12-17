@@ -77,6 +77,7 @@ function Estimate({
     extras: [],
   });
   const [manual, setManual] = useState<Record<string, string>>({}),
+    [repairIds, pick] = useState<string[]>([]),
     [extras, setExtras] = useState<ExtraCharge[]>([]),
     [dirty, edit] = useState(false),
     [issue, warn] = useState(""),
@@ -150,6 +151,7 @@ function Estimate({
                 feeId: f.feeId,
                 amount: manual[f.feeId]!.trim(),
               })),
+            repairIds,
             extras,
           });
           if (!parsed.success)
@@ -161,6 +163,33 @@ function Estimate({
       >
         <h2 className="text-lg font-bold">Bảng tính tháng {result.period}</h2>
         <fieldset disabled={update.isPending} className="grid min-w-0 gap-4">
+          {!!result.repairs?.length && (
+            <div className="grid gap-2">
+              <strong>Bảo trì đã xác nhận</strong>
+              {result.repairs.map((r) => (
+                <label key={r.id}>
+                  <input
+                    type="checkbox"
+                    checked={repairIds.includes(r.id)}
+                    onChange={(e) => {
+                      pick(
+                        e.target.checked
+                          ? [...repairIds, r.id]
+                          : repairIds.filter((id) => id !== r.id),
+                      );
+                      edit(true);
+                      warn("");
+                    }}
+                  />{" "}
+                  {r.name} · {vnd(r.amount)}
+                </label>
+              ))}
+              <p>
+                Chọn khoản đưa vào hóa đơn rồi tính lại. Không nhập lại dưới
+                dạng phụ thu.
+              </p>
+            </div>
+          )}
           {result.manualFees.map((f) => (
             <label key={f.feeId}>
               {f.name} · {f.period} (₫)

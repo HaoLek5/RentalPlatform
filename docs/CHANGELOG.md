@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 17/12/2026 · Phase 10D
+
+- **10D · Đã chốt** — Phân bổ khoản đã xác nhận vào hóa đơn hoặc cọc, phản hồi kết quả, tự đóng sau 72 giờ và xem lịch sử xử lý.
+
 ## 17/12/2026 · Phase 10C
 
 - **10C · Đã chốt** — Chủ trọ phân bổ chi phí. Đại diện xác nhận hoặc phản đối có lý do. Lưu các lần thay đổi và khóa khoản đã xác nhận.
@@ -49,6 +53,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 10C | [cfa034f](https://github.com/HaoLek5/RentalPlatform/commit/cfa034f9335e457110b5cc9f4d70bed0dc35a997) | Phân bổ và xác nhận chi phí bảo trì |
 | 10B | [51ca510](https://github.com/HaoLek5/RentalPlatform/commit/51ca5101b492a1e9732a5d059fb595443a8c646d) | Tiếp nhận và xử lý bảo trì |
 | 10A | [920086f](https://github.com/HaoLek5/RentalPlatform/commit/920086f1fbf9a5ddcd1eaad114acfda6f75d895a) | Cư dân báo hỏng và theo dõi yêu cầu |
 | 9E | [f0f98a6](https://github.com/HaoLek5/RentalPlatform/commit/f0f98a62e016a000d0091d048fc13679de4ce8a3) | Thanh lý và lưu biên bản |

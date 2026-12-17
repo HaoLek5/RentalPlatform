@@ -10,6 +10,7 @@ import { property, type Tx } from "../properties/unit-store";
 import { collect } from "../meters/usage.service";
 import { shift } from "../meters/usage-calculation";
 import { compute, windowFor, overlap } from "./calculate";
+import { availableRepairs, selectedRepairs } from "../maintenance/collection";
 
 export const select = {
   id: true,
@@ -118,7 +119,16 @@ export async function preview(
       ),
     );
   }
-  return compute(c, input, usage);
+  const repairs = await availableRepairs(tx, id, excludeDraft);
+  return {
+    ...compute(
+      c,
+      input,
+      usage,
+      selectedRepairs(repairs, input.repairIds ?? []),
+    ),
+    repairs,
+  };
 }
 
 @Injectable()

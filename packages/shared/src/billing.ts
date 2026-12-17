@@ -21,6 +21,7 @@ export const extraCharge = z.strictObject({
 });
 export const previewInput = z.strictObject({
   period: billMonth,
+  repairIds: z.array(z.uuid()).max(100).optional(),
   manual: z
     .array(z.strictObject({ feeId: z.uuid(), amount }))
     .max(100)
@@ -38,6 +39,7 @@ export const billLine = z.object({
     "SERVICE",
     "ELECTRICITY",
     "WATER",
+    "MAINTENANCE",
     "SURCHARGE",
     "DISCOUNT",
   ]),
@@ -48,6 +50,7 @@ export const billLine = z.object({
   unitLabel: z.string(),
   unitPrice: z.string(),
   amount: z.string(),
+  maintenanceRequestId: z.uuid().optional(),
   rentPeriodId: z.uuid().optional(),
   contractServiceId: z.uuid().optional(),
   startReadingId: z.uuid().optional(),
@@ -66,7 +69,13 @@ export const billLine = z.object({
     factors: z.array(z.string()).optional(),
   }),
 });
+export const repairCharge = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  amount: z.string(),
+});
 export const billPreview = z.object({
+  repairs: z.array(repairCharge).optional(),
   contract: billTarget,
   period: billMonth,
   dueDate: z.iso.date(),

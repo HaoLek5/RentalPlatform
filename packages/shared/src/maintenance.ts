@@ -90,3 +90,19 @@ export const repairChange = z.discriminatedUnion("action", [
   }),
 ]);
 export type RepairChange = z.infer<typeof repairChange>;
+export const repairResponse = z.discriminatedUnion("action", [
+  z.strictObject({ ...changeVersion, action: z.literal("CLOSE") }),
+  z.strictObject({
+    ...changeVersion,
+    action: z.literal("REOPEN"),
+    reason: message,
+  }),
+]);
+export type RepairResponse = z.infer<typeof repairResponse>;
+export const repairHistory = z.array(
+  z.object({
+    action: z.string(),
+    at: z.iso.datetime(),
+    note: z.string().nullable(),
+  }),
+);

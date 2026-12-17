@@ -1,4 +1,5 @@
 "use client";
+import { RepairHistory } from "@/components/repair-history";
 import { RepairCosts } from "@/components/repair-costs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -160,8 +161,13 @@ function Request({ r }: { r: OwnerRepair }) {
         )}
         <small>Cập nhật {stamp(r.updatedAt)}</small>
         <Actions key={r.updatedAt} r={r} />
-        {open && r.status === "RESOLVED" && (
-          <RepairCosts contractId={r.contractId} requestId={r.id} />
+        <RepairHistory contractId={r.contractId} row={r} />
+        {open && (r.status === "RESOLVED" || r.status === "CLOSED") && (
+          <RepairCosts
+            contractId={r.contractId}
+            requestId={r.id}
+            closed={r.status === "CLOSED"}
+          />
         )}
       </div>
     </details>

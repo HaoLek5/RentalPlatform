@@ -3,6 +3,7 @@ import { ConflictException } from "@nestjs/common";
 import type { SettlementInput } from "@rent/shared";
 import type { Tx } from "../properties/unit-store";
 import type { planFor } from "./settlement-plan";
+import { markRepair } from "../maintenance/collection";
 
 export async function postSettlement(
   tx: Tx,
@@ -79,6 +80,25 @@ export async function postSettlement(
       if (left)
         throw new ConflictException("Không thể đối chiếu phiếu thu gốc.");
     }
+  }
+  for (const repair of plan.repairs ?? []) {
+    await markRepair(
+      tx,
+      owner,
+      contractId,
+      repair.id,
+      repair.amount,
+      "DEDUCTED_FROM_DEPOSIT",
+    );
+    await tx.depositTransaction.create({
+      data: {
+        ...base,
+        type: "DEDUCTED",
+        amount: repair.amount,
+        reason: repair.name,
+        maintenanceRequestId: repair.id,
+      },
+    });
   }
   if (plan.cost)
     await tx.depositTransaction.create({

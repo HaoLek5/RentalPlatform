@@ -415,6 +415,86 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       });
     },
   );
+  await t.test(
+    "10D · reporter reopens and closes, automatic close skips disputed charges",
+    async () => {
+      const [ticket] = await read(call(path, other));
+      const response = path + "/" + ticket.id + "/response";
+      const history = path + "/" + ticket.id + "/history";
+      const sendReply = (payload, actor = other) =>
+        call(response, actor, "PATCH", payload);
+      const reopen = {
+        action: "REOPEN",
+        updatedAt: ticket.updatedAt,
+        reason: "Vẫn rò nước",
+      };
+      await read(sendReply(reopen, rep), 404);
+      await read(sendReply(reopen, mine), 404);
+      await read(sendReply({ ...reopen, reason: " " }), 400);
+      const reopened = await read(sendReply(reopen));
+      assert.equal(reopened.status, "REOPENED");
+      const step = async (data) =>
+        read(
+          call("/maintenance/" + ticket.id, mine, "PATCH", {
+            ...data,
+            updatedAt: (await read(call(path, other)))[0].updatedAt,
+          }),
+        );
+      await step({ action: "START" });
+      const resolved = await step({
+        action: "RESOLVE",
+        note: "Đã kiểm tra lần hai",
+      });
+      const close = () =>
+        sendReply({ action: "CLOSE", updatedAt: resolved.updatedAt });
+      const results = await Promise.all([close(), close()]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      await read(call(history, rep), 404);
+      const events = await read(call(history, mine));
+      assert.equal(events.at(-1).action, "MAINTENANCE_CLOSE");
+      assert.ok(events.some((e) => e.note === reopen.reason));
+      const { RepairClosure } =
+        await import("../dist/maintenance/repair-closure.js");
+      const worker = new RepairClosure(db);
+      const seed = (hours, costStatus) =>
+        db.maintenanceRequest.create({
+          data: {
+            contractId: c.id,
+            reportedById: user.id,
+            title: "Kiểm tra",
+            description: "Bếp",
+            category: "OTHER",
+            location: "UNIT",
+            status: "RESOLVED",
+            costStatus,
+            resolvedAt: new Date(Date.now() - hours * 3600000),
+          },
+        });
+      const expired = await seed(73, "NOT_REQUIRED"),
+        recent = await seed(71, "NOT_REQUIRED"),
+        disputed = await seed(74, "DISPUTED"),
+        pending = await seed(75, "PENDING_CONFIRMATION");
+      const status = async (r) =>
+        (await db.maintenanceRequest.findUniqueOrThrow({ where: { id: r.id } }))
+          .status;
+      worker.onModuleInit();
+      try {
+        for (let i = 0; i < 60 && (await status(expired)) !== "CLOSED"; i++)
+          await new Promise((resolve) => setTimeout(resolve, 50));
+      } finally {
+        worker.onModuleDestroy();
+      }
+      assert.equal(await status(expired), "CLOSED");
+      for (const r of [recent, disputed, pending])
+        assert.equal(await status(r), "RESOLVED");
+      assert.equal(
+        await db.auditLog.count({
+          where: { entityId: expired.id, action: "MAINTENANCE_AUTO_CLOSE" },
+        }),
+        1,
+      );
+    },
+  );
   await t.test("Membership and actual handover end tenant access", async () => {
     await db.contractMember.update({
       where: { id: m.id },
@@ -441,6 +521,6 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
     });
     await read(send(rep), 404);
     await read(call(path, rep), 404);
-    assert.equal((await read(call(path, mine))).length, 2);
+    assert.equal((await read(call(path, mine))).length, 6);
   });
 });

@@ -6,6 +6,7 @@ import { ledger, balances } from "../billing/ledger";
 import { shift } from "../meters/usage-calculation";
 import type { Tx } from "../properties/unit-store";
 import { book } from "./deposits.service";
+import { availableRepairs } from "../maintenance/collection";
 type Plan = SettlementView["plan"];
 const month = (date: Date) => date.toISOString().slice(0, 7);
 const positive = (n: bigint) => (n > 0n ? n : 0n);
@@ -119,7 +120,15 @@ export async function planFor(tx: Tx, owner: string, id: string) {
       refund: String(overpaid),
     });
   }
+  const repairs = await availableRepairs(tx, id);
+  const due = repairs.reduce((sum, r) => sum + BigInt(r.amount), 0n);
+  if (due > held)
+    blockers.push(
+      "Cọc sau bù nợ không đủ trả bảo trì. Đưa khoản đã xác nhận vào hóa đơn trước khi quyết toán.",
+    );
+  else held -= due;
   const plan: Plan = {
+    ...(repairs.length ? { repairs } : {}),
     bills,
     deposit,
     returnDeposit: String(held),

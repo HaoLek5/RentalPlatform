@@ -72,6 +72,12 @@ Sau thanh lý, API trả biên bản đã lưu, chặn ghi sổ hoặc thu thêm
 
 `GET /api/leases/{id}/maintenance/costs` trả các trường chi phí tách biệt với ảnh và mô tả báo hỏng. `PATCH /api/leases/{id}/maintenance/{requestId}/cost` nhận hành động PROPOSE, CONFIRM hoặc DISPUTE kèm updatedAt. [Dịch vụ chi phí](../apps/api/src/maintenance/repair-costs.ts) khóa hợp đồng, kiểm tra chủ sở hữu, liên kết của đại diện và phiên bản yêu cầu trước khi cập nhật. Ghi số tiền, trạng thái, nhật ký và thông báo trong một giao dịch. Căn cứ và lý do phản đối lấy từ AuditLog. Chưa phát sinh InvoiceItem hoặc DepositTransaction.
 
+## Hoàn tất bảo trì 10D
+
+[Collection](../apps/api/src/maintenance/collection.ts) kiểm tra trạng thái, số tiền đã xác nhận và liên kết InvoiceItem, DepositTransaction. Hóa đơn nhận repairIds và tính lại trên máy chủ. Mỗi khoản giữ mã yêu cầu gốc. Ghi sổ quyết toán lưu các khoản này trong settlementSnapshot và tạo bút toán trừ cọc trong cùng giao dịch.
+
+[RepairClosure](../apps/api/src/maintenance/repair-closure.ts) xử lý PATCH response và GET history dưới `/api/leases/{id}/maintenance/{requestId}`. API quét khi khởi động và mỗi phút, tối đa 100 yêu cầu mỗi lượt. Điều kiện cập nhật kiểm tra phiên bản và trạng thái trước khi ghi nhật ký và thông báo.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

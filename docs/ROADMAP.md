@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 10C. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 10. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -26,14 +26,14 @@
 | 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã chốt |
 | 9E | Thanh lý và lưu lịch sử sau khi đã giải phóng phòng ở 9C | Đã chốt |
 
-## Phase 10 · Đã duyệt nghiệp vụ bảo trì
+## Phase 10 · Đã chốt nghiệp vụ bảo trì
 
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
 | 10A | Cư dân báo hỏng, đính kèm ảnh và theo dõi yêu cầu | Đã chốt |
 | 10B | Chủ trọ tiếp nhận, xử lý và cập nhật tiến độ | Đã chốt |
 | 10C | Phân bổ, xác nhận chi phí và xử lý tranh chấp | Đã chốt |
-| 10D | Tích hợp hóa đơn và cọc, đóng yêu cầu, lưu lịch sử | Đã duyệt, chưa triển khai |
+| 10D | Tích hợp hóa đơn và cọc, đóng yêu cầu, lưu lịch sử | Đã chốt |
 
 ## Phần còn lại của MVP
 

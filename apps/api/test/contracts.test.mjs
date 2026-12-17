@@ -1158,6 +1158,24 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           { cost: { amount: "3000001", reason: "Quá cọc", evidence: "BB" } },
           409,
         );
+        const repair = paid
+          ? await db.maintenanceRequest.create({
+              data: {
+                contractId,
+                reportedById: user.id,
+                title: "Vòi nước",
+                description: "Bếp",
+                category: "PLUMBING",
+                location: "UNIT",
+                status: "CLOSED",
+                costStatus: "CONFIRMED",
+                tenantCost: 120000,
+                totalCost: 200000,
+                costConfirmedById: user.id,
+                costConfirmedAt: new Date(),
+              },
+            })
+          : null;
         const exception = { reason: "Không liên hệ được", evidence: "BB-1" };
         if (paid) {
           await act("PROPOSE");
@@ -1195,7 +1213,8 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           plan.bills.map((b) => b.offset),
           ["300000", paid ? "0" : "400000"],
         );
-        assert.equal(plan.refund, paid ? "4000000" : "0");
+        assert.equal(plan.refund, paid ? "3880000" : "0");
+        if (repair) assert.equal(plan.repairs[0].id, repair.id);
         assert.equal(plan.outstanding, paid ? "0" : "1100000");
         const apply = () =>
           post(path, {
@@ -1221,6 +1240,26 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           debt.find((i) => i.id === final.id).payments.remaining,
           plan.outstanding,
         );
+        if (repair) {
+          assert.equal(
+            await db.depositTransaction.count({
+              where: {
+                maintenanceRequestId: repair.id,
+                type: "DEDUCTED",
+                amount: 120000,
+              },
+            }),
+            1,
+          );
+          assert.equal(
+            (
+              await db.maintenanceRequest.findUniqueOrThrow({
+                where: { id: repair.id },
+              })
+            ).costStatus,
+            "DEDUCTED_FROM_DEPOSIT",
+          );
+        }
         const beforeClose = await view();
         assert.equal(beforeClose.liquidation.debt, plan.outstanding);
         assert.equal(beforeClose.liquidation.balance, "0");

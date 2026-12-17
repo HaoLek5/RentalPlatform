@@ -114,6 +114,13 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Khi phản đối phải ghi lý do. Muốn thu tiền sau phản đối phải gửi lại đề xuất và được xác nhận. Mọi xác nhận dùng phiên bản mới nhất. Khoản đã xác nhận bị khóa. Việc thu qua hóa đơn hoặc cọc thuộc 10D.
 - Bản nghiệm thu giới hạn thay đổi chi phí trong thời gian hợp đồng đang thuê. Xử lý chuyển tiếp khi trả phòng hoặc đổi đại diện còn cần chốt.
 
+### Phạm vi đã chốt 10D
+
+- Người gửi đang ở xác nhận kết quả hoặc yêu cầu sửa lại kèm lý do. Mở lại chuyển sang REOPENED. Lần báo đã xử lý tiếp theo bắt đầu lại mốc 72 giờ. Người gửi và chủ trọ xem lịch sử theo quyền của 10A.
+- Chi phí đang chờ xác nhận hoặc tranh chấp chặn đóng thủ công và tự động. Chỉ chọn khoản đã xác nhận, có số tiền người thuê trả dương và yêu cầu ở trạng thái RESOLVED hoặc CLOSED.
+- Hóa đơn nháp giữ chỗ cho khoản đã chọn. Khi phát hành, chuyển sang BILLED. Hủy hóa đơn theo điều kiện hiện có sẽ giải phóng khoản này. Khoản chưa đưa vào hóa đơn được đề xuất trừ cọc sau khi bù công nợ và trước chi phí nhập tay. Nếu cọc không đủ, cần đưa khoản bảo trì vào hóa đơn trước khi quyết toán.
+- Chặn thu trùng theo mã yêu cầu. Phụ thu hoặc chi phí nhập tay không có mã liên kết cần được chủ trọ đối chiếu riêng.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

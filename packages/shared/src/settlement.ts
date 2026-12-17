@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { repairCharge } from "./billing";
 const note = z.string().trim().min(1).max(500);
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const cost = z.strictObject({
@@ -34,6 +35,7 @@ export const settlementInput = z.discriminatedUnion("action", [
 ]);
 export type SettlementInput = z.infer<typeof settlementInput>;
 export const settlementPlan = z.object({
+  repairs: z.array(repairCharge).optional(),
   bills: z.array(
     z.object({
       id: z.uuid(),

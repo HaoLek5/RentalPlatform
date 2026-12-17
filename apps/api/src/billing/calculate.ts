@@ -43,6 +43,7 @@ export function compute(
   c: Rental,
   input: PreviewInput,
   usage: Map<string, UsageRow[]>,
+  repairs: NonNullable<BillPreview["repairs"]> = [],
 ): BillPreview {
   const { period } = input;
   const current = windowFor(period);
@@ -329,6 +330,19 @@ export function compute(
       );
     });
   }
+  for (const r of repairs)
+    add(
+      {
+        type: "MAINTENANCE",
+        name: r.name,
+        maintenanceRequestId: r.id,
+        unitPrice: r.amount,
+        unitLabel: "lần",
+        ...dates(current),
+        calculationSnapshot: { basis: "MAINTENANCE" },
+      },
+      new D(1),
+    );
   if (!lines.length && !manualFees.length && !problems.size)
     fail("Không có khoản thu thuộc kỳ này.");
   for (const extra of input.extras) {

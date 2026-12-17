@@ -36,7 +36,8 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
 import { parseInput } from "../parse-input";
 import { MaintenanceService } from "./maintenance.service";
-import { costDecision } from "@rent/shared";
+import { costDecision, repairResponse } from "@rent/shared";
+import { RepairClosure } from "./repair-closure";
 import { RepairCosts } from "./repair-costs";
 
 type Actor = { user: { id: string } };
@@ -52,7 +53,43 @@ class MaintenanceController {
   constructor(
     private service: MaintenanceService,
     private costs: RepairCosts,
+    private closure: RepairClosure,
   ) {}
+  @Get(":requestId/history")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Lịch sử xử lý báo hỏng" })
+  async history(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("requestId", ParseUUIDPipe) requestId: string,
+  ) {
+    return { data: await this.closure.history(user.id, id, requestId) };
+  }
+  @Patch(":requestId/response")
+  @ApiOperation({
+    summary: "Người báo hỏng xác nhận kết quả hoặc yêu cầu xử lý lại",
+  })
+  @ApiBody({
+    schema: z.toJSONSchema(repairResponse, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  async respond(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("requestId", ParseUUIDPipe) requestId: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.closure.reply(
+        user.id,
+        id,
+        requestId,
+        parseInput(repairResponse, body),
+      ),
+    };
+  }
   @Get("costs")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({
@@ -200,6 +237,7 @@ class OwnerMaintenanceController {
     OwnerGuard,
     MaintenanceService,
     RepairCosts,
+    RepairClosure,
     { provide: ImageStore, useClass: LocalImageStore },
   ],
 })
