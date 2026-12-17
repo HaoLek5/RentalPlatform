@@ -21,7 +21,7 @@
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
 | 9A | Thu cọc nhiều lần, thu bổ sung và đảo giao dịch có lý do | Đã chốt |
-| 9B | Gia hạn bằng hợp đồng kế tiếp và chuyển số dư cọc | Đã duyệt, chưa triển khai |
+| 9B | Gia hạn bằng hợp đồng kế tiếp và chuyển số dư cọc | Đã chốt |
 | 9C | Thông báo trả phòng và bàn giao thực tế | Đã duyệt, chưa triển khai |
 | 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã duyệt, chưa triển khai |
 | 9E | Thanh lý, giải phóng phòng và lưu lịch sử | Đã duyệt, chưa triển khai |

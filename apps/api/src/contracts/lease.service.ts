@@ -4,7 +4,9 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@rent/database";
-import { validateDraft } from "@rent/shared";
+import { validateDraft, type CarryInput } from "@rent/shared";
+import { previous, carryForward } from "./renewal";
+import { book } from "./deposits.service";
 import { Database } from "../database";
 import {
   unit,
@@ -51,7 +53,24 @@ export class LeaseService {
       isolationLevel: "RepeatableRead",
     });
   }
-  transition(ownerId: string, id: string, updatedAt: string, moveIn?: string) {
+  carryPreview(owner: string, id: string) {
+    return this.db.$transaction(async (tx) => {
+      const { c } = await locked(tx, owner, id);
+      if (c.status !== "SCHEDULED")
+        throw new ConflictException("Hợp đồng không ở trạng thái chờ.");
+      const old = await previous(tx, owner, c);
+      const { balance } = await book(tx, owner, old.id);
+      const { missing } = await book(tx, owner, id);
+      return { balance, missing, code: old.code };
+    });
+  }
+  transition(
+    ownerId: string,
+    id: string,
+    updatedAt: string,
+    moveIn?: string,
+    carry?: CarryInput,
+  ) {
     return this.db.$transaction(
       async (tx) => {
         const { parent, view, c } = await locked(tx, ownerId, id);
@@ -69,6 +88,16 @@ export class LeaseService {
           throw new ConflictException(
             "Ngày nhận phải từ ngày bắt đầu thuê đến hôm nay.",
           );
+        if (c.previousContractId) {
+          if (actual) {
+            if (+actual !== +c.startDate)
+              throw new ConflictException(
+                "Ngày chuyển tiếp phải đúng ngày kết thúc kỳ trước.",
+              );
+            await carryForward(tx, ownerId, c, carry);
+          } else await previous(tx, ownerId, c);
+        } else if (carry)
+          throw new ConflictException("Không có hợp đồng trước để chuyển cọc.");
         const history = await tx.contract.findMany({
           where: {
             unitId: c.unitId,

@@ -13,6 +13,14 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 9B · Nghiệm thu gia hạn
+
+1. Mở [Hợp đồng](http://localhost:3000/contracts). Chọn một hợp đồng đang thuê có ngày kết thúc và chưa xác nhận trả phòng. Mở **Gia hạn hợp đồng**, chọn ngày kết thúc mới hoặc để trống cho kỳ không thời hạn. Ngày bắt đầu kỳ mới bằng ngày kết thúc kỳ cũ.
+2. Chọn **Tạo nháp gia hạn**. Mở bản nháp vừa tạo, kiểm tra người ở, giá và phí cuối kỳ. Sửa giá thuê hoặc cọc khi cần, giữ đại diện chuyển tiếp rồi chọn **Xem và xác lập**. Gửi lời mời mới cho cư dân. Cọc vẫn nằm ở kỳ cũ đến khi chuyển tiếp.
+3. Nếu có điện nước theo đồng hồ, chốt mốc trả phòng của kỳ cũ đúng ngày chuyển tiếp tại [Đồng hồ](http://localhost:3000/meters). Với cùng loại dịch vụ tính theo đồng hồ, mốc cuối được chuyển thành mốc nhận của hợp đồng mới.
+4. Từ ngày bắt đầu kỳ mới, mở hợp đồng chờ bàn giao. Đối chiếu số dư hai sổ. Nếu dư, chọn giữ theo thỏa thuận hoặc xác nhận đã hoàn bằng tiền mặt hay chuyển khoản. Ghi rõ căn cứ. Chỉ chọn đã hoàn sau khi đã trả tiền thực tế.
+5. **Xác nhận chuyển tiếp** để kết thúc kỳ trước, kích hoạt kỳ mới và chuyển cọc cùng lúc. Mở sổ mới để kiểm tra số đang giữ và thu bổ sung nếu còn thiếu. Công nợ hóa đơn cũ vẫn thuộc hợp đồng cũ.
+
 ## Phase 9A · Nghiệm thu sổ tiền cọc
 
 1. Mở [Hợp đồng](http://localhost:3000/contracts) với tài khoản chủ trọ. Mở hợp đồng chờ bàn giao hoặc đang thuê, chọn **Mở sổ cọc**. Kiểm tra số yêu cầu, đã nhận, còn thiếu và đang giữ. Hợp đồng không yêu cầu cọc sẽ không có biểu mẫu thu.

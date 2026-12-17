@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Summary, Stay } from "@/components/lease-summary";
 import { RateForm } from "../services/rate-form";
 import { Deposits } from "./deposits";
+import { Renew, Carry } from "./renewal";
 import { authenticated, errorText } from "@/lib/session";
 import { field, secondary } from "../properties/labels";
 
@@ -120,7 +121,10 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
         <Summary lease={c} />
         <Deposits id={c.id} />
         <RateForm key={c.updatedAt} lease={c} />
-        {c.status === "SCHEDULED" ? (
+        {c.status === "ACTIVE" && <Renew lease={c} />}
+        {c.status === "SCHEDULED" && c.previousContractId ? (
+          <Carry lease={c} />
+        ) : c.status === "SCHEDULED" ? (
           <form
             className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {

@@ -36,6 +36,10 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 
 `GET` và `POST /api/leases/{id}/deposits` dùng [dịch vụ sổ cọc](../apps/api/src/contracts/deposits.service.ts). Khi ghi, khóa hợp đồng, kiểm tra chủ sở hữu và phiên bản theo số bút toán, rồi ghi DepositTransaction cùng AuditLog. UUID của yêu cầu làm ID giao dịch để gửi lại an toàn. Không xóa giao dịch gốc. Khi tính số dư, bỏ qua cả bút toán đã đảo và bút toán đảo tương ứng.
 
+## Gia hạn 9B
+
+`POST /api/leases/{id}/renew` tạo nháp với previousContractId. `GET /api/leases/{id}/carry` dùng ID kỳ mới để đối chiếu hai sổ. Khi bàn giao, [dịch vụ gia hạn](../apps/api/src/contracts/renewal.ts) kiểm tra lại liên kết, số tiền và mốc đồng hồ dưới khóa phòng và hợp đồng. Hai giao dịch TRANSFER_OUT và TRANSFER_IN có chung transferKey. Hoàn cọc dư được lưu ở kỳ cũ.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

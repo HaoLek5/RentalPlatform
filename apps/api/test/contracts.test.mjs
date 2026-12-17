@@ -666,4 +666,206 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test(
+    "9B linked renewal, stale balances, atomic transfer, surplus and shortfall",
+    async () => {
+      for (const mode of ["KEEP", "CASH", "SHORT"]) {
+        const room = await db.unit.create({
+          data: {
+            propertyId: property.id,
+            code: "REN" + mode,
+            area: 22,
+            maxOccupants: 2,
+            suggestedRent: 3000000,
+            suggestedDeposit: 1000000,
+          },
+        });
+        const prior = await db.contract.create({
+          data: {
+            unitId: room.id,
+            code: "OLD" + mode,
+            createdById: owner.id,
+            startDate: new Date(day),
+            actualMoveInDate: new Date(day),
+            endDate: new Date(today),
+            status: "ACTIVE",
+            rentTiming: "PREPAID",
+            rentProration: "ACTUAL_DAYS",
+            paymentDueDay: 5,
+            depositRequired: 1000000,
+            unitSnapshot: {
+              propertyName: "Test",
+              unitCode: room.code,
+              address: "Test",
+            },
+            landlordSnapshot: { fullName: "Owner" },
+          },
+        });
+        await db.contractRentPeriod.create({
+          data: {
+            contractId: prior.id,
+            monthlyRent: 3000000,
+            effectiveFrom: new Date(day),
+            effectiveTo: new Date(today),
+            confirmedAt: new Date(),
+          },
+        });
+        await db.contractMember.create({
+          data: {
+            contractId: prior.id,
+            residentId: b.id,
+            role: "PRIMARY",
+            moveInDate: new Date(day),
+            moveOutDate: new Date(today),
+            residentSnapshot: { fullName: "Test" },
+          },
+        });
+        await db.contractService.create({
+          data: {
+            contractId: prior.id,
+            effectiveFrom: new Date(day),
+            effectiveTo: new Date(today),
+            category: "INTERNET",
+            name: "Wifi",
+            billingMethod: "FIXED",
+            billingTiming: "PREPAID",
+            prorationPolicy: "ACTUAL_DAYS",
+            unitLabel: "tháng",
+            unitPrice: 50000,
+          },
+        });
+        if (mode === "SHORT")
+          await db.contractService.create({
+            data: {
+              ...water,
+              contractId: prior.id,
+              effectiveFrom: new Date(day),
+              effectiveTo: new Date(today),
+            },
+          });
+        const base = "/leases/" + prior.id;
+        await read(
+          post(base + "/deposits", {
+            action: "RECEIVE",
+            amount: "1000000",
+            key: randomUUID(),
+            method: "CASH",
+            revision: 0,
+          }),
+        );
+        const renew = (actor = mine) =>
+          post(
+            base + "/renew",
+            { endDate: null, updatedAt: prior.updatedAt.toISOString() },
+            actor,
+          );
+        await read(renew(other), 404);
+        const draft = await read(renew());
+        await read(renew(), 409);
+        assert.equal(draft.startDate, today);
+        assert.equal(draft.members[0].residentId, b.id);
+        assert.ok(draft.fees.some((f) => f.name === "Wifi"));
+        const depositRequired = mode === "SHORT" ? "1200000" : "750000";
+        const edit = {
+          ...data,
+          unitId: room.id,
+          startDate: today,
+          endDate: null,
+          monthlyRent: "3200000",
+          depositRequired,
+          members: draft.members,
+          fees: draft.fees,
+          updatedAt: draft.updatedAt,
+        };
+        const changed = await read(
+          call("/contracts/" + draft.id, mine, "PUT", edit),
+        );
+        const next = await read(establish(changed));
+        assert.equal(next.previousContractId, prior.id);
+        assert.equal(next.monthlyRent, "3200000");
+        const path = "/leases/" + draft.id;
+        const { balance, missing } = await read(call(path + "/carry", mine));
+        const move = (carry) =>
+          post(path + "/move-in", {
+            actualMoveInDate: today,
+            updatedAt: next.updatedAt,
+            carry,
+          });
+        await read(move({ balance: "0", missing }), 409);
+        if (mode !== "SHORT") await read(move({ balance, missing }), 409);
+        assert.equal(
+          (await db.contract.findUnique({ where: { id: prior.id } })).status,
+          "ACTIVE",
+        );
+        const carry = {
+          balance,
+          missing,
+          ...(mode === "SHORT"
+            ? {}
+            : { surplus: mode, agreement: "Đã đối chiếu" }),
+        };
+        if (mode === "SHORT") {
+          await read(move(carry), 409);
+          const meter = await db.meter.create({
+            data: {
+              unitId: room.id,
+              type: "WATER",
+              installedAt: new Date(day),
+              initialValue: 0,
+            },
+          });
+          await db.meterReading.create({
+            data: {
+              meterId: meter.id,
+              contractId: prior.id,
+              readingType: "MOVE_OUT",
+              readingAt: new Date(today + "T00:00:00+07:00"),
+              submittedValue: 50,
+              approvedValue: 50,
+              status: "APPROVED",
+              submittedById: owner.id,
+              approvedById: owner.id,
+              approvedAt: new Date(),
+              source: "LANDLORD",
+            },
+          });
+        }
+        const results = await Promise.all([move(carry), move(carry)]);
+        if (mode === "SHORT")
+          assert.equal(
+            await db.meterReading.count({
+              where: {
+                contractId: draft.id,
+                readingType: "MOVE_IN",
+                approvedValue: 50,
+              },
+            }),
+            1,
+          );
+        assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+        const book = await read(call(path + "/deposits", mine));
+        assert.equal(book.balance, mode === "CASH" ? "750000" : "1000000");
+        assert.equal(book.missing, mode === "SHORT" ? "200000" : "0");
+        const pair = await db.depositTransaction.findMany({
+          where: {
+            contractId: { in: [prior.id, draft.id] },
+            transferKey: { not: null },
+          },
+        });
+        assert.equal(pair.length, 2);
+        assert.equal(pair[0].transferKey, pair[1].transferKey);
+        assert.ok(pair[0].amount.equals(pair[1].amount));
+        assert.equal(
+          await db.depositTransaction.count({
+            where: { contractId: prior.id, type: "REFUNDED" },
+          }),
+          mode === "CASH" ? 1 : 0,
+        );
+        assert.equal(
+          (await db.contract.findUnique({ where: { id: prior.id } })).status,
+          "ENDED",
+        );
+      }
+    },
+  );
 });

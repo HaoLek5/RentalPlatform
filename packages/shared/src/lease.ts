@@ -2,7 +2,18 @@ import { z } from "zod";
 import { draftInput, feeInput } from "./contract";
 
 export const leaseVersion = z.strictObject({ updatedAt: z.iso.datetime() });
+export const renewalInput = leaseVersion.extend({
+  endDate: z.iso.date().nullable(),
+});
+export const carryInput = z.strictObject({
+  balance: z.string().regex(/^\d+$/),
+  missing: z.string().regex(/^\d+$/),
+  surplus: z.enum(["KEEP", "CASH", "BANK_TRANSFER"]).optional(),
+  agreement: z.string().trim().min(1).max(500).optional(),
+});
+export type CarryInput = z.infer<typeof carryInput>;
 export const handoverInput = leaseVersion.extend({
+  carry: carryInput.optional(),
   actualMoveInDate: z.iso.date(),
 });
 export const invitationInput = z.strictObject({
@@ -38,6 +49,7 @@ export const stay = z.object({
   role: z.enum(["PRIMARY", "MEMBER"]),
 });
 export const ownerLease = leaseTerms.extend({
+  previousContractId: z.uuid().nullable(),
   members: z.array(
     stay.extend({
       id: z.uuid(),

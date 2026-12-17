@@ -6,7 +6,12 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
-import { validateDraft, type DraftInput, type DraftView } from "@rent/shared";
+import {
+  draftInput,
+  validateDraft,
+  type DraftInput,
+  type DraftView,
+} from "@rent/shared";
 import { Database } from "../database";
 import { checkLinks } from "../services/catalog";
 import {
@@ -155,10 +160,18 @@ export class ContractsService {
   }
   save(
     ownerId: string,
-    input: DraftInput,
+    source:
+      | DraftInput
+      | { previousId: string; updatedAt: string; endDate: string | null },
     edit?: { id: string; updatedAt: string },
   ) {
     return this.db.$transaction(async (tx) => {
+      const previousContractId =
+        "previousId" in source ? source.previousId : undefined;
+      const input =
+        "previousId" in source
+          ? await renewalDraft(tx, ownerId, source)
+          : source;
       const {
         unitId,
         startDate,
@@ -191,9 +204,17 @@ export class ContractsService {
       if (edit) {
         const row = await tx.contract.findFirst({
           where: { ...scope(ownerId), unitId, id: edit.id },
-          select: { updatedAt: true },
+          select: {
+            updatedAt: true,
+            previousContractId: true,
+            startDate: true,
+          },
         });
         if (!row) throw missing();
+        if (row.previousContractId && day(row.startDate) !== startDate)
+          throw new ConflictException(
+            "Kỳ gia hạn phải nối tiếp hợp đồng trước.",
+          );
         version(row.updatedAt, edit.updatedAt);
         contractId = edit.id;
         const changed = await tx.contract.updateMany({
@@ -208,6 +229,7 @@ export class ContractsService {
       } else {
         const created = await tx.contract.create({
           data: {
+            previousContractId,
             ...data,
             unitId,
             createdById: ownerId,
@@ -247,4 +269,91 @@ export class ContractsService {
       return read(tx, ownerId, contractId);
     });
   }
+}
+
+async function renewalDraft(
+  tx: Tx,
+  owner: string,
+  request: { previousId: string; updatedAt: string; endDate: string | null },
+) {
+  const id = request.previousId;
+  const where = {
+    id,
+    createdById: owner,
+    unit: { property: { ownerId: owner } },
+  };
+  const link = await tx.contract.findFirst({ where, select: { unitId: true } });
+  if (!link) throw missing();
+  await unit(tx, owner, link.unitId, true);
+  await tx.$queryRaw`SELECT id FROM "Contract" WHERE id=${id}::uuid FOR UPDATE`;
+  const old = await tx.contract.findFirstOrThrow({
+    where,
+    include: {
+      contractMemberAsContract: true,
+      contractServiceAsContract: true,
+      contractRentPeriodAsContract: true,
+    },
+  });
+  version(old.updatedAt, request.updatedAt);
+  if (
+    old.status !== "ACTIVE" ||
+    !old.endDate ||
+    old.confirmedMoveOutDate ||
+    old.actualMoveOutDate
+  )
+    throw new ConflictException(
+      "Cần hợp đồng đang thuê có ngày kết thúc và chưa chốt trả phòng.",
+    );
+  if (
+    await tx.contract.count({
+      where: { previousContractId: id, status: { not: "CANCELLED" } },
+    })
+  )
+    throw new ConflictException(
+      "Đã có hợp đồng kế tiếp. Hãy mở lại bản hiện có.",
+    );
+  const until = old.endDate,
+    startDate = day(until),
+    endDate = request.endDate;
+  const last = (r: { effectiveFrom: Date; effectiveTo: Date | null }) =>
+    r.effectiveFrom < until && (!r.effectiveTo || r.effectiveTo >= until);
+  const rent = old.contractRentPeriodAsContract.find(last);
+  const parsed = draftInput.safeParse({
+    unitId: old.unitId,
+    startDate,
+    endDate,
+    monthlyRent: rent?.monthlyRent.toFixed(),
+    depositRequired: old.depositRequired.toFixed(),
+    rentTiming: old.rentTiming,
+    rentProration: old.rentProration,
+    paymentDueDay: old.paymentDueDay,
+    terms: old.terms,
+    members: old.contractMemberAsContract
+      .filter(
+        (m) =>
+          m.moveInDate < until && (!m.moveOutDate || m.moveOutDate >= until),
+      )
+      .map((m) => ({
+        residentId: m.residentId,
+        role: m.role,
+        moveInDate: startDate,
+        moveOutDate: endDate,
+      })),
+    fees: old.contractServiceAsContract.filter(last).map((f) => ({
+      serviceId: f.serviceId ?? undefined,
+      name: f.name,
+      category: f.category,
+      billingMethod: f.billingMethod,
+      unitPrice: f.unitPrice.toFixed(),
+      quantity: f.quantity?.toFixed() ?? null,
+      unitLabel: f.unitLabel,
+      prorationPolicy: f.prorationPolicy,
+      billingTiming: f.billingTiming,
+    })),
+  });
+  if (!parsed.success)
+    throw new ConflictException(
+      "Kiểm tra lại giá, thành viên và phí cuối kỳ trước khi gia hạn.",
+    );
+  return parsed.data;
 }

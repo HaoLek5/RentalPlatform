@@ -12,7 +12,7 @@ const conflict = () =>
   new ConflictException(
     "Sổ cọc đã thay đổi hoặc giao dịch bị trùng. Hãy tải lại để đối chiếu.",
   );
-async function book(tx: Tx, owner: string, id: string) {
+export async function book(tx: Tx, owner: string, id: string) {
   const c = await tx.contract.findFirst({
     where: {
       id,

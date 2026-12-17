@@ -84,6 +84,7 @@ function common(c: Lease) {
 export function ownerView(c: Lease, ownerId: string): OwnerLease {
   return {
     ...common(c),
+    previousContractId: c.previousContractId,
     members: c.contractMemberAsContract.map((m) => {
       if (m.resident.ownerId !== ownerId) throw new NotFoundException();
       const expiresAt = m.residentInvitationAsContractMember[0]?.expiresAt;

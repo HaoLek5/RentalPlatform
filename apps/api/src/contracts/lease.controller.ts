@@ -15,6 +15,7 @@ import { z } from "zod";
 import {
   leaseVersion,
   depositAction,
+  renewalInput,
   handoverInput,
   invitationInput,
   inviteRecipient,
@@ -24,6 +25,7 @@ import { AuthGuardrails } from "../auth/rate.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { LeaseService } from "./lease.service";
+import { ContractsService } from "./contracts.service";
 import { DepositsService } from "./deposits.service";
 import { InvitationService } from "./invitation.service";
 type Actor = { user: { id: string } };
@@ -44,7 +46,32 @@ export class LeaseController {
     private service: LeaseService,
     private invites: InvitationService,
     private deposits: DepositsService,
+    private contracts: ContractsService,
   ) {}
+  @Post("leases/:id/renew")
+  @HttpCode(200)
+  @body(renewalInput)
+  @ApiOperation({
+    summary: "Tạo hợp đồng kế tiếp dạng nháp, kế thừa điều kiện cuối kỳ",
+  })
+  async renew(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.contracts.save(user.id, {
+        previousId: id,
+        ...parseInput(renewalInput, input),
+      }),
+    };
+  }
+  @Get("leases/:id/carry")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Đối chiếu cọc hai kỳ trước khi chuyển tiếp" })
+  async carry(@Req() { user }: Actor, @Param("id", ParseUUIDPipe) id: string) {
+    return { data: await this.service.carryPreview(user.id, id) };
+  }
   @Get("leases/:id/deposits")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Sổ cọc của hợp đồng đã xác lập" })
@@ -114,6 +141,7 @@ export class LeaseController {
         id,
         data.updatedAt,
         data.actualMoveInDate,
+        data.carry,
       ),
     };
   }

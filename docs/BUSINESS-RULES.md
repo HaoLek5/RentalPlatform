@@ -64,6 +64,12 @@
 
 Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao hoặc đang thuê, tối đa phần cọc còn thiếu. Đã nhận là tổng tiền thu trực tiếp còn hiệu lực. Đang giữ là số dư sau các biến động. Còn thiếu là phần dương của cọc yêu cầu trừ số đang giữ.
 
+### Phạm vi đã chốt 9B
+
+- Hợp đồng trước đang thuê, có ngày kết thúc và chưa chốt trả phòng. Kỳ kế tiếp cùng phòng, bắt đầu đúng ngày kết thúc kỳ trước và giữ đại diện tại thời điểm chuyển tiếp. Không tự xác nhận lời mời cho kỳ mới.
+- Ví dụ kỳ cũ giữ 3 triệu, kỳ mới cần 2,5 triệu và đã nhận 500 nghìn thì còn thiếu 2 triệu. Chọn đã hoàn 1 triệu sẽ chuyển 2 triệu. Chọn giữ dư có thỏa thuận sẽ chuyển cả 3 triệu. Hai phương án đều đưa số dư cũ về 0.
+- Nếu số dư thay đổi trong khi đối chiếu, phải kiểm tra lại. Thiếu mốc cuối đồng hồ hoặc lỗi chuyển cọc làm hoàn tác toàn bộ bước bàn giao. Tiền chuyển nội bộ không tạo phiếu thu tiền thuê.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
