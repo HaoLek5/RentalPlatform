@@ -30,5 +30,6 @@ export const handoverRecord = z.object({
   inspection: z.string().nullable(),
   reason: z.string().nullable(),
   status: z.string(),
+  finalizedAt: z.iso.datetime().nullable(),
   deposit: z.string(),
 });

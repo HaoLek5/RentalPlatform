@@ -50,6 +50,12 @@ RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo.
 
 [Ghi sổ](../apps/api/src/contracts/settlement-post.ts) liên kết DEDUCTED với RECEIPT dùng DEPOSIT_OFFSET và PaymentAllocation. Hoàn thu thừa dùng REFUND liên kết phiếu thu gốc. Hoàn cọc dùng REFUNDED. Số dư hóa đơn bằng tổng gốc trừ điều chỉnh và trừ số đã thanh toán ròng. Sau khi áp dụng, khóa tạo và hủy hóa đơn cho hợp đồng. Trạng thái OUTSTANDING phản ánh nợ lúc quyết toán. Tra cứu nợ hiện tại ở sổ công nợ.
 
+## Thanh lý 9E
+
+`POST /api/leases/{id}/settlement` với hành động FINALIZE dùng cùng thứ tự khóa và kiểm tra phiên bản như 9D. [Đối chiếu thanh lý](../apps/api/src/contracts/liquidation.ts) tính lại số dư sau các phiếu thu bổ sung. Lưu biên bản vào settlementSnapshot.liquidation, ghi finalizedAt, AuditLog và thông báo cho đại diện liên kết trong một giao dịch. Phân biệt COMPLETED của quyết toán với finalizedAt của thanh lý.
+
+Sau thanh lý, API trả biên bản đã lưu, chặn ghi sổ hoặc thu thêm. Giao diện dùng chế độ in của trình duyệt để xuất riêng biên bản được chọn.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

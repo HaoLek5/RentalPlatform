@@ -4,7 +4,9 @@ import { today } from "../contracts/lease-view";
 import type { Tx } from "../properties/unit-store";
 
 export const closing = {
-  contractSettlementAsContract: { select: { settlementSnapshot: true } },
+  contractSettlementAsContract: {
+    select: { settlementSnapshot: true, finalizedAt: true },
+  },
 } as const;
 export const ledger = {
   contract: { select: closing },

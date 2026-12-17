@@ -997,7 +997,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   for (const paid of [true, false])
     await t.test(
       "9D · " + (paid ? "refund and dispute" : "partial offset and exception"),
-      async () => {
+      async (scenario) => {
         const start = new Date("2024-03-01"),
           last = new Date("2024-04-01"),
           end = new Date("2024-04-16");
@@ -1175,6 +1175,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           );
           await act("ACCEPT", mine, {}, 404);
           await act("DISPUTE", other, { reason: "Cần kiểm tra" });
+          await act("FINALIZE", mine, {}, 409);
           await act("EXCEPTION", mine, exception, 409);
           await act("PROPOSE", mine, {
             cost: { amount: "200000", reason: "Khóa", evidence: "BB-2" },
@@ -1189,6 +1190,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         }
         const { revision, plan, stage } = await view();
         assert.equal(stage, "ACCEPTED");
+        await act("FINALIZE", mine, {}, 409);
         assert.deepEqual(
           plan.bills.map((b) => b.offset),
           ["300000", paid ? "0" : "400000"],
@@ -1219,7 +1221,12 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           debt.find((i) => i.id === final.id).payments.remaining,
           plan.outstanding,
         );
+        const beforeClose = await view();
+        assert.equal(beforeClose.liquidation.debt, plan.outstanding);
+        assert.equal(beforeClose.liquidation.balance, "0");
+        assert.equal(beforeClose.liquidation.finalizedAt, null);
         if (!paid) {
+          await act("FINALIZE", mine, {}, 409);
           const collect = (amount) =>
             post("/invoices/" + final.id + "/receipts", {
               amount,
@@ -1235,6 +1242,83 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
             "0",
           );
         }
+        await scenario.test(
+          "9E · only owner can close a settled lease once and both parties retain the record",
+          async () => {
+            if (paid) await act("FINALIZE", other, {}, 404);
+            else
+              await read(
+                post(path, {
+                  action: "FINALIZE",
+                  revision: beforeClose.revision,
+                }),
+                409,
+              );
+            const extra = await db.depositTransaction.create({
+              data: {
+                contractId,
+                recordedById: owner.id,
+                amount: 1,
+                type: "ADDITIONAL",
+                transactionDate: new Date(),
+              },
+            });
+            await act("FINALIZE", mine, {}, 409);
+            await db.depositTransaction.create({
+              data: {
+                contractId,
+                recordedById: owner.id,
+                amount: 1,
+                type: "REVERSAL",
+                transactionDate: new Date(),
+                reversalOfId: extra.id,
+              },
+            });
+            const ready = await view();
+            assert.equal(ready.liquidation.debt, "0");
+            assert.deepEqual(ready.blockers, []);
+            const close = () =>
+              post(path, { action: "FINALIZE", revision: ready.revision });
+            const done = await Promise.all([close(), close()]);
+            assert.deepEqual(done.map((r) => r.status).sort(), [200, 409]);
+            const record = await view();
+            assert.ok(record.liquidation.finalizedAt);
+            assert.equal(record.plan.outstanding, plan.outstanding);
+            assert.equal(
+              (await read(call("/handovers", mine))).find(
+                (h) => h.id === contractId,
+              ).finalizedAt,
+              record.liquidation.finalizedAt,
+            );
+            if (paid)
+              assert.deepEqual(
+                (await view(other)).liquidation,
+                record.liquidation,
+              );
+            else await read(call(path, other), 404);
+            await act("FINALIZE", mine, {}, 409);
+            await act("PROPOSE", mine, {}, 409);
+            await read(
+              post("/invoices/" + final.id + "/receipts", {
+                amount: "1",
+                key: randomUUID(),
+                method: "CASH",
+              }),
+              409,
+            );
+            const row = await db.contractSettlement.findUniqueOrThrow({
+              where: { contractId },
+            });
+            assert.equal(row.status, "COMPLETED");
+            assert.equal(
+              await db.auditLog.count({
+                where: { entityId: row.id, action: "SETTLEMENT_FINALIZE" },
+              }),
+              1,
+            );
+            assert.deepEqual((await view()).liquidation, record.liquidation);
+          },
+        );
         assert.equal(
           await db.payment.count({ where: { contractId, type: "REFUND" } }),
           paid ? 1 : 0,

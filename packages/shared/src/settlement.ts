@@ -12,6 +12,7 @@ export const settlementInput = z.discriminatedUnion("action", [
     revision,
     cost: cost.optional(),
   }),
+  z.strictObject({ action: z.literal("FINALIZE"), revision }),
   z.strictObject({ action: z.literal("ACCEPT"), revision }),
   z.strictObject({ action: z.literal("DISPUTE"), revision, reason: note }),
   z.strictObject({
@@ -50,7 +51,22 @@ export const settlementPlan = z.object({
   refund: z.string(),
   outstanding: z.string(),
 });
+export const liquidationRecord = z.object({
+  landlord: z.string(),
+  representative: z.string(),
+  property: z.string(),
+  room: z.string(),
+  address: z.string(),
+  start: z.iso.date(),
+  end: z.iso.date(),
+  inspection: z.string(),
+  reason: z.string(),
+  debt: z.string(),
+  balance: z.string(),
+  finalizedAt: z.iso.datetime().nullable(),
+});
 export const settlementView = z.object({
+  liquidation: liquidationRecord.optional(),
   id: z.uuid(),
   code: z.string(),
   revision,

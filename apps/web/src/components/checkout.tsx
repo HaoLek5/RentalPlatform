@@ -201,14 +201,17 @@ export function Handovers({ owner }: { owner: string }) {
         >
           <summary className="cursor-pointer break-words font-semibold">
             {r.property} · {r.room} · {r.code} · {format(r.date)}
+            {r.finalizedAt && " · Đã thanh lý"}
           </summary>
           <p className="mt-3">
             Cọc lúc bàn giao {vnd(r.deposit)} ·{" "}
-            {r.status === "COMPLETED"
-              ? "Đã quyết toán"
-              : r.status === "OUTSTANDING"
-                ? "Đã ghi sổ, còn nợ khi quyết toán"
-                : "Chưa quyết toán"}
+            {r.finalizedAt
+              ? "Đã thanh lý"
+              : r.status === "COMPLETED"
+                ? "Đã quyết toán"
+                : r.status === "OUTSTANDING"
+                  ? "Đã ghi sổ, còn nợ khi quyết toán"
+                  : "Chưa quyết toán"}
           </p>
           <p className="break-words">Lý do · {r.reason}</p>
           <p className="whitespace-pre-wrap break-words">

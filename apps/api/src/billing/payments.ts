@@ -34,6 +34,8 @@ async function invoice(tx: Tx, id: string, actor: string, tenant = false) {
     include: ledger,
   });
   if (!row) throw missing();
+  if (row.contract.contractSettlementAsContract?.finalizedAt)
+    throw new ConflictException("Hợp đồng đã thanh lý.");
   if (tenant) {
     const scope = await tenantScope(tx, actor, row.contractId);
     if (

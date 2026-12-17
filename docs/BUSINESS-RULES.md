@@ -84,6 +84,12 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Đại diện tại thời điểm trả phòng có thể đồng ý hoặc phản đối. Khi có phản đối, chủ trọ phải gửi lại đề xuất và chờ đại diện đồng ý. Ngoại lệ theo BR31 lưu lý do và tham chiếu bằng chứng. Nếu số tiền thay đổi phải đối chiếu lại.
 - Hoàn cọc và tiền thu thừa cùng một lần, bằng tiền mặt hoặc chuyển khoản. Chủ trọ chỉ ghi sổ sau khi đã hoàn thực tế và có biên nhận. Nợ còn lại tiếp tục thu qua hóa đơn. Thanh lý thuộc 9E.
 
+### Phạm vi đã chốt 9E
+
+- Chỉ chủ trọ được xác nhận thanh lý sau khi đã bàn giao và ghi sổ. Kiểm tra xác nhận hoặc ngoại lệ hợp lệ của 9D, không còn phản đối, báo chuyển khoản chờ duyệt, dư nợ, thu thừa hoặc số dư cọc. Đối chiếu riêng từng hóa đơn. Không tự động thanh lý khi thu đủ tiền.
+- Khóa hồ sơ sau khi thanh lý. Giữ nguyên nợ tại thời điểm quyết toán, ghi riêng số dư tại thời điểm thanh lý. Phòng đã được giải phóng từ bước bàn giao 9C. Thanh lý không thay đổi tình trạng cho thuê hiện tại.
+- Chủ trọ và tài khoản đại diện đã xác nhận, còn liên kết tại kỳ bàn giao được xem và in biên bản. Chỉ lưu tên các bên, thông tin phòng, ngày ở thực tế, hiện trạng và kết quả quyết toán cần thiết cho biên bản. Không in mã giao dịch ngân hàng hay dữ liệu liên hệ.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

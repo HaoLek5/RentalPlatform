@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 9E · Nghiệm thu thanh lý
+
+1. Dùng hợp đồng mẫu đã ghi sổ 9D. Vào [Hợp đồng](http://localhost:3000/contracts) → **Đã nhận lại phòng** → mở hồ sơ → **Xem quyết toán**. Đối chiếu số nợ lúc quyết toán và số nợ hiện tại.
+2. Nếu còn nợ, thu đủ trên các hóa đơn rồi chọn **Cập nhật số liệu**. Kiểm tra số dư cọc bằng 0 và không có tranh chấp. Việc thu đủ không tự động thanh lý.
+3. Chọn **Kiểm tra và thanh lý hợp đồng**. Đối chiếu thông tin, tích ô đồng ý khóa hồ sơ, chọn **Xác nhận thanh lý**. Thao tác không thể hoàn tác. Chỉ thử trên dữ liệu mẫu.
+4. Mở lại hồ sơ đã thanh lý từ trang chủ trọ và từ [Hợp đồng của tôi](http://localhost:3000/tenancy) bằng tài khoản đại diện. Chọn **In biên bản / Lưu PDF** và chọn máy in hoặc lưu PDF trong trình duyệt. Kiểm tra chỉ có biên bản đã chọn xuất hiện trên bản in.
+
 ## Phase 9D · Nghiệm thu quyết toán
 
 1. Dùng hợp đồng mẫu đã bàn giao 9C. Tại [Hợp đồng](http://localhost:3000/contracts) mở **Đã nhận lại phòng** → **Xem quyết toán**. Phát hành đủ [hóa đơn](http://localhost:3000/billing) theo tháng, kể cả kỳ trả sau. Xử lý các báo chuyển khoản đang chờ rồi cập nhật số liệu.

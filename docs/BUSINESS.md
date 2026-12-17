@@ -36,6 +36,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC10 | Gia hạn cùng phòng | Tạo nháp từ kỳ trước, chỉnh điều khoản, xác lập, mời lại cư dân, đối chiếu cọc và xác nhận chuyển tiếp. | 9B đã chốt |
 | UC11 | Kết thúc cư trú | Đại diện đề nghị ngày trả. Chủ trọ chốt lịch, kiểm tra đồng hồ, ghi nhận hiện trạng và nhận lại phòng. Hồ sơ chờ quyết toán. | 9C đã chốt |
 | UC12 | Quyết toán | Chủ trọ đối chiếu hóa đơn và cọc. Đại diện xác nhận hoặc phản đối. Chủ trọ ghi nhận tiền đã hoàn, nợ chưa trả tiếp tục theo dõi trên hóa đơn. | 9D đã chốt |
+| UC13 | Thanh lý | Sau khi đã ghi sổ, hết nợ, hết cọc và không còn tranh chấp, chủ trọ xác nhận khóa hồ sơ. Hai bên xem lại biên bản và in hoặc lưu PDF. | 9E đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

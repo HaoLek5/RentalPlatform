@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt đến Phase 9D. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 9. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -16,7 +16,7 @@
 | 8D | Báo chuyển khoản, xác nhận và ghi nhận tiền | Đã chốt |
 | 8E | Công nợ | Đã chốt |
 
-## Phase 9 · Đã duyệt nghiệp vụ
+## Phase 9 · Đã chốt
 
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
@@ -24,15 +24,14 @@
 | 9B | Gia hạn bằng hợp đồng kế tiếp và chuyển số dư cọc | Đã chốt |
 | 9C | Thông báo trả phòng và bàn giao thực tế | Đã chốt |
 | 9D | Quyết toán, bù trừ nghĩa vụ và hoàn cọc | Đã chốt |
-| 9E | Thanh lý, giải phóng phòng và lưu lịch sử | Đã duyệt, chưa triển khai |
+| 9E | Thanh lý và lưu lịch sử sau khi đã giải phóng phòng ở 9C | Đã chốt |
 
 ## Phần còn lại của MVP
 
-Phase 9 đã được duyệt. Phạm vi 10–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Phạm vi 10–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 9 | Cọc, gia hạn, thanh lý | Theo dõi thu, chuyển, trừ và hoàn cọc. Chốt chỉ số cuối, quyết toán và giải phóng phòng đúng ngày. |
 | 10 | Bảo trì | Cư dân báo hỏng. Chủ trọ tiếp nhận, xử lý, xác nhận chi phí. Một khoản chỉ được thu một lần. |
 | 11 | Thị trường cho thuê | Bật tin từ phòng đủ điều kiện, tìm kiếm theo vị trí, giá, tiện ích và trường học. Tự ẩn tin khi có hợp đồng mới. |
 | 12 | Hẹn xem phòng | Đặt, xác nhận, đổi và hủy lịch. Chặn lịch trùng khi một người tham gia ở hai vai trò. |

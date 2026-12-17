@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Liquidation } from "./liquidation";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -71,7 +72,10 @@ export function Settlement({
       className="mt-3 grid min-w-0 gap-3 rounded-xl border bg-white p-4 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold">Quyết toán · {s?.code}</h3>
+        <h3 className="text-base font-bold">
+          {s?.liquidation?.finalizedAt ? "Đã thanh lý" : "Quyết toán"} ·{" "}
+          {s?.code}
+        </h3>
         <button
           className="underline"
           onClick={() => {
@@ -115,6 +119,10 @@ function Statement({
   const left = BigInt(p.returnDeposit) + BigInt(p.cost?.amount ?? 0);
   const amount = BigInt(cost || 0);
   const applied = s.stage === "APPLIED";
+  const closeout = (
+    <Liquidation s={s} tenant={tenant} confirm={() => send("FINALIZE")} />
+  );
+  if (s.liquidation?.finalizedAt) return closeout;
   const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
   const details = (
     <>
@@ -187,6 +195,7 @@ function Statement({
         </strong>
         <p>Nợ còn lại tại quyết toán {vnd(p.outstanding)}</p>
       </div>
+      {closeout}
       {s.blockers.length > 0 ? (
         <div role="alert" className="text-amber-900">
           {s.blockers.map((b) => (

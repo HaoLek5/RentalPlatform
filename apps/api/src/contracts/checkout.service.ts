@@ -97,6 +97,7 @@ export class CheckoutService {
       reason: r.contract.terminationReason,
       inspection: r.inspectionNote,
       status: r.status,
+      finalizedAt: r.finalizedAt?.toISOString() ?? null,
       deposit:
         (r.settlementSnapshot as { deposit?: string } | null)?.deposit ?? "0",
     }));

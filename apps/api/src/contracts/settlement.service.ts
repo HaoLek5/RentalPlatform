@@ -14,6 +14,7 @@ import { Database } from "../database";
 import type { Tx } from "../properties/unit-store";
 import { planFor, withCost } from "./settlement-plan";
 import { postSettlement } from "./settlement-post";
+import { liquidation } from "./liquidation";
 
 type RecordData = {
   deposit: string;
@@ -24,6 +25,7 @@ type RecordData = {
   dispute?: string;
   exception?: { reason: string; evidence: string };
   appliedAt?: string;
+  liquidation?: SettlementView["liquidation"];
   refund?: { method: "CASH" | "BANK_TRANSFER"; reference: string };
 };
 const hash = (value: unknown) =>
@@ -82,6 +84,19 @@ async function inspect(tx: Tx, actor: string, id: string) {
   const plan = live?.plan ?? data.plan!;
   const fingerprint = hash([settlementPlan.parse(plan), tenant]);
   const blockers = live?.blockers ?? [];
+  const report = row.finalizedAt
+    ? data.liquidation
+    : data.appliedAt
+      ? await liquidation(tx, owner, id, row.handoverDate, plan, blockers)
+      : undefined;
+  if (
+    data.appliedAt &&
+    (!data.acceptedBy ||
+      data.dispute ||
+      row.status === "DISPUTED" ||
+      (!data.exception && data.acceptedBy !== tenant))
+  )
+    blockers.push("Cần đối chiếu xác nhận và giải quyết phản đối.");
   const changed = !!live && !!data.plan && fingerprint !== data.fingerprint;
   const stage = data.appliedAt
     ? "APPLIED"
@@ -97,7 +112,8 @@ async function inspect(tx: Tx, actor: string, id: string) {
     code: row.contract.code,
     stage,
     linked: !!tenant,
-    revision: hash([row.updatedAt, fingerprint, blockers]),
+    liquidation: report,
+    revision: hash([row.updatedAt, fingerprint, blockers, report]),
     blockers,
     plan,
     dispute: data.dispute,
@@ -167,7 +183,7 @@ export class SettlementService {
             input.action === "ACCEPT" || input.action === "DISPUTE";
           if (actor !== (tenantAction ? tenant : owner)) throw missing();
           if (
-            !live ||
+            (input.action === "FINALIZE" ? !view.liquidation : !live) ||
             row.finalizedAt ||
             view.revision !== input.revision ||
             view.blockers.length
@@ -175,7 +191,15 @@ export class SettlementService {
             throw stale();
           let status = row.status;
           const next = { ...data };
-          if (input.action === "PROPOSE") {
+          if (input.action === "FINALIZE") {
+            if (!view.liquidation || view.stage !== "APPLIED") throw stale();
+            next.liquidation = {
+              ...view.liquidation,
+              finalizedAt: new Date().toISOString(),
+            };
+            status = "COMPLETED";
+          } else if (!live) throw stale();
+          else if (input.action === "PROPOSE") {
             const plan = withCost(live.plan, input.cost);
             next.plan = plan;
             next.fingerprint = hash([settlementPlan.parse(plan), tenant]);
@@ -212,7 +236,12 @@ export class SettlementService {
           const updatedAt = new Date(Math.max(Date.now(), +row.updatedAt + 1));
           await tx.contractSettlement.update({
             where: { contractId: id },
-            data: { updatedAt, status, settlementSnapshot: json(next) },
+            data: {
+              updatedAt,
+              status,
+              finalizedAt: next.liquidation?.finalizedAt,
+              settlementSnapshot: json(next),
+            },
           });
           await tx.auditLog.create({
             data: {
@@ -239,6 +268,7 @@ export class SettlementService {
                     DISPUTE: "Có phản đối",
                     EXCEPTION: "Đã ghi nhận ngoại lệ",
                     APPLY: "Đã ghi sổ",
+                    FINALIZE: "Đã thanh lý hợp đồng",
                   }[input.action],
                 data: { contractId: id },
                 deduplicationKey:
