@@ -265,6 +265,156 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test(
+    "10C · split, dispute, revised proposal, privacy and concurrent confirmation",
+    async () => {
+      const list = (actor) => read(call(path + "/costs", actor));
+      const [row] = (await list(mine)).rows;
+      const patch = (actor, body, id = row.id) =>
+        call(path + "/" + id + "/cost", actor, "PATCH", body);
+      const proposal = {
+        action: "PROPOSE",
+        reason: "Thay vòi",
+        totalCost: "300000",
+        tenantCost: "100000",
+        updatedAt: row.updatedAt,
+      };
+      await read(call(path + "/costs", other), 404);
+      await read(call(path + "/costs", admin), 403);
+      assert.equal((await list(rep)).rows.length, 0);
+      await read(patch(rep, proposal), 404);
+      const [open] = await read(call(path, rep));
+      await read(
+        patch(mine, { ...proposal, updatedAt: open.updatedAt }, open.id),
+        409,
+      );
+      await read(patch(mine, { ...proposal, tenantCost: "300001" }), 400);
+      await read(patch(mine, { ...proposal, tenantCost: "1.5" }), 400);
+      await read(patch(mine, { ...proposal, tenantCost: "-1" }), 400);
+      await read(patch(mine, proposal));
+      const [pending] = (await list(rep)).rows;
+      assert.equal(pending.costStatus, "PENDING_CONFIRMATION");
+      assert.equal(pending.reason, proposal.reason);
+      assert.equal(pending.tenantCost, "100000");
+      for (const key of [
+        "photos",
+        "description",
+        "title",
+        "reporter",
+        "preferredTime",
+        "resolutionNote",
+      ])
+        assert.ok(!(key in pending));
+      const agree = { action: "CONFIRM", updatedAt: pending.updatedAt };
+      await read(patch(other, agree), 404);
+      await read(patch(mine, agree), 404);
+      await read(patch(rep, { ...agree, action: "DISPUTE", reason: " " }), 400);
+      await read(
+        patch(rep, {
+          ...agree,
+          action: "DISPUTE",
+          reason: "Đề nghị kiểm tra lại",
+        }),
+      );
+      const [disputed] = (await list(mine)).rows;
+      assert.equal(disputed.dispute, "Đề nghị kiểm tra lại");
+      assert.equal(disputed.costStatus, "DISPUTED");
+      await read(patch(rep, { ...agree, updatedAt: disputed.updatedAt }), 409);
+      await read(
+        patch(mine, {
+          ...proposal,
+          updatedAt: disputed.updatedAt,
+          tenantCost: "50000",
+          reason: "Giảm phần chia",
+        }),
+      );
+      const [revised] = (await list(rep)).rows;
+      assert.equal(revised.reason, "Giảm phần chia");
+      assert.equal(revised.dispute, null);
+      await read(patch(rep, agree), 409);
+      const accept = () =>
+        patch(rep, { ...agree, updatedAt: revised.updatedAt });
+      const result = await Promise.all([accept(), accept()]);
+      assert.deepEqual(result.map((r) => r.status).sort(), [200, 409]);
+      const confirmed = await db.maintenanceRequest.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      assert.equal(confirmed.costConfirmedById, closed.id);
+      assert.equal(confirmed.costStatus, "CONFIRMED");
+      assert.equal(confirmed.responsibility, "SHARED");
+      assert.equal(confirmed.tenantCost.toFixed(), "50000");
+      assert.ok(confirmed.costConfirmedAt);
+      await read(
+        patch(mine, {
+          ...proposal,
+          updatedAt: confirmed.updatedAt.toISOString(),
+        }),
+        409,
+      );
+      assert.equal(
+        await db.auditLog.count({
+          where: { entityId: row.id, action: "COST_CONFIRM" },
+        }),
+        1,
+      );
+      assert.equal(
+        await db.invoiceItem.count({ where: { maintenanceRequestId: row.id } }),
+        0,
+      );
+      assert.equal(
+        await db.depositTransaction.count({
+          where: { maintenanceRequestId: row.id },
+        }),
+        0,
+      );
+    },
+  );
+  await t.test(
+    "10C · single payer, absent representative and waiver",
+    async () => {
+      const [open] = await read(call(path, rep));
+      const r = await db.maintenanceRequest.update({
+        where: { id: open.id },
+        data: { status: "RESOLVED", resolvedAt: new Date() },
+      });
+      const patch = (updatedAt, tenantCost) =>
+        call(path + "/" + r.id + "/cost", mine, "PATCH", {
+          action: "PROPOSE",
+          updatedAt,
+          reason: "Sửa điện",
+          totalCost: "100000",
+          tenantCost,
+        });
+      const proposal = await read(patch(r.updatedAt.toISOString(), "100000"));
+      assert.equal(proposal.costStatus, "PENDING_CONFIRMATION");
+      const where = { contractId: c.id, role: "PRIMARY" };
+      await db.contractMember.updateMany({
+        where,
+        data: {
+          confirmationStatus: "UNCONFIRMED",
+          confirmedAt: null,
+          confirmedById: null,
+        },
+      });
+      await read(patch(proposal.updatedAt, "50000"), 409);
+      await read(call(path + "/costs", rep), 404);
+      const waiver = await read(patch(proposal.updatedAt, "0"));
+      assert.equal(waiver.costStatus, "NOT_REQUIRED");
+      assert.equal(
+        (await db.maintenanceRequest.findUniqueOrThrow({ where: { id: r.id } }))
+          .responsibility,
+        "LANDLORD",
+      );
+      await db.contractMember.updateMany({
+        where,
+        data: {
+          confirmationStatus: "CONFIRMED",
+          confirmedAt: new Date(),
+          confirmedById: closed.id,
+        },
+      });
+    },
+  );
   await t.test("Membership and actual handover end tenant access", async () => {
     await db.contractMember.update({
       where: { id: m.id },

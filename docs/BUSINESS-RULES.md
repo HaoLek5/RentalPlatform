@@ -107,6 +107,13 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Trong lúc xử lý, chủ trọ có thể gửi nhiều phản hồi. Cần nhập nội dung khi gửi tiến độ hoặc xác nhận kết quả. Cư dân xem phản hồi mới nhất. Nhật ký lưu từng lần cập nhật.
 - Ghi thời điểm xử lý xong khi chuyển sang RESOLVED. Việc này chưa làm phát sinh chi phí hoặc đóng yêu cầu. Hai lần cập nhật cùng phiên bản chỉ được ghi nhận một lần.
 
+### Phạm vi đã chốt 10C
+
+- Với yêu cầu đã xử lý của hợp đồng đang thuê, chủ trọ nhập tổng tiền, phần người thuê trả và căn cứ. Tính bằng đồng nguyên không âm. Phần người thuê không vượt tổng. Phần còn lại do chủ trọ chịu.
+- Nếu người thuê không phải trả, không cần xác nhận. Nếu người thuê phải trả, cần đại diện đang ở đã xác nhận và còn liên kết tài khoản. Đại diện chỉ xem chi phí, hạng mục, loại vị trí và căn cứ của yêu cầu do người khác gửi.
+- Khi phản đối phải ghi lý do. Muốn thu tiền sau phản đối phải gửi lại đề xuất và được xác nhận. Mọi xác nhận dùng phiên bản mới nhất. Khoản đã xác nhận bị khóa. Việc thu qua hóa đơn hoặc cọc thuộc 10D.
+- Bản nghiệm thu giới hạn thay đổi chi phí trong thời gian hợp đồng đang thuê. Xử lý chuyển tiếp khi trả phòng hoặc đổi đại diện còn cần chốt.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

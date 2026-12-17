@@ -36,6 +36,8 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
 import { parseInput } from "../parse-input";
 import { MaintenanceService } from "./maintenance.service";
+import { costDecision } from "@rent/shared";
+import { RepairCosts } from "./repair-costs";
 
 type Actor = { user: { id: string } };
 const { properties, required } = z.toJSONSchema(repairInput, {
@@ -47,7 +49,44 @@ const { properties, required } = z.toJSONSchema(repairInput, {
 @Controller("leases/:id/maintenance")
 @UseGuards(AccessGuard, OwnerGuard)
 class MaintenanceController {
-  constructor(private service: MaintenanceService) {}
+  constructor(
+    private service: MaintenanceService,
+    private costs: RepairCosts,
+  ) {}
+  @Get("costs")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "Chi phí bảo trì dành cho chủ trọ và đại diện đã xác nhận",
+  })
+  async amounts(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return { data: await this.costs.list(user.id, id) };
+  }
+  @Patch(":requestId/cost")
+  @ApiOperation({ summary: "Phân bổ, xác nhận hoặc phản đối chi phí bảo trì" })
+  @ApiBody({
+    schema: z.toJSONSchema(costDecision, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  async decide(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("requestId", ParseUUIDPipe) requestId: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.costs.change(
+        user.id,
+        id,
+        requestId,
+        parseInput(costDecision, body),
+      ),
+    };
+  }
   @Get()
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({
@@ -160,6 +199,7 @@ class OwnerMaintenanceController {
   providers: [
     OwnerGuard,
     MaintenanceService,
+    RepairCosts,
     { provide: ImageStore, useClass: LocalImageStore },
   ],
 })

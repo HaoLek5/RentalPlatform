@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 10C · Nghiệm thu chi phí bảo trì
+
+1. Dùng một yêu cầu mẫu **Đã xử lý** của hợp đồng đang ở. Tại [Bảo trì](http://localhost:3000/maintenance), chủ trọ mở yêu cầu. Chọn chủ trọ chịu, người thuê chịu hoặc hai bên chia sẻ. Nhập tổng chi phí, phần người thuê trả nếu chia sẻ và căn cứ gửi đại diện.
+2. Thử tổng 300.000 đồng, người thuê trả 100.000 đồng. Chủ trọ chịu 200.000 đồng. Gửi đề xuất. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), tài khoản đại diện chọn **Cập nhật chi phí**. Thử phản đối kèm lý do.
+3. Chủ trọ cập nhật chi phí để xem phản đối, sửa phần người thuê thành 50.000 đồng và gửi lại. Đại diện cập nhật để xem đề xuất mới rồi xác nhận. Kiểm tra cả hai bên thấy **Đã xác nhận** và không thể sửa khoản này.
+4. Thử người ở ghép báo hỏng. Đại diện xem phần chi phí riêng. Quyền duyệt tiền không cho phép xem ảnh và mô tả riêng của người gửi. Ghi nhận chi phí ở 10C chưa đưa tiền vào hóa đơn hoặc trừ cọc.
+
 ## Phase 10B · Nghiệm thu xử lý bảo trì
 
 1. Dùng tài khoản cư dân gửi một yêu cầu mẫu kèm ảnh theo hướng dẫn 10A. Mở [Bảo trì](http://localhost:3000/maintenance) bằng tài khoản chủ trọ của hợp đồng.

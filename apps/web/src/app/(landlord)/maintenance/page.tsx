@@ -1,4 +1,5 @@
 "use client";
+import { RepairCosts } from "@/components/repair-costs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -99,8 +100,12 @@ function Actions({ r }: { r: OwnerRepair }) {
   );
 }
 function Request({ r }: { r: OwnerRepair }) {
+  const [open, setOpen] = useState(false);
   return (
-    <details className="min-w-0 rounded-xl border border-stone-200 bg-white p-4 text-sm">
+    <details
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="min-w-0 rounded-xl border border-stone-200 bg-white p-4 text-sm"
+    >
       <summary className="cursor-pointer break-words">
         <strong>
           {r.property} · Phòng {r.room} · {r.title}
@@ -155,6 +160,9 @@ function Request({ r }: { r: OwnerRepair }) {
         )}
         <small>Cập nhật {stamp(r.updatedAt)}</small>
         <Actions key={r.updatedAt} r={r} />
+        {open && r.status === "RESOLVED" && (
+          <RepairCosts contractId={r.contractId} requestId={r.id} />
+        )}
       </div>
     </details>
   );
