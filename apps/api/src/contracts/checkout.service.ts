@@ -230,6 +230,26 @@ export class CheckoutService {
           }
           await tx.contractSettlement.delete({ where: { contractId: id } });
           data.confirmedMoveOutDate = null;
+          if (c.confirmedMoveOutDate) {
+            const paused = await tx.listing.updateMany({
+              where: {
+                unitId: c.unitId,
+                status: "PUBLISHED",
+                ...(end ? { availableFrom: { lt: end } } : {}),
+              },
+              data: { status: "PAUSED" },
+            });
+            if (paused.count)
+              await tx.auditLog.create({
+                data: {
+                  actorId: actor,
+                  entityId: c.unitId,
+                  entityType: "Unit",
+                  action: "LISTING_PAUSE_CHECKOUT_CANCEL",
+                  afterData: { contractId: c.id },
+                },
+              });
+          }
         } else {
           if (c.confirmedMoveOutDate)
             throw conflict("Cần hủy lịch cũ trước khi đổi ngày.");

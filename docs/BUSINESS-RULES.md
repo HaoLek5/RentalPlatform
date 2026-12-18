@@ -121,6 +121,20 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Hóa đơn nháp giữ chỗ cho khoản đã chọn. Khi phát hành, chuyển sang BILLED. Hủy hóa đơn theo điều kiện hiện có sẽ giải phóng khoản này. Khoản chưa đưa vào hóa đơn được đề xuất trừ cọc sau khi bù công nợ và trước chi phí nhập tay. Nếu cọc không đủ, cần đưa khoản bảo trì vào hóa đơn trước khi quyết toán.
 - Chặn thu trùng theo mã yêu cầu. Phụ thu hoặc chi phí nhập tay không có mã liên kết cần được chủ trọ đối chiếu riêng.
 
+## Phase 11 · Thị trường cho thuê
+
+| Mã | Đợt | Quy tắc đã duyệt |
+|---|---|---|
+| BR38 | 11A | Chỉ chủ trọ được đăng từ phòng sẵn sàng tại khu đang hoạt động. Phòng trống hoặc còn tối đa 30 ngày đến ngày trả. Ưu tiên ngày trả đã xác nhận. Chặn khi có hợp đồng kế tiếp hoặc đến ngày trả mà chưa bàn giao. |
+| BR39 | 11A | Mỗi phòng có tối đa một tin đang đăng. Giá chào và cọc lấy gợi ý từ phòng, sửa riêng trên tin. Cần ít nhất ba ảnh khác nhau của phòng hoặc khu để đăng. |
+| BR40 | 11A | Đăng ngay trong 30 ngày. Có thể gia hạn khi hết hạn. Hợp đồng mới chuyển tin đang đăng hoặc tạm dừng sang đã cho thuê và giữ lịch sử. |
+| BR41 | 11B–11C | Lọc theo tỉnh, phường, giá, diện tích, loại hình, nội thất, tiện ích, quy định, sức chứa và ngày nhận. Sắp xếp theo tin mới, giá tăng hoặc giảm, khoảng cách. Chỉ hiển thị vị trí gần đúng và yêu cầu đăng nhập để xem điện thoại. |
+| BR42 | 11D–11E | Khoảng cách đường thẳng đến trường với bán kính 1, 2, 3, 5 hoặc 10 km. Người đăng nhập có thể lưu tin yêu thích. Admin khóa tin vi phạm. |
+
+### Chi tiết nghiệm thu 11A
+
+Ảnh đầu tiên là ảnh bìa. Cần đổi ảnh hoặc dừng tin trước khi gỡ ảnh đang dùng. Sửa hoặc đăng lại trong hạn giữ nguyên hạn cũ. Khi hủy lịch trả làm ngày nhận phòng đã đăng không còn hợp lệ, hệ thống tạm dừng tin.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
@@ -129,5 +143,5 @@ Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng
 |---|---|
 | Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
 | Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |
-| Tin và lịch hẹn | Khoảng thời gian cho phép đăng trước ngày trống, thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
+| Lịch hẹn | Thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
 | Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |

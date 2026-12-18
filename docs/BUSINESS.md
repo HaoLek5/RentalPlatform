@@ -41,6 +41,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC15 | Xử lý bảo trì | Chủ trọ đối chiếu ảnh, tiếp nhận, bắt đầu sửa chữa, gửi tiến độ và xác nhận kết quả. Cư dân xem phản hồi trên yêu cầu. | 10B đã chốt |
 | UC16 | Chi phí bảo trì | Chủ trọ phân bổ chi phí của yêu cầu đã xử lý. Đại diện xem căn cứ, xác nhận hoặc phản đối. Chủ trọ có thể sửa và gửi lại khi chưa được xác nhận. | 10C đã chốt |
 | UC17 | Hoàn tất bảo trì | Người báo hỏng xác nhận kết quả hoặc yêu cầu xử lý lại. Chủ trọ đưa khoản đã được duyệt vào hóa đơn hoặc đối chiếu khi quyết toán cọc. Hai bên xem lịch sử xử lý. | 10D đã chốt |
+| UC18 | Đăng tin từ phòng | Chủ trọ chọn phòng, xem điều kiện, nhập giá và ngày nhận, chọn ảnh rồi lưu nháp hoặc đăng. Có thể sửa, tạm dừng, đăng lại, đóng và xem lịch sử tin. | 11A đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

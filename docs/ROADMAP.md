@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 17/12/2026.** Đã chốt toàn bộ Phase 10. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 18/12/2026.** Đã chốt Phase 10 và duyệt nghiệp vụ Phase 11. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -35,13 +35,22 @@
 | 10C | Phân bổ, xác nhận chi phí và xử lý tranh chấp | Đã chốt |
 | 10D | Tích hợp hóa đơn và cọc, đóng yêu cầu, lưu lịch sử | Đã chốt |
 
+## Phase 11 · Thị trường cho thuê
+
+| Đợt | Phạm vi | Trạng thái |
+|---|---|---|
+| 11A | Chủ trọ tạo và quản lý tin từ phòng | Đã chốt |
+| 11B | Trang tìm thuê công khai, bộ lọc và sắp xếp | Đã duyệt nghiệp vụ |
+| 11C | Chi tiết, thư viện ảnh, giá và liên hệ | Đã duyệt nghiệp vụ |
+| 11D | Bản đồ và khoảng cách đến trường | Đã duyệt nghiệp vụ |
+| 11E | Tin yêu thích, kiểm duyệt và kiểm thử vòng đời tin | Đã duyệt nghiệp vụ |
+
 ## Phần còn lại của MVP
 
-Phạm vi 11–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Phạm vi 12–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 11 | Thị trường cho thuê | Bật tin từ phòng đủ điều kiện, tìm kiếm theo vị trí, giá, tiện ích và trường học. Tự ẩn tin khi có hợp đồng mới. |
 | 12 | Hẹn xem phòng | Đặt, xác nhận, đổi và hủy lịch. Chặn lịch trùng khi một người tham gia ở hai vai trò. |
 | 13 | Đánh giá xác thực | Kiểm tra lịch sử cư trú, chấm năm tiêu chí, sửa có lịch sử, báo cáo và kiểm duyệt. |
 | 14 | Hoàn thiện MVP | Hoàn thiện thông báo, báo cáo, quản trị và kiểm thử xuyên suốt từ tìm phòng đến trả phòng. |

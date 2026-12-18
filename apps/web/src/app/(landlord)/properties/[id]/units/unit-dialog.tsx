@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CopyPlus, Pencil, SlidersHorizontal, X } from "lucide-react";
 import { type PropertyView, type UnitView } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
@@ -72,6 +73,12 @@ export function UnitDialog({ initial, parent, close, refresh, saved }: Props) {
       {panel.mode === "detail" ? (
         <>
           <RoomInfo room={panel.room} />
+          <Link
+            className="mx-5 inline-flex rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white"
+            href={"/listings?unit=" + panel.room.id}
+          >
+            Quản lý tin cho thuê
+          </Link>
           <AssetPanel
             endpoint={"/units/" + panel.room.id}
             label={"Phòng " + panel.room.code}

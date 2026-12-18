@@ -179,6 +179,15 @@ export class MediaService {
       const link = current.find((v) => v.mediaId === mediaId);
       if (!link) throw missing();
       await tx.$queryRaw`SELECT id FROM "MediaAsset" WHERE id=${mediaId}::uuid FOR UPDATE`;
+      if (
+        await tx.listingMedia.findFirst({
+          where: { mediaId, listing: { status: "PUBLISHED" } },
+          select: { listingId: true },
+        })
+      )
+        throw new ConflictException(
+          "Ảnh đang dùng trong tin công khai. Hãy đổi ảnh hoặc tạm dừng tin trước khi gỡ.",
+        );
       if (a.child)
         await tx.unitMedia.delete({
           where: { unitId_mediaId: { unitId: a.id, mediaId } },

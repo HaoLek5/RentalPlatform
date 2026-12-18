@@ -27,7 +27,7 @@ import {
 type Row = Prisma.ServiceGetPayload<{
   include: { unitServiceAsService: true };
 }>;
-function view(s: Row): ServiceView {
+export function view(s: Row): ServiceView {
   const r = s.unitServiceAsService[0];
   const base = {
     name: s.name,

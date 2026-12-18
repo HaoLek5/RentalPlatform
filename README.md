@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 11A · Nghiệm thu quản lý tin
+
+1. Đăng nhập bằng tài khoản chủ trọ, mở [Tin cho thuê](http://localhost:3000/listings) và chọn phòng. Thử phòng có hợp đồng kế tiếp để kiểm tra lý do chặn.
+2. Chọn phòng trống. Nhập tiêu đề, mô tả và giá chào rồi lưu nháp. Kiểm tra giá gợi ý của phòng vẫn giữ nguyên.
+3. Chọn ít nhất ba ảnh của phòng hoặc khu, kiểm tra ảnh bìa rồi đăng. Thử tạm dừng, đăng lại và đối chiếu hạn tin.
+4. Đóng tin và xem lịch sử. Trang tìm kiếm công khai thuộc 11B.
+
 ## Phase 10D · Nghiệm thu thu phí và đóng yêu cầu
 
 1. Dùng yêu cầu mẫu đã xử lý. Người gửi vào [Hợp đồng của tôi](http://localhost:3000/tenancy), chọn **Cập nhật yêu cầu**. Thử yêu cầu xử lý lại kèm lý do. Chủ trọ bắt đầu xử lý lại, gửi kết quả rồi người gửi xác nhận đóng. Kiểm tra **Lịch sử xử lý** từ cả hai tài khoản.
