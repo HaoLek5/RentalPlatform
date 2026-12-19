@@ -28,6 +28,7 @@ import {
   responseWindow,
 } from "@rent/shared";
 import { Database } from "../database";
+import { changeView, lastChange, lockPeople, ensureFree } from "./changes";
 import { AccessGuard } from "../auth/access.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
@@ -51,7 +52,7 @@ export class OwnerAppointments {
   @ApiQuery({
     name: "status",
     required: false,
-    enum: ["PENDING", "CONFIRMED", "REJECTED", "EXPIRED"],
+    enum: ["PENDING", "CONFIRMED", "REJECTED", "EXPIRED", "CANCELLED"],
   })
   @ApiQuery({ name: "page", required: false, type: Number })
   async list(@Req() { user }: Actor, @Query() query: unknown) {
@@ -94,6 +95,8 @@ export class OwnerAppointments {
             updatedAt: true,
             createdAt: true,
             message: true,
+            cancellationReason: true,
+            appointmentRescheduleAsAppointment: lastChange,
             requester: { select: { fullName: true, phone: true } },
             listing: {
               select: {
@@ -114,20 +117,34 @@ export class OwnerAppointments {
         total,
         page,
         limit,
-        items: rows.map(({ listing, requester, createdAt, ...r }) => ({
-          ...r,
-          status,
-          deadline:
-            status === "PENDING" ? viewingDeadline(createdAt, r.startAt) : null,
-          name: requester.fullName,
-          phone: ["PENDING", "CONFIRMED"].includes(status)
-            ? requester.phone
-            : null,
-          title: listing.title,
-          slug: listing.slug,
-          unit: listing.unit.code,
-          property: listing.unit.property.name,
-        })),
+        items: rows.map(
+          ({
+            listing,
+            requester,
+            createdAt,
+            appointmentRescheduleAsAppointment,
+            ...r
+          }) => ({
+            change: changeView(appointmentRescheduleAsAppointment[0], user.id, {
+              status,
+              createdAt,
+            }),
+            ...r,
+            status,
+            deadline:
+              status === "PENDING"
+                ? viewingDeadline(createdAt, r.startAt)
+                : null,
+            name: requester.fullName,
+            phone: ["PENDING", "CONFIRMED"].includes(status)
+              ? requester.phone
+              : null,
+            title: listing.title,
+            slug: listing.slug,
+            unit: listing.unit.code,
+            property: listing.unit.property.name,
+          }),
+        ),
       },
     };
   }
@@ -161,25 +178,22 @@ export class OwnerAppointments {
       const ids = [user.id, target.requesterId];
       if (confirm) {
         await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
-        // Always serialize the two participants in UUID order across both roles.
-        const participants = await tx.$queryRaw<
-          { id: string; status: string; deletedAt: Date | null }[]
-        >`
- SELECT id,status,"deletedAt" FROM "User" WHERE id IN (${user.id}::uuid,${target.requesterId}::uuid) ORDER BY id FOR NO KEY UPDATE`;
-        if (
-          participants.length !== 2 ||
-          participants.some((p) => p.status !== "ACTIVE" || p.deletedAt)
-        )
-          throw new ConflictException(
-            "Tài khoản tham gia không còn hoạt động.",
-          );
+        await lockPeople(tx, user.id, target.requesterId);
         const [live] = await tx.$queryRaw<
           { expiresAt: Date }[]
         >`SELECT l."expiresAt" ${visible()} AND l.id=${target.listingId}::uuid`;
         if (!live || live.expiresAt <= new Date())
           throw new ConflictException("Tin không còn nhận lịch xem phòng.");
       }
-      const row = await tx.appointment.findUniqueOrThrow({ where: { id } });
+      const row = await tx.appointment.findUniqueOrThrow({
+        where: { id },
+        include: { appointmentRescheduleAsAppointment: lastChange },
+      });
+      if (
+        changeView(row.appointmentRescheduleAsAppointment[0], user.id, row)
+          ?.status === "PENDING"
+      )
+        throw new ConflictException("Hãy xử lý đề xuất đổi giờ trước.");
       version(row.updatedAt, input.updatedAt);
       if (
         row.status !== "PENDING" ||
@@ -187,19 +201,7 @@ export class OwnerAppointments {
       )
         throw stale();
       if (confirm) {
-        const conflict = await tx.appointment.findFirst({
-          where: {
-            status: "CONFIRMED",
-            startAt: { lt: row.endAt },
-            endAt: { gt: row.startAt },
-            OR: [{ landlordId: { in: ids } }, { requesterId: { in: ids } }],
-          },
-          select: { id: true },
-        });
-        if (conflict)
-          throw new ConflictException(
-            "Bạn hoặc người xem đã có lịch xác nhận trùng giờ.",
-          );
+        await ensureFree(tx, ids, row.startAt, row.endAt);
       }
       const now = new Date(),
         status = confirm ? "CONFIRMED" : "REJECTED";

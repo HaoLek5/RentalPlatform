@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 12C · Nghiệm thu đổi giờ và hủy lịch
+
+1. Dùng hai phiên riêng. Khách mở [Lịch xem của tôi](http://localhost:3000/my-viewings). Chủ trọ mở [Lịch xem phòng](http://localhost:3000/appointments).
+2. Chủ trọ đề xuất giờ khác cho yêu cầu đang chờ. Khách tải lại và đồng ý. Kiểm tra cả hai bên thấy lịch đã xác nhận theo giờ mới.
+3. Khách đề xuất đổi giờ, thử rút hoặc để chủ trọ từ chối. Đối chiếu giờ cũ vẫn giữ nguyên. Thử lại và đồng ý.
+4. Hủy lịch trước giờ xem, kiểm tra bắt buộc nhập lý do và cả hai bên xem được lý do. Kiểm thử API riêng bao gồm đề xuất quá hạn và giờ mới bị trùng.
+
 ## Phase 12B · Nghiệm thu tiếp nhận lịch
 
 1. Dùng hai phiên riêng. Người tìm thuê gửi lịch theo hướng dẫn 12A. Chủ trọ mở [Lịch xem phòng](http://localhost:3000/appointments) và kiểm tra mục Chờ xác nhận.

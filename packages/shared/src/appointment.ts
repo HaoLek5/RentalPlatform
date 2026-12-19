@@ -31,7 +31,47 @@ export const viewingInput = z.strictObject({
   startAt: z.iso.datetime({ precision: 3 }),
   message: z.string().trim().max(500).optional(),
 });
+const rev = { updatedAt: z.iso.datetime() };
+const proposal = { ...rev, proposalId: z.uuid() };
+const reason = z.string().trim().max(500);
+export const viewingAction = z.discriminatedUnion("action", [
+  z.strictObject({
+    ...rev,
+    action: z.literal("CANCEL"),
+    reason: reason.min(1),
+  }),
+  z.strictObject({
+    ...rev,
+    action: z.literal("PROPOSE"),
+    startAt: viewingInput.shape.startAt,
+    reason: reason.optional(),
+  }),
+  z.strictObject({
+    ...proposal,
+    action: z.enum(["ACCEPT", "DECLINE", "WITHDRAW"]),
+  }),
+]);
+export type ViewingAction = z.infer<typeof viewingAction>;
 export const viewingReceipt = z.object({
+  ...rev,
+  change: z
+    .object({
+      id: z.uuid(),
+      byMe: z.boolean(),
+      startAt: z.iso.datetime(),
+      endAt: z.iso.datetime(),
+      deadline: z.iso.datetime(),
+      reason: z.string().nullable(),
+      status: z.enum([
+        "PENDING",
+        "ACCEPTED",
+        "REJECTED",
+        "CANCELLED",
+        "EXPIRED",
+      ]),
+    })
+    .nullable(),
+  cancellationReason: z.string().nullable(),
   id: z.uuid(),
   status: z.enum(["PENDING", "CONFIRMED"]),
   startAt: z.iso.datetime(),
@@ -51,8 +91,15 @@ export const ownerStatuses = {
   CONFIRMED: "Đã xác nhận",
   REJECTED: "Đã từ chối",
   EXPIRED: "Hết hạn",
+  CANCELLED: "Đã hủy",
 } as const;
-const status = z.enum(["PENDING", "CONFIRMED", "REJECTED", "EXPIRED"]);
+const status = z.enum([
+  "PENDING",
+  "CONFIRMED",
+  "REJECTED",
+  "EXPIRED",
+  "CANCELLED",
+]);
 export const viewingFilter = z.strictObject({
   status: status.default("PENDING"),
   page: z.coerce.number().int().min(1).max(1000000).default(1),
@@ -79,3 +126,12 @@ export const ownerViewings = z.object({
   ),
 });
 export type OwnerViewing = z.infer<typeof ownerViewings>["items"][number];
+export const myViewings = z.object({
+  items: z.array(
+    viewingReceipt.extend({ status, slug: z.string(), title: z.string() }),
+  ),
+  page: z.number(),
+  total: z.number(),
+  limit: z.number(),
+});
+export type ViewingSummary = z.infer<typeof myViewings>["items"][number];

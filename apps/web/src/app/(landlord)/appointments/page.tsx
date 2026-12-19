@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Phone, RefreshCw } from "lucide-react";
 import { ownerStatuses, ownerViewings, type OwnerViewing } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
+import { ViewingActions } from "@/components/viewing-actions";
 import { OwnerPage } from "../properties/owner-page";
 
 const endpoint = "/owner/appointments";
@@ -179,7 +180,7 @@ function Inbox({ owner }: { owner: string }) {
                   </p>
                 )}
               </div>
-              {status === "PENDING" && (
+              {status === "PENDING" && row.change?.status !== "PENDING" && (
                 <div className="flex flex-wrap content-start items-start gap-2 lg:max-w-64">
                   {choice?.row.id === row.id ? (
                     <>
@@ -230,6 +231,18 @@ function Inbox({ owner }: { owner: string }) {
                   )}
                 </div>
               )}
+              <div className="lg:col-span-3 min-w-0">
+                <ViewingActions
+                  key={row.updatedAt}
+                  owner
+                  row={row}
+                  refresh={async (m) => {
+                    reset();
+                    notify(m);
+                    await list.refetch();
+                  }}
+                />
+              </div>
             </article>
           ))}
           {(page > 1 || data.total > data.limit) && (

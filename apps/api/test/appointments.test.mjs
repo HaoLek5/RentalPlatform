@@ -358,6 +358,137 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       await read(decide(loser, results[0].ok ? other : mine, "REJECT"));
     },
   );
+  await t.test(
+    "12C · proposals, concurrent decisions, expiry and cancellation",
+    async () => {
+      const { expireViewings } = await import("../dist/appointments/expiry.js");
+      const person = await db.user.create({
+        data: {
+          fullName: "Khách đổi giờ",
+          email: randomUUID() + "@example.com",
+          passwordHash: (
+            await db.user.findUniqueOrThrow({
+              where: { id: user.id },
+              select: { passwordHash: true },
+            })
+          ).passwordHash,
+          emailVerifiedAt: new Date(),
+          phone: "0912223333",
+        },
+      });
+      const who = await login(person);
+      const initial = await read(
+        request({ startAt: start(4, "08:00") }, who),
+        201,
+      );
+      const current = async () => (await read(call(endpoint, who))).current;
+      const act = (r, token, action, extra = {}) =>
+        call("/viewings/" + r.id, token, "PATCH", {
+          action,
+          updatedAt: r.updatedAt,
+          ...extra,
+        });
+      const move = (r, token, time) =>
+        act(r, token, "PROPOSE", { startAt: start(4, time) });
+      const answer = (r, token, action) =>
+        act(r, token, action, { proposalId: r.change.id });
+      await read(move(initial, other, "09:00"), 404);
+      await read(move(initial, who, "09:00"), 403);
+      await read(move(initial, mine, "09:00"));
+      let row = await current();
+      assert.equal(row.change.byMe, false);
+      await read(decide(row), 409);
+      await read(answer(row, mine, "ACCEPT"), 403);
+      await read(answer(row, who, "ACCEPT"));
+      row = await current();
+      assert.equal(row.status, "CONFIRMED");
+      assert.equal(row.startAt, start(4, "09:00"));
+      await read(move(row, who, "09:00"), 400);
+      const race = await Promise.all([
+        move(row, who, "10:00"),
+        move(row, who, "10:00"),
+      ]);
+      assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+      row = await current();
+      assert.equal(row.startAt, start(4, "09:00"));
+      await read(move(row, mine, "11:00"), 409);
+      await read(answer(row, mine, "DECLINE"));
+      assert.equal((await current()).startAt, row.startAt);
+      await read(move(await current(), mine, "11:00"));
+      row = await current();
+      await read(answer(row, who, "WITHDRAW"), 403);
+      await read(answer(row, mine, "WITHDRAW"));
+      await read(move(await current(), who, "10:00"));
+      row = await current();
+      await db.appointmentReschedule.update({
+        where: { id: row.change.id },
+        data: { createdAt: new Date(Date.now() - 25 * 3600000) },
+      });
+      await read(answer(row, mine, "ACCEPT"), 409);
+      await expireViewings(db);
+      assert.equal(
+        (
+          await db.appointmentReschedule.findUniqueOrThrow({
+            where: { id: row.change.id },
+          })
+        ).status,
+        "EXPIRED",
+      );
+      assert.equal((await current()).startAt, start(4, "09:00"));
+      await read(move(await current(), who, "11:00"));
+      row = await current();
+      const secondForConflict = await db.user.create({
+        data: {
+          fullName: "Khách trùng giờ",
+          email: randomUUID() + "@example.com",
+          passwordHash: person.passwordHash,
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const collision = await db.appointment.create({
+        data: {
+          listingId: listing.id,
+          landlordId: owner.id,
+          requesterId: secondForConflict.id,
+          status: "CONFIRMED",
+          startAt: new Date(start(4, "11:00")),
+          endAt: new Date(start(4, "11:30")),
+          confirmedAt: new Date(),
+        },
+      });
+      await read(answer(row, mine, "ACCEPT"), 409);
+      await db.appointment.update({
+        where: { id: collision.id },
+        data: { status: "CANCELLED" },
+      });
+      await read(answer(row, mine, "ACCEPT"));
+      row = await current();
+      assert.equal(row.startAt, start(4, "11:00"));
+      await read(act(row, who, "CANCEL", { reason: " " }), 400);
+      await read(move(row, mine, "12:00"));
+      row = await current();
+      await read(act(row, who, "CANCEL", { reason: "Đã tìm được phòng" }));
+      assert.equal(await current(), null);
+      const history = (await read(call("/viewings", who))).items[0];
+      assert.equal(history.status, "CANCELLED");
+      assert.equal(history.change.status, "CANCELLED");
+      assert.equal(history.cancellationReason, "Đã tìm được phòng");
+      const again = await read(
+        request({ startAt: start(4, "13:00") }, who),
+        201,
+      );
+      await db.appointment.update({
+        where: { id: again.id },
+        data: { createdAt: new Date(Date.now() - 25 * 3600000) },
+      });
+      await expireViewings(db);
+      assert.equal(
+        (await db.appointment.findUniqueOrThrow({ where: { id: again.id } }))
+          .status,
+        "EXPIRED",
+      );
+    },
+  );
   const additional = async (time) => {
     const person = await db.user.create({
       data: {

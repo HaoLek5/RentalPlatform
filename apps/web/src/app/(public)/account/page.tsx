@@ -292,6 +292,9 @@ export default function Profile() {
                     </button>
                   ))}
                 </div>
+                <Button className="mt-3 w-full" asChild>
+                  <Link href="/my-viewings">Lịch xem của tôi</Link>
+                </Button>
                 {mode === "TENANT" && (
                   <Button className="mt-3 w-full" asChild>
                     <Link href="/tenancy">Hợp đồng của tôi</Link>

@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 19/12/2026.** Đã chốt đến Phase 12B. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 19/12/2026.** Đã chốt đến Phase 12C. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -51,7 +51,7 @@
 |---|---|---|
 | 12A | Người tìm thuê đề xuất lịch từ tin đang đăng | Đã chốt |
 | 12B | Chủ trọ tiếp nhận, xác nhận, từ chối, kiểm tra trùng hai vai trò | Đã chốt |
-| 12C | Đề xuất đổi giờ, hủy và tự động hết hạn | Đã duyệt nghiệp vụ |
+| 12C | Đề xuất đổi giờ, hủy và tự động hết hạn | Đã chốt |
 | 12D | Lịch biểu hai vai trò, địa chỉ, hoàn thành và không đến | Đã duyệt nghiệp vụ |
 | 12E | Thông báo trong ứng dụng và email, liên kết hợp đồng và tin, kiểm thử xuyên suốt | Đã duyệt nghiệp vụ |
 

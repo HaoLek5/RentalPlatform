@@ -49,6 +49,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC23 | Kiểm duyệt tin | Admin tìm tin theo tiêu đề, mã hoặc trạng thái, xem tin đang đăng, nhập lý do khóa hoặc gỡ khóa. Chủ trọ thấy lý do khóa trong quản lý tin. | 11E đã chốt |
 | UC24 | Đề xuất lịch xem phòng | Người tìm thuê mở tin, chọn ngày giờ Việt Nam, nhập lời nhắn tùy chọn và gửi yêu cầu. Mở lại mục đặt lịch trên tin để kiểm tra thời hạn và trạng thái. | 12A đã chốt |
 | UC25 | Phản hồi lịch xem phòng | Chủ trọ xem yêu cầu, kiểm tra phòng và thời gian rồi xác nhận hoặc từ chối. Người đặt mở lại lịch trên tin để xem phản hồi và có thể gửi yêu cầu mới sau khi bị từ chối. | 12B đã chốt |
+| UC26 | Đổi giờ | Chủ trọ đề xuất giờ khác cho yêu cầu đang chờ. Sau xác nhận, mỗi bên có thể gửi đề xuất, rút đề xuất của mình hoặc trả lời đề xuất của bên kia. | 12C đã chốt |
+| UC27 | Hủy và hết hạn | Trước giờ bắt đầu, mỗi bên có thể hủy lịch kèm lý do. Hệ thống xử lý lịch và đề xuất quá hạn, giữ nguyên lịch đã xác nhận nếu chỉ đề xuất hết hạn. | 12C đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

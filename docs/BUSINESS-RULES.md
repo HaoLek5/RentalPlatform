@@ -187,6 +187,14 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Chỉ xác nhận khi tin còn hiển thị và cả hai tài khoản hoạt động. Một yêu cầu đã xử lý, quá hạn hoặc thay đổi phiên bản không thể ghi đè. Ghi nhật ký trong cùng giao dịch.
 - Khi hai lịch trùng nhau, chỉ một lịch có thể được xác nhận. Yêu cầu còn lại vẫn chờ phản hồi đến khi hết hạn hoặc bị từ chối. Sau khi bị từ chối, người đặt có thể gửi yêu cầu mới. Quy trình đề xuất thay đổi giờ thuộc 12C.
 
+### Chi tiết nghiệm thu 12C
+
+- Trong lúc chờ xác nhận, chỉ chủ trọ được đề xuất giờ thay thế. Khi khách đồng ý, lịch được xác nhận theo giờ mới. Từ chối hoặc rút đề xuất giữ nguyên yêu cầu ban đầu nếu còn hạn.
+- Khi đã xác nhận, cả hai bên có thể đề xuất giờ khác theo BR44. Không giữ chỗ giờ mới. Kiểm tra trùng giờ cả khi đề xuất và khi chấp thuận. Chỉ bên nhận mới có quyền đồng ý hoặc từ chối. Chỉ bên gửi mới có quyền rút.
+- Đề xuất hết hạn ở mốc đến trước giữa 24 giờ sau khi gửi, giờ cũ và giờ mới. Nếu lịch gốc đang chờ, hạn trả lời ban đầu cũng giới hạn thời gian phản hồi.
+- Hủy lịch phải nhập lý do. Hủy cả đề xuất đang chờ trong cùng giao dịch. Hai bên xem được lý do. Lịch hủy không chiếm khung giờ.
+- Người đặt quản lý lịch qua Lịch xem của tôi, kể cả khi tin tạm dừng. Lịch biểu, địa chỉ và ghi nhận kết quả thuộc 12D.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

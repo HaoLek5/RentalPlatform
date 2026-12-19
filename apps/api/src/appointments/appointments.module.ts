@@ -23,6 +23,9 @@ import {
   viewingDeadline,
   responseWindow,
 } from "@rent/shared";
+import { changeView, lastChange } from "./changes";
+import { ChangeController } from "./change.controller";
+import { ExpiryWorker, expireProposals } from "./expiry";
 import { OwnerAppointments } from "./owner.controller";
 import { Database, DatabaseModule } from "../database";
 import { AuthModule } from "../auth/auth.module";
@@ -40,6 +43,7 @@ const duplicate = () =>
     message: "Bạn đã có lịch đang chờ hoặc đã xác nhận cho tin này.",
   });
 function receipt(a: {
+  updatedAt: Date;
   id: string;
   status: string;
   startAt: Date;
@@ -49,6 +53,9 @@ function receipt(a: {
 }) {
   return {
     id: a.id,
+    updatedAt: a.updatedAt,
+    change: null,
+    cancellationReason: null,
     status: a.status,
     startAt: a.startAt,
     endAt: a.endAt,
@@ -89,6 +96,7 @@ class AppointmentsController {
       const { target, hasPhone } = await context(tx, user, slug, false);
       const now = new Date();
       const current = await tx.appointment.findFirst({
+        include: { appointmentRescheduleAsAppointment: lastChange },
         where: {
           listingId: target.id,
           requesterId: user.id,
@@ -115,7 +123,16 @@ class AppointmentsController {
                 .then((a) => (a?.status === "REJECTED" ? a.startAt : null)),
           serverTime: now,
           hasPhone,
-          current: current ? receipt(current) : null,
+          current: current
+            ? {
+                ...receipt(current),
+                change: changeView(
+                  current.appointmentRescheduleAsAppointment[0],
+                  user.id,
+                  current,
+                ),
+              }
+            : null,
         },
       };
     });
@@ -166,6 +183,7 @@ class AppointmentsController {
             data: { status: "EXPIRED" },
           });
           if (!changed.count) throw duplicate();
+          await expireProposals(tx, old.id, now);
           await log(
             tx,
             user.id,
@@ -226,6 +244,7 @@ class AppointmentsController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [AppointmentsController, OwnerAppointments],
+  controllers: [AppointmentsController, OwnerAppointments, ChangeController],
+  providers: [ExpiryWorker],
 })
 export class AppointmentsModule {}

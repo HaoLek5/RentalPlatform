@@ -116,6 +116,12 @@ Trang `/appointments` gọi `GET /api/owner/appointments` với status và page.
 
 Khi xác nhận, giao dịch khóa phòng, tin và hai tài khoản theo thứ tự UUID, kiểm tra điều kiện tin rồi đối chiếu cả hai cột landlordId và requesterId trên lịch đã xác nhận. Khoảng thời gian tính từ giờ bắt đầu đến trước giờ kết thúc. Cập nhật trạng thái có điều kiện và ghi nhật ký trong cùng giao dịch.
 
+## Đổi giờ, hủy lịch và hết hạn · 12C
+
+Trang `/my-viewings` gọi `GET /api/viewings?page=1` theo tài khoản người đặt. Trang này và `/appointments` dùng `PATCH /api/viewings/:id` với updatedAt và action. PROPOSE nhận startAt và lý do tùy chọn. ACCEPT, DECLINE và WITHDRAW cần proposalId. CANCEL cần lý do. Tất cả thay đổi được ghi nhật ký cùng giao dịch.
+
+ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 lịch mỗi giao dịch bằng FOR UPDATE SKIP LOCKED. API kiểm tra hạn khi đọc và khi ghi để tránh phụ thuộc vào lần chạy kế tiếp.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

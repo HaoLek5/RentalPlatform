@@ -186,6 +186,15 @@ export function Booking({ slug, title }: { slug: string; title: string }) {
                 {day(current.startAt)} · {time(current.startAt)} –{" "}
                 {time(current.endAt)} (giờ Việt Nam)
               </p>
+              {current.change?.status === "PENDING" && (
+                <p>
+                  Đề xuất giờ mới · {time(current.change.startAt)} ngày{" "}
+                  {day(current.change.startAt)}
+                </p>
+              )}
+              <Link className="underline font-semibold" href="/my-viewings">
+                Quản lý lịch xem của tôi
+              </Link>
               {current.message && (
                 <p className="whitespace-pre-wrap break-words">
                   {current.message}
