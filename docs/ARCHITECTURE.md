@@ -108,7 +108,13 @@ Trong `/admin`, GET /api/admin/listings nhận q, status, page. PATCH /api/admin
 
 `GET /api/appointments/:slug` trả giờ máy chủ, trạng thái có số điện thoại và lịch đang hiệu lực của người gọi. `POST /api/appointments/:slug` nhận startAt theo ISO UTC có mili giây và message tùy chọn tối đa 500 ký tự. API yêu cầu JWT và đặt private, no-store.
 
-Máy chủ xác định hai bên từ phiên và tin, khóa bản ghi tin trong giao dịch, dùng chung truy vấn hiển thị Marketplace, kiểm tra giờ Việt Nam, lịch trùng và hạn phản hồi. Ghi yêu cầu PENDING và nhật ký cùng giao dịch. Ràng buộc duy nhất có điều kiện bảo vệ cặp tin và người đặt. Khi triển khai xác nhận ở 12B cần khóa cả hai tài khoản theo thứ tự UUID và kiểm tra lại xung đột chéo vai trò.
+Máy chủ xác định hai bên từ phiên và tin, khóa bản ghi tin trong giao dịch, dùng chung truy vấn hiển thị Marketplace, kiểm tra giờ Việt Nam, lịch trùng và hạn phản hồi. Ghi yêu cầu PENDING và nhật ký cùng giao dịch. Ràng buộc duy nhất có điều kiện bảo vệ cặp tin và người đặt.
+
+## Chủ trọ xử lý lịch · 12B
+
+Trang `/appointments` gọi `GET /api/owner/appointments` với status và page. API trả tối đa 12 lịch mỗi trang. `PATCH /api/owner/appointments/:id` nhận action (CONFIRM hoặc REJECT) và updatedAt. Hai API kiểm tra danh tính và quyền sở hữu.
+
+Khi xác nhận, giao dịch khóa phòng, tin và hai tài khoản theo thứ tự UUID, kiểm tra điều kiện tin rồi đối chiếu cả hai cột landlordId và requesterId trên lịch đã xác nhận. Khoảng thời gian tính từ giờ bắt đầu đến trước giờ kết thúc. Cập nhật trạng thái có điều kiện và ghi nhật ký trong cùng giao dịch.
 
 ## Chạy và kiểm tra
 

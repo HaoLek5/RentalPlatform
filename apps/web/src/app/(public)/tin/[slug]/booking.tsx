@@ -149,6 +149,15 @@ export function Booking({ slug, title }: { slug: string; title: string }) {
               {error}
             </p>
           )}
+          {!current && data?.rejectedStart && (
+            <p
+              role="status"
+              className="rounded-xl bg-amber-50 p-3 text-amber-950"
+            >
+              Chủ trọ đã từ chối lịch lúc {time(data.rejectedStart)} ngày{" "}
+              {day(data.rejectedStart)}. Bạn có thể đề xuất giờ khác.
+            </p>
+          )}
           {busy && !data ? (
             <p role="status">Đang kiểm tra lịch…</p>
           ) : login ? (

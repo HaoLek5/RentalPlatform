@@ -1,0 +1,233 @@
+import {
+  ConflictException,
+  Controller,
+  Get,
+  Header,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+  Req,
+  UseGuards,
+  Body,
+} from "@nestjs/common";
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from "@nestjs/swagger";
+import { z } from "zod";
+import { Prisma } from "@rent/database";
+import {
+  viewingFilter,
+  viewingDeadline,
+  viewingDecision,
+  responseWindow,
+} from "@rent/shared";
+import { Database } from "../database";
+import { AccessGuard } from "../auth/access.guard";
+import { OwnerGuard } from "../properties/owner.guard";
+import { parseInput } from "../parse-input";
+import { visible } from "../listings/visibility";
+import { log, version, nextTime } from "../properties/unit-store";
+
+type Actor = { user: { id: string } };
+const stale = () =>
+  new ConflictException(
+    "Yêu cầu đã được xử lý hoặc quá hạn. Hãy tải lại danh sách.",
+  );
+@ApiTags("Chủ trọ · lịch xem phòng")
+@ApiBearerAuth()
+@Controller("owner/appointments")
+@UseGuards(AccessGuard, OwnerGuard)
+export class OwnerAppointments {
+  constructor(private db: Database) {}
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Lịch xem phòng theo trạng thái của chủ trọ" })
+  @ApiQuery({
+    name: "status",
+    required: false,
+    enum: ["PENDING", "CONFIRMED", "REJECTED", "EXPIRED"],
+  })
+  @ApiQuery({ name: "page", required: false, type: Number })
+  async list(@Req() { user }: Actor, @Query() query: unknown) {
+    const { page, status } = parseInput(viewingFilter, query);
+    const now = new Date(),
+      cutoff = new Date(+now - responseWindow),
+      limit = 12;
+    const where: Prisma.AppointmentWhereInput = {
+      landlordId: user.id,
+      listing: { unit: { property: { ownerId: user.id } } },
+      ...(status === "EXPIRED"
+        ? {
+            OR: [
+              { status: "EXPIRED" },
+              {
+                status: "PENDING",
+                OR: [{ startAt: { lte: now } }, { createdAt: { lte: cutoff } }],
+              },
+            ],
+          }
+        : status === "PENDING"
+          ? { status, startAt: { gt: now }, createdAt: { gt: cutoff } }
+          : { status }),
+    };
+    const [total, rows] = await this.db.$transaction(
+      [
+        this.db.appointment.count({ where }),
+        this.db.appointment.findMany({
+          where,
+          orderBy: [
+            { startAt: status === "PENDING" ? "asc" : "desc" },
+            { id: "asc" },
+          ],
+          skip: (page - 1) * limit,
+          take: limit,
+          select: {
+            id: true,
+            startAt: true,
+            endAt: true,
+            updatedAt: true,
+            createdAt: true,
+            message: true,
+            requester: { select: { fullName: true, phone: true } },
+            listing: {
+              select: {
+                slug: true,
+                title: true,
+                unit: {
+                  select: { code: true, property: { select: { name: true } } },
+                },
+              },
+            },
+          },
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    );
+    return {
+      data: {
+        total,
+        page,
+        limit,
+        items: rows.map(({ listing, requester, createdAt, ...r }) => ({
+          ...r,
+          status,
+          deadline:
+            status === "PENDING" ? viewingDeadline(createdAt, r.startAt) : null,
+          name: requester.fullName,
+          phone: ["PENDING", "CONFIRMED"].includes(status)
+            ? requester.phone
+            : null,
+          title: listing.title,
+          slug: listing.slug,
+          unit: listing.unit.code,
+          property: listing.unit.property.name,
+        })),
+      },
+    };
+  }
+  @Patch(":id")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Xác nhận hoặc từ chối một yêu cầu còn hạn" })
+  @ApiBody({
+    schema: z.toJSONSchema(viewingDecision, {
+      target: "draft-7",
+      io: "input",
+    }) as object,
+  })
+  async decide(
+    @Req() { user }: Actor,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseInput(viewingDecision, body);
+    const confirm = input.action === "CONFIRM";
+    return this.db.$transaction(async (tx) => {
+      const [target] = await tx.$queryRaw<
+        { listingId: string; requesterId: string }[]
+      >`
+ SELECT a."listingId",a."requesterId" FROM "Appointment" a
+ JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
+ JOIN "Property" p ON p.id=u."propertyId"
+ WHERE a.id=${id}::uuid AND a."landlordId"=${user.id}::uuid AND p."ownerId"=${user.id}::uuid
+ FOR UPDATE OF u`;
+      if (!target)
+        throw new NotFoundException("Không tìm thấy yêu cầu xem phòng.");
+      const ids = [user.id, target.requesterId];
+      if (confirm) {
+        await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
+        // Always serialize the two participants in UUID order across both roles.
+        const participants = await tx.$queryRaw<
+          { id: string; status: string; deletedAt: Date | null }[]
+        >`
+ SELECT id,status,"deletedAt" FROM "User" WHERE id IN (${user.id}::uuid,${target.requesterId}::uuid) ORDER BY id FOR NO KEY UPDATE`;
+        if (
+          participants.length !== 2 ||
+          participants.some((p) => p.status !== "ACTIVE" || p.deletedAt)
+        )
+          throw new ConflictException(
+            "Tài khoản tham gia không còn hoạt động.",
+          );
+        const [live] = await tx.$queryRaw<
+          { expiresAt: Date }[]
+        >`SELECT l."expiresAt" ${visible()} AND l.id=${target.listingId}::uuid`;
+        if (!live || live.expiresAt <= new Date())
+          throw new ConflictException("Tin không còn nhận lịch xem phòng.");
+      }
+      const row = await tx.appointment.findUniqueOrThrow({ where: { id } });
+      version(row.updatedAt, input.updatedAt);
+      if (
+        row.status !== "PENDING" ||
+        viewingDeadline(row.createdAt, row.startAt) <= new Date()
+      )
+        throw stale();
+      if (confirm) {
+        const conflict = await tx.appointment.findFirst({
+          where: {
+            status: "CONFIRMED",
+            startAt: { lt: row.endAt },
+            endAt: { gt: row.startAt },
+            OR: [{ landlordId: { in: ids } }, { requesterId: { in: ids } }],
+          },
+          select: { id: true },
+        });
+        if (conflict)
+          throw new ConflictException(
+            "Bạn hoặc người xem đã có lịch xác nhận trùng giờ.",
+          );
+      }
+      const now = new Date(),
+        status = confirm ? "CONFIRMED" : "REJECTED";
+      const updated = await tx.appointment.updateMany({
+        where: {
+          id,
+          landlordId: user.id,
+          status: "PENDING",
+          updatedAt: row.updatedAt,
+          startAt: { gt: now },
+          createdAt: { gt: new Date(+now - responseWindow) },
+        },
+        data: {
+          status,
+          updatedAt: nextTime(row.updatedAt),
+          confirmedAt: confirm ? now : null,
+        },
+      });
+      if (!updated.count) throw stale();
+      await log(
+        tx,
+        user.id,
+        id,
+        "APPOINTMENT_" + input.action,
+        { status, listingId: row.listingId },
+        "Appointment",
+      );
+      return { data: { id, status } };
+    });
+  }
+}

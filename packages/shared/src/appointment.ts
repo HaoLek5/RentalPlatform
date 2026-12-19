@@ -42,6 +42,40 @@ export const viewingReceipt = z.object({
 export const viewingState = z.object({
   serverTime: z.iso.datetime(),
   hasPhone: z.boolean(),
+  rejectedStart: z.iso.datetime().nullable(),
   current: viewingReceipt.nullable(),
 });
 export type ViewingState = z.infer<typeof viewingState>;
+export const ownerStatuses = {
+  PENDING: "Chờ xác nhận",
+  CONFIRMED: "Đã xác nhận",
+  REJECTED: "Đã từ chối",
+  EXPIRED: "Hết hạn",
+} as const;
+const status = z.enum(["PENDING", "CONFIRMED", "REJECTED", "EXPIRED"]);
+export const viewingFilter = z.strictObject({
+  status: status.default("PENDING"),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+});
+export const viewingDecision = z.strictObject({
+  action: z.enum(["CONFIRM", "REJECT"]),
+  updatedAt: z.iso.datetime(),
+});
+export const ownerViewings = z.object({
+  page: z.number(),
+  limit: z.number(),
+  total: z.number(),
+  items: z.array(
+    viewingReceipt.extend({
+      status,
+      updatedAt: z.iso.datetime(),
+      property: z.string(),
+      unit: z.string(),
+      name: z.string(),
+      phone: z.string().nullable(),
+      title: z.string(),
+      slug: z.string(),
+    }),
+  ),
+});
+export type OwnerViewing = z.infer<typeof ownerViewings>["items"][number];

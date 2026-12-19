@@ -48,6 +48,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC22 | Lưu tin yêu thích | Người đăng nhập lưu tin từ trang chi tiết và xem hoặc bỏ lưu trong danh sách cá nhân. | 11E đã chốt |
 | UC23 | Kiểm duyệt tin | Admin tìm tin theo tiêu đề, mã hoặc trạng thái, xem tin đang đăng, nhập lý do khóa hoặc gỡ khóa. Chủ trọ thấy lý do khóa trong quản lý tin. | 11E đã chốt |
 | UC24 | Đề xuất lịch xem phòng | Người tìm thuê mở tin, chọn ngày giờ Việt Nam, nhập lời nhắn tùy chọn và gửi yêu cầu. Mở lại mục đặt lịch trên tin để kiểm tra thời hạn và trạng thái. | 12A đã chốt |
+| UC25 | Phản hồi lịch xem phòng | Chủ trọ xem yêu cầu, kiểm tra phòng và thời gian rồi xác nhận hoặc từ chối. Người đặt mở lại lịch trên tin để xem phản hồi và có thể gửi yêu cầu mới sau khi bị từ chối. | 12B đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

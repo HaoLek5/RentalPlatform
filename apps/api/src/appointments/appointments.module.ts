@@ -23,6 +23,7 @@ import {
   viewingDeadline,
   responseWindow,
 } from "@rent/shared";
+import { OwnerAppointments } from "./owner.controller";
 import { Database, DatabaseModule } from "../database";
 import { AuthModule } from "../auth/auth.module";
 import { AccessGuard } from "../auth/access.guard";
@@ -103,6 +104,15 @@ class AppointmentsController {
       });
       return {
         data: {
+          rejectedStart: current
+            ? null
+            : await tx.appointment
+                .findFirst({
+                  where: { listingId: target.id, requesterId: user.id },
+                  orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                  select: { status: true, startAt: true },
+                })
+                .then((a) => (a?.status === "REJECTED" ? a.startAt : null)),
           serverTime: now,
           hasPhone,
           current: current ? receipt(current) : null,
@@ -216,6 +226,6 @@ class AppointmentsController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [AppointmentsController],
+  controllers: [AppointmentsController, OwnerAppointments],
 })
 export class AppointmentsModule {}

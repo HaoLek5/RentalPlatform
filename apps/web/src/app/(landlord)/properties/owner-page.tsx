@@ -44,6 +44,9 @@ export function OwnerPage({
           <Link href="/properties" className="hover:underline">
             Khu trọ
           </Link>
+          <Link href="/appointments" className="hover:underline">
+            Lịch xem phòng
+          </Link>
           <Link href="/listings" className="hover:underline">
             Tin cho thuê
           </Link>

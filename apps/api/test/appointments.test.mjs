@@ -235,11 +235,177 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       await read(request({ startAt: start(2, "20:00") }), 201);
     },
   );
-  await t.test("No booking or private read on a paused listing", async () => {
-    await read(
-      post({ action: "PAUSE", id: listing.id, updatedAt: listing.updatedAt }),
-    );
-    await read(request(body), 404);
-    await read(call(endpoint, other), 404);
-  });
+  const inbox = "/owner/appointments";
+  const list = async (token = mine, status = "PENDING") =>
+    read(call(inbox + "?status=" + status, token));
+  const decide = (row, token = mine, action = "CONFIRM") =>
+    call(inbox + "/" + row.id, token, "PATCH", {
+      action,
+      updatedAt: row.updatedAt,
+    });
+  await t.test(
+    "12B · ownership, expiration, rejection and rebooking",
+    async () => {
+      await read(call(inbox, admin), 403);
+      assert.equal((await list(other)).total, 0);
+      const [expired] = (await list(mine, "EXPIRED")).items;
+      await read(decide(expired), 409);
+      const [row] = (await list()).items;
+      assert.equal(row.phone, "0901234567");
+      assert.equal(row.unit, "A01");
+      await read(decide(row, other), 404);
+      await read(decide(row, admin), 403);
+      await read(decide({ ...row, updatedAt: new Date(0).toISOString() }), 409);
+      assert.equal(
+        (await read(decide(row, mine, "REJECT"))).status,
+        "REJECTED",
+      );
+      assert.equal(
+        (await read(call(endpoint, other))).rejectedStart,
+        row.startAt,
+      );
+      assert.equal((await list(mine, "REJECTED")).items[0].phone, null);
+      await read(decide(row), 409);
+      await read(request({ startAt: start(2, "20:00") }), 201);
+      const [retry] = (await list()).items;
+      assert.equal((await read(decide(retry))).status, "CONFIRMED");
+      assert.equal(
+        (await read(call(endpoint, other))).current.status,
+        "CONFIRMED",
+      );
+      assert.equal((await list(mine, "CONFIRMED")).total, 2);
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            action: { in: ["APPOINTMENT_CONFIRM", "APPOINTMENT_REJECT"] },
+            actorId: owner.id,
+          },
+        }),
+        2,
+      );
+      await db.appointment.update({
+        where: { id: retry.id },
+        data: { status: "COMPLETED", completedAt: new Date() },
+      });
+    },
+  );
+  await t.test(
+    "12B · concurrent confirmations across reversed roles",
+    async () => {
+      const site = await db.property.create({
+        data: {
+          ownerId: user.id,
+          name: "Khu thứ hai",
+          type: "BOARDING_HOUSE",
+          addressLine: "Test",
+          provinceCode: "01",
+          wardCode: "00004",
+          defaultRentTiming: "PREPAID",
+        },
+      });
+      const second = await db.unit.create({
+        data: {
+          propertyId: site.id,
+          code: "B",
+          area: 21,
+          maxOccupants: 2,
+          suggestedRent: 3000000,
+        },
+      });
+      const images = [];
+      for (let i = 0; i < 3; i++) {
+        const media = await db.mediaAsset.create({
+          data: {
+            uploaderId: user.id,
+            storageKey: randomUUID() + ".webp",
+            sizeBytes: 10n,
+            mimeType: "image/webp",
+          },
+        });
+        await db.unitMedia.create({
+          data: { unitId: second.id, mediaId: media.id, sortOrder: i },
+        });
+        images.push(media.id);
+      }
+      const { id } = await read(
+        call(path + "/" + second.id, other, "POST", {
+          ...data,
+          photos: images,
+        }),
+      );
+      const reverse = await db.listing.findUniqueOrThrow({ where: { id } });
+      await db.user.update({
+        where: { id: owner.id },
+        data: { phone: "0901113333" },
+      });
+      await read(request(body), 201);
+      await read(
+        call("/appointments/" + reverse.slug, mine, "POST", body),
+        201,
+      );
+      const [a] = (await list()).items,
+        [b] = (await list(other)).items;
+      const results = await Promise.all([decide(a), decide(b, other)]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      assert.equal(
+        await db.appointment.count({
+          where: { startAt: new Date(body.startAt), status: "CONFIRMED" },
+        }),
+        1,
+      );
+      const loser = results[0].ok ? b : a;
+      await read(decide(loser, results[0].ok ? other : mine), 409);
+      await read(decide(loser, results[0].ok ? other : mine, "REJECT"));
+    },
+  );
+  const additional = async (time) => {
+    const person = await db.user.create({
+      data: {
+        fullName: "Khách xem",
+        email: randomUUID() + "@example.com",
+        passwordHash: (
+          await db.user.findUniqueOrThrow({
+            where: { id: user.id },
+            select: { passwordHash: true },
+          })
+        ).passwordHash,
+        emailVerifiedAt: new Date(),
+        phone: "0911112222",
+      },
+    });
+    await read(request({ startAt: start(3, time) }, await login(person)), 201);
+    return (await list()).items[0];
+  };
+  await t.test(
+    "12B · conflicting decisions on a single request have one audit entry",
+    async () => {
+      const row = await additional("10:00");
+      const results = await Promise.all([
+        decide(row),
+        decide(row, mine, "REJECT"),
+      ]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            entityId: row.id,
+            action: { in: ["APPOINTMENT_CONFIRM", "APPOINTMENT_REJECT"] },
+          },
+        }),
+        1,
+      );
+    },
+  );
+  await t.test(
+    "No booking, confirmation or private read on a paused listing",
+    async () => {
+      const waiting = await additional("11:00");
+      await read(
+        post({ action: "PAUSE", id: listing.id, updatedAt: listing.updatedAt }),
+      );
+      await read(request(body), 404);
+      await read(call(endpoint, other), 404);
+      await read(decide(waiting), 409);
+    },
+  );
 });

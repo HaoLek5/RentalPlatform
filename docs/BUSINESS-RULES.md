@@ -181,6 +181,12 @@ Product Owner đã duyệt toàn bộ phương án A. Trạng thái triển khai
 
 Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống chuyển yêu cầu cũ sang EXPIRED khi ghi nhận yêu cầu thay thế. Tác vụ xử lý đồng loạt thuộc 12C.
 
+### Chi tiết nghiệm thu 12B
+
+- Chủ trọ chỉ xem và phản hồi yêu cầu trên phòng của mình. Hiển thị số liên hệ trong mục chờ và đã xác nhận. Các yêu cầu quá hạn được phân loại ngay khi đọc.
+- Chỉ xác nhận khi tin còn hiển thị và cả hai tài khoản hoạt động. Một yêu cầu đã xử lý, quá hạn hoặc thay đổi phiên bản không thể ghi đè. Ghi nhật ký trong cùng giao dịch.
+- Khi hai lịch trùng nhau, chỉ một lịch có thể được xác nhận. Yêu cầu còn lại vẫn chờ phản hồi đến khi hết hạn hoặc bị từ chối. Sau khi bị từ chối, người đặt có thể gửi yêu cầu mới. Quy trình đề xuất thay đổi giờ thuộc 12C.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 12B · Nghiệm thu tiếp nhận lịch
+
+1. Dùng hai phiên riêng. Người tìm thuê gửi lịch theo hướng dẫn 12A. Chủ trọ mở [Lịch xem phòng](http://localhost:3000/appointments) và kiểm tra mục Chờ xác nhận.
+2. Từ chối một yêu cầu. Người đặt mở lại tin, xem phản hồi và gửi giờ mới. Chủ trọ xác nhận, người đặt chọn Cập nhật trạng thái.
+3. Thử hai người cùng đề xuất một giờ. Sau khi xác nhận một yêu cầu, kiểm tra hệ thống chặn xác nhận yêu cầu còn lại. Đối chiếu bộ lọc và thử hai lịch liền giờ.
+
 ## Phase 12A · Nghiệm thu đặt lịch xem phòng
 
 1. Từ [trang chủ](http://localhost:3000/), mở tin đang đăng của một người khác. Chọn Đặt lịch xem phòng. Nếu cần, đăng nhập và thêm số điện thoại ở [hồ sơ](http://localhost:3000/account).
