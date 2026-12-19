@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { AreaMap } from "../../area-map";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -210,6 +211,7 @@ function Content({ item: r }: { item: ListingDetail }) {
         <Contact slug={r.slug} />
       </aside>
       <section className={panel + " grid gap-5 break-words"}>
+        <AreaMap point={r.point} />
         <h2 className="text-xl font-bold">Mô tả</h2>
         <p className="whitespace-pre-wrap">{r.description}</p>
         {Object.entries(groups).map(([key, label]) => {

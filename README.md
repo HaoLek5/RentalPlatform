@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 11D · Nghiệm thu tìm gần trường
+
+1. Với khu thử nghiệm, nhập vĩ độ 10.7734 và kinh độ 106.6608 rồi đăng tin từ phòng đủ điều kiện.
+2. Mở [tìm quanh Bách khoa TP.HCM](http://localhost:3000/?campus=hcmut-ltk&radius=1&sort=distance). Tin thử nằm trong vòng 1 km. Chuyển qua Khoa học Tự nhiên cơ sở Nguyễn Văn Cừ, thử bán kính 2 km và 3 km.
+3. Mở tin, đối chiếu khoảng cách và bấm mở bản đồ. Thử một tin thiếu tọa độ khi bỏ giới hạn bán kính.
+
 ## Phase 11C · Nghiệm thu chi tiết tin
 
 1. Mở [trang chủ](http://localhost:3000/) bằng cửa sổ riêng tư và chọn một tin đã đăng từ [quản lý tin](http://localhost:3000/listings).

@@ -15,7 +15,13 @@ import { AccessGuard } from "../auth/access.guard";
 import { LocalImageStore } from "../properties/assets/image-store";
 import { allowed } from "../properties/assets/options.service";
 import { names } from "../properties/locations";
-import { visible, publicText } from "./market.controller";
+import {
+  visible,
+  publicText,
+  coordinates,
+  point,
+  type Coords,
+} from "./market.controller";
 const missing = () => new NotFoundException("Tin không còn hiển thị.");
 @ApiTags("Chi tiết tin cho thuê")
 @Controller("market")
@@ -60,8 +66,8 @@ export class DetailController {
     return this.db.$transaction(
       async (tx) => {
         const [key] = await tx.$queryRaw<
-          { id: string; ownerId: string }[]
-        >`SELECT l.id,p."ownerId" ${visible()} AND l.slug=${slug}`;
+          (Coords & { id: string; ownerId: string })[]
+        >`SELECT ${coordinates},l.id,p."ownerId" ${visible()} AND l.slug=${slug}`;
         if (!key) throw missing();
         const l = await tx.listing.findUniqueOrThrow({
           where: { id: key.id },
@@ -121,6 +127,7 @@ export class DetailController {
             deposit: l.askingDeposit?.toFixed() ?? null,
             available: date < localDay() ? localDay() : date,
             ...names(p.provinceCode, p.wardCode),
+            point: point(key),
             photos: l.listingMediaAsListing.map((x) => x.sortOrder),
             fees: fees.success
               ? fees.data.map((f) => ({

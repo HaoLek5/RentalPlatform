@@ -149,6 +149,13 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Khách cần đăng nhập để xem số điện thoại. Sau đăng nhập từ nút liên hệ, khách trở về tin. Nếu chủ trọ chưa nhập số, hiển thị thông báo. Tin ngừng hiển thị không trả liên hệ mới.
 - Chủ trọ cần kiểm tra ảnh và nội dung trước khi đăng. Hệ thống che một số định dạng số điện thoại và địa chỉ trùng chuỗi đã khai báo trong văn bản. Ảnh hoặc thông tin viết theo cách khác có thể vẫn chứa thông tin cá nhân.
 
+### Chi tiết nghiệm thu 11D
+
+- Chọn một cơ sở mẫu để bật bán kính 1, 2, 3, 5 hoặc 10 km. Khi chọn trường lần đầu, giao diện ưu tiên tin gần nhất. Có thể chuyển sang giá hoặc tin mới.
+- Dùng cùng vị trí gần đúng cho hiển thị, tính khoảng cách và lọc. Khoảng cách đường thẳng có sai số do làm tròn tọa độ và không đại diện cho quãng đường di chuyển.
+- Bán kính tính cả điểm trên biên. Tin thiếu tọa độ đứng cuối khi sắp theo khoảng cách và bị loại khi áp dụng bán kính.
+- Sơ đồ nhóm các tin trùng vị trí gần đúng trên trang hiện tại. Bản đồ đường phố chỉ tải khi bấm mở trên trang chi tiết.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

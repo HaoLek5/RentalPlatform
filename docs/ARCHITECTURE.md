@@ -92,6 +92,12 @@ Trang chủ dùng `GET /api/market` với province, ward, type, minRent, maxRent
 
 Trang `/tin/:slug` đọc `GET /api/market/:slug`. Dữ liệu công khai chỉ gồm các trường đã chọn trong schema dùng chung. `GET /api/market/:slug/photos/:position` đọc ảnh theo vị trí trong tin. `GET /api/market/:slug/contact` yêu cầu JWT và trả số điện thoại hoặc null. Các API đều kiểm tra tin còn hiển thị tại thời điểm truy vấn và đặt no-store.
 
+## Vị trí và khoảng cách · 11D
+
+`packages/shared/src/universities.ts` chứa danh sách cơ sở mẫu và hàm Haversine. Truy vấn `GET /api/market` nhận campus, radius theo km và sort=distance. PostgreSQL làm tròn tọa độ khu theo lưới 0,005 độ trước khi tính khoảng cách, lọc, sắp xếp và phân trang. API công khai trả point gần đúng hoặc null. Chi tiết dùng cùng điểm đó để tính khoảng cách trên trình duyệt.
+
+Sơ đồ chạy tại máy. Khi người xem mở bản đồ, trình duyệt tải [khung bản đồ OpenStreetMap](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) với vị trí gần đúng. Dịch vụ bên ngoài cần mạng. Không truyền mã tin, địa chỉ đường hoặc tọa độ gốc cho khung này.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

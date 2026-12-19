@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { universities, radii, universityById } from "@rent/shared";
+import { CampusMap, kmLabel } from "./area-map";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +38,7 @@ const groups = {
 const get = async (path: string) => (await api.get(path)).data.data;
 function Filters({ params }: { params: URLSearchParams }) {
   const router = useRouter();
+  const [campus, setCampus] = useState(params.get("campus") ?? "");
   const [province, choose] = useState(params.get("province") ?? "");
   const [error, warn] = useState(false);
   const provinces = useQuery({
@@ -67,7 +70,11 @@ function Filters({ params }: { params: URLSearchParams }) {
         });
         const ids = values.getAll("option");
         if (ids.length) next.set("options", ids.join(","));
-        if (params.has("sort")) next.set("sort", params.get("sort")!);
+        const sort = params.get("sort");
+        if (next.has("campus") && !params.has("campus"))
+          next.set("sort", "distance");
+        else if (sort && (sort !== "distance" || next.has("campus")))
+          next.set("sort", sort);
         if (!marketQuery.safeParse(Object.fromEntries(next)).success) {
           warn(true);
           return;
@@ -87,6 +94,7 @@ function Filters({ params }: { params: URLSearchParams }) {
           onClick={(e) => {
             e.currentTarget.form?.reset();
             choose("");
+            setCampus("");
             warn(false);
             router.push("/");
           }}
@@ -94,6 +102,48 @@ function Filters({ params }: { params: URLSearchParams }) {
           Xóa lọc
         </button>
       </div>
+      <label>
+        Gần trường
+        <select
+          className={control}
+          name="campus"
+          value={campus}
+          onChange={(e) => setCampus(e.target.value)}
+        >
+          <option value="">Không chọn trường</option>
+          {universities.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {campus && (
+        <>
+          <p className="text-xs leading-5 font-normal">
+            {universityById(campus)?.name}
+          </p>
+          <label>
+            Bán kính từ trường
+            <select
+              name="radius"
+              className={control}
+              defaultValue={params.get("radius") ?? ""}
+            >
+              <option value="">Mọi khoảng cách</option>
+              {radii.map((r) => (
+                <option key={r} value={r}>
+                  {r} km
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs font-normal text-stone-600">
+            Ước tính theo đường thẳng từ vị trí gần đúng. Lọc bán kính sẽ bỏ qua
+            tin thiếu tọa độ.
+          </p>
+        </>
+      )}
       <label>
         Tỉnh, thành phố
         <select
@@ -226,7 +276,13 @@ function Filters({ params }: { params: URLSearchParams }) {
     </form>
   );
 }
-function Card({ item: r }: { item: MarketPage["items"][number] }) {
+function Card({
+  item: r,
+  campus,
+}: {
+  item: MarketPage["items"][number];
+  campus: string | null;
+}) {
   const [failed, fail] = useState(false);
   return (
     <article className="relative min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white hover:shadow-md">
@@ -255,7 +311,11 @@ function Card({ item: r }: { item: MarketPage["items"][number] }) {
         </div>
         <h3 className="break-words text-lg font-bold">
           <Link
-            href={"/tin/" + encodeURIComponent(r.slug)}
+            href={
+              "/tin/" +
+              encodeURIComponent(r.slug) +
+              (campus ? "?campus=" + encodeURIComponent(campus) : "")
+            }
             className="after:absolute after:inset-0 hover:underline"
           >
             {r.title}
@@ -277,6 +337,13 @@ function Card({ item: r }: { item: MarketPage["items"][number] }) {
             : "Từ " + r.available.split("-").reverse().join("/")}
         </p>
       </div>
+      {campus && (
+        <p className="mx-4 mb-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold">
+          {r.distanceKm == null
+            ? "Chưa có tọa độ"
+            : "Cách trường khoảng " + kmLabel(r.distanceKm)}
+        </p>
+      )}
     </article>
   );
 }
@@ -360,6 +427,9 @@ export default function Market() {
               <option value="new">Mới nhất</option>
               <option value="asc">Giá thấp đến cao</option>
               <option value="desc">Giá cao đến thấp</option>
+              {params.has("campus") && (
+                <option value="distance">Gần trường nhất</option>
+              )}
             </select>
           </div>
           {!valid || query.error ? (
@@ -392,9 +462,18 @@ export default function Market() {
             </div>
           ) : (
             <>
+              <CampusMap
+                key={search.toString()}
+                campus={params.get("campus")}
+                items={result.items}
+              />
               <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
                 {result.items.map((item) => (
-                  <Card key={item.slug} item={item} />
+                  <Card
+                    key={item.slug}
+                    item={item}
+                    campus={params.get("campus")}
+                  />
                 ))}
               </div>
               {result.total > result.limit && (

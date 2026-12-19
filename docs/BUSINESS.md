@@ -44,6 +44,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC18 | Đăng tin từ phòng | Chủ trọ chọn phòng, xem điều kiện, nhập giá và ngày nhận, chọn ảnh rồi lưu nháp hoặc đăng. Có thể sửa, tạm dừng, đăng lại, đóng và xem lịch sử tin. | 11A đã chốt |
 | UC19 | Tìm phòng công khai | Khách mở trang chủ, chọn khu vực và điều kiện thuê, sắp xếp theo thời gian hoặc giá. Có thể chia sẻ đường dẫn giữ bộ lọc và trang hiện tại. | 11B đã chốt |
 | UC20 | Xem chi tiết và liên hệ | Khách mở một tin từ kết quả, xem ảnh, giá, cọc, dịch vụ, đặc điểm và khu vực. Người đăng nhập có thể yêu cầu xem số điện thoại của chủ trọ. | 11C đã chốt |
+| UC21 | Tìm gần trường | Chọn cơ sở đại học, giới hạn bán kính hoặc sắp theo khoảng cách, xem sơ đồ các tin của trang đang mở. Trang chi tiết hiển thị khu vực gần đúng và khoảng cách tới các trường mẫu. | 11D đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

@@ -11,6 +11,9 @@ import { ApiTags, ApiOperation, ApiQuery } from "@nestjs/swagger";
 import { Prisma } from "@rent/database";
 import {
   localDay,
+  universities,
+  universityById,
+  radii,
   marketQuery,
   marketPage,
   type MarketQuery,
@@ -66,7 +69,24 @@ function filters(q: MarketQuery) {
     );
   return parts.length ? sql` AND ${Prisma.join(parts, " AND ")}` : Prisma.empty;
 }
-type Row = {
+// Round before filtering, sorting and projection so public queries all use the same grid.
+export const coordinates = sql`(round(p.latitude*200)/200)::float8 AS lat,(round(p.longitude*200)/200)::float8 AS lon`;
+export type Coords = { lat: number | null; lon: number | null };
+export function point({ lat, lon }: Coords) {
+  return lat === null || lon === null ? null : { lat, lon };
+}
+function distance(q: MarketQuery) {
+  const campus = universityById(q.campus);
+  if (!campus) return sql`NULL::float8`;
+  return sql`CASE WHEN p.latitude IS NOT NULL AND p.longitude IS NOT NULL THEN
+ 12742*asin(sqrt(least(1.0,
+ power(sin(radians((round(p.latitude*200)/200)::float8-${campus.latitude}::float8)/2),2)
+ +cos(radians((round(p.latitude*200)/200)::float8))*cos(radians(${campus.latitude}::float8))
+ *power(sin(radians((round(p.longitude*200)/200)::float8-${campus.longitude}::float8)/2),2)
+ ))) END`;
+}
+type Row = Coords & {
+  km: number | null;
   slug: string;
   title: string;
   type: string;
@@ -113,7 +133,17 @@ export class MarketController {
     summary:
       "Tìm phòng theo khu vực, giá, diện tích, sức chứa, ngày nhận và danh mục",
   })
-  @ApiQuery({ name: "sort", required: false, enum: ["new", "asc", "desc"] })
+  @ApiQuery({
+    name: "sort",
+    required: false,
+    enum: ["new", "asc", "desc", "distance"],
+  })
+  @ApiQuery({
+    name: "campus",
+    required: false,
+    enum: universities.map((u) => u.id),
+  })
+  @ApiQuery({ name: "radius", required: false, enum: [...radii] })
   @ApiQuery({
     name: "options",
     required: false,
@@ -128,15 +158,19 @@ export class MarketController {
     }
     const limit = 12,
       page = q.page;
+    const km = distance(q);
     const order =
-      q.sort === "asc"
-        ? sql`l."askingRent" ASC,`
-        : q.sort === "desc"
-          ? sql`l."askingRent" DESC,`
-          : Prisma.empty;
+      q.sort === "distance"
+        ? sql`km ASC NULLS LAST,`
+        : q.sort === "asc"
+          ? sql`l."askingRent" ASC,`
+          : q.sort === "desc"
+            ? sql`l."askingRent" DESC,`
+            : Prisma.empty;
     return this.db.$transaction(
       async (tx) => {
         let from = sql`${visible()}${filters(q)}`;
+        if (q.radius) from = sql`${from} AND (${km})<=${q.radius}::float8`;
         if (q.options) {
           const ids = [...new Set(q.options)];
           const options = await tx.masterOption.findMany({
@@ -159,12 +193,14 @@ export class MarketController {
         );
         const rows = await tx.$queryRaw<
           Row[]
-        >(sql`SELECT l.slug,l.title,p."addressLine" AS address,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
+        >(sql`SELECT ${coordinates},${km} AS km,l.slug,l.title,p."addressLine" AS address,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
  u.area::text,u."maxOccupants",l."askingRent"::text AS rent,l."availableFrom" AS available
  ${from} ORDER BY ${order} l."publishedAt" DESC,l.id LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
         const today = localDay();
         const items = rows.map(
-          ({ province, ward, available, address, ...r }) => ({
+          ({ province, ward, available, address, lat, lon, km, ...r }) => ({
+            point: point({ lat, lon }),
+            distanceKm: km,
             ...r,
             ...names(province, ward),
             area: Number(r.area).toString(),

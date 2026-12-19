@@ -38,18 +38,7 @@ export type ApiError = {
     path: string;
   };
 };
-export const universities = [
-  {
-    name: "Đại học Bách khoa TP.HCM · Cơ sở Lý Thường Kiệt",
-    latitude: 10.7734,
-    longitude: 106.6608,
-  },
-  {
-    name: "Đại học Khoa học Tự nhiên TP.HCM · Cơ sở Nguyễn Văn Cừ",
-    latitude: 10.7629,
-    longitude: 106.6822,
-  },
-] as const;
+export * from "./universities";
 const name = z.string().trim().min(2, "Họ tên cần ít nhất 2 ký tự.").max(100);
 const phone = z
   .string()

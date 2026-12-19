@@ -153,7 +153,9 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       assert.deepEqual(Object.keys(result.items[0]).sort(), [
         "area",
         "available",
+        "distanceKm",
         "maxOccupants",
+        "point",
         "provinceName",
         "rent",
         "slug",
@@ -233,6 +235,25 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       });
     },
   );
+  await t.test("11D · campus, approximate point and radius", async () => {
+    const near = "?campus=hcmut-ltk&sort=distance";
+    assert.equal((await market(near)).items[0].distanceKm, null);
+    assert.equal((await market(near + "&radius=10")).total, 0);
+    await read(call("/market?radius=1"), 400);
+    await read(call("/market?sort=distance"), 400);
+    await read(call("/market?campus=invalid"), 400);
+    await read(call("/market" + near + "&radius=4"), 400);
+    await db.property.update({
+      where: { id: property.id },
+      data: { latitude: 10.7734, longitude: 106.6608 },
+    });
+    const [item] = (await market(near + "&radius=1")).items;
+    assert.deepEqual(item.point, { lat: 10.775, lon: 106.66 });
+    assert.deepEqual((await read(call(detail))).point, item.point);
+    assert.ok(item.distanceKm > 0.19 && item.distanceKm < 0.21);
+    assert.equal((await market("?campus=hcmus-nvc&radius=2")).total, 0);
+    assert.equal((await market("?campus=hcmus-nvc&radius=3")).total, 1);
+  });
   const { expiresAt, publishedAt } = live.listings[0];
   assert.equal(Date.parse(expiresAt) - Date.parse(publishedAt), 30 * 86400000);
   await read(post({ action: "PAUSE", ...(await current()) }));
@@ -328,6 +349,55 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
         13,
       );
       assert.equal((await market("?sort=desc")).items[0].rent, "3200000");
+      const secondSite = await db.property.create({
+        data: {
+          ownerId: owner.id,
+          name: "Khu khác",
+          type: "BOARDING_HOUSE",
+          addressLine: "Test",
+          provinceCode: "01",
+          wardCode: "00004",
+          defaultRentTiming: "PREPAID",
+          latitude: 10.7629,
+          longitude: 106.6822,
+        },
+      });
+      const otherUnit = await db.unit.create({
+        data: {
+          propertyId: secondSite.id,
+          code: "Z01",
+          area: 25,
+          maxOccupants: 3,
+          suggestedRent: 2500000,
+        },
+      });
+      const otherMedia = [];
+      for (let i = 0; i < 3; i++) {
+        const { id: mediaId } = await db.mediaAsset.create({
+          data: {
+            uploaderId: owner.id,
+            storageKey: randomUUID() + ".webp",
+            sizeBytes: 10n,
+            mimeType: "image/webp",
+          },
+        });
+        await db.unitMedia.create({
+          data: { unitId: otherUnit.id, mediaId, sortOrder: i },
+        });
+        otherMedia.push(mediaId);
+      }
+      await read(
+        call(path + "/" + otherUnit.id, mine, "POST", {
+          ...data,
+          photos: otherMedia,
+          title: "Gần trường thứ hai",
+        }),
+      );
+      const near = "?campus=hcmus-nvc&sort=distance";
+      assert.equal((await market(near)).items[0].title, "Gần trường thứ hai");
+      assert.equal((await market(near + "&radius=1")).total, 1);
+      assert.equal((await market(near + "&radius=3")).total, 14);
+      assert.equal((await market(near + "&radius=3&page=2")).items.length, 2);
     },
   );
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { radii, universityById } from "./universities";
 import { propertyTypes } from "./property";
 import { optionGroups } from "./admin";
 const price = z.string().regex(/^(0|[1-9]\d{0,17})$/);
@@ -26,11 +27,20 @@ export const marketQuery = z
       .transform((s) => s.split(","))
       .pipe(z.array(z.uuid()).max(100))
       .optional(),
-    sort: z.enum(["new", "asc", "desc"]).default("new"),
+    campus: z
+      .string()
+      .refine((id) => !!universityById(id))
+      .optional(),
+    radius: z.coerce
+      .number()
+      .refine((v) => radii.some((r) => r === v))
+      .optional(),
+    sort: z.enum(["new", "asc", "desc", "distance"]).default("new"),
     page: z.coerce.number().int().min(1).max(1000000).default(1),
   })
   .refine(
     (q) =>
+      (!q.campus ? !q.radius && q.sort !== "distance" : true) &&
       (!q.ward || q.province) &&
       (!q.minRent ||
         !q.maxRent ||
@@ -49,6 +59,8 @@ export const marketPage = z.object({
   items: z.array(
     z.object({
       slug: z.string(),
+      point: z.object({ lat: z.number(), lon: z.number() }).nullable(),
+      distanceKm: z.number().nullable().optional(),
       title: z.string(),
       type: propertyTypes,
       area: z.string(),
