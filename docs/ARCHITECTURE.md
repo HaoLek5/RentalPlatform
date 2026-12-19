@@ -88,6 +88,10 @@ Trang chủ dùng `GET /api/market` với province, ward, type, minRent, maxRent
 
 `GET /api/market/options` trả danh mục lọc. `GET /api/market/:slug/cover` đọc ảnh qua kho riêng sau khi kiểm tra điều kiện tin. API đặt no-store cho các phản hồi này.
 
+## Chi tiết tin · 11C
+
+Trang `/tin/:slug` đọc `GET /api/market/:slug`. Dữ liệu công khai chỉ gồm các trường đã chọn trong schema dùng chung. `GET /api/market/:slug/photos/:position` đọc ảnh theo vị trí trong tin. `GET /api/market/:slug/contact` yêu cầu JWT và trả số điện thoại hoặc null. Các API đều kiểm tra tin còn hiển thị tại thời điểm truy vấn và đặt no-store.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

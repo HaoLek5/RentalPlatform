@@ -40,10 +40,11 @@ export async function exclusive<T>(operation: () => Promise<T>): Promise<T> {
     ? await navigator.locks.request("rental-auth", operation)
     : operation();
 }
+export class SessionExpired extends Error {}
 function expired(): never {
   forget();
   window.dispatchEvent(new Event(syncEvent));
-  throw new Error("Vui lòng đăng nhập lại.");
+  throw new SessionExpired("Vui lòng đăng nhập lại.");
 }
 function renew() {
   if (pending) return pending;

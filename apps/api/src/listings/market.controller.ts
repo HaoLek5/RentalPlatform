@@ -23,11 +23,24 @@ import { allowed } from "../properties/assets/options.service";
 
 const sql = Prisma.sql;
 // Every public read, including direct cover requests, checks current eligibility.
-function visible() {
+export function publicText(value: string, address: string) {
+  const text =
+    address.trim().length >= 4
+      ? value.replaceAll(
+          new RegExp(
+            address.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            "gi",
+          ),
+          "[ẩn địa chỉ]",
+        )
+      : value;
+  return text.replace(/(?:\+?84|0)(?:[ .()-]*\d){9,10}/g, "[ẩn liên hệ]");
+}
+export function visible() {
   const today = localDay();
   return sql`FROM "Listing" l JOIN "Unit" u ON u.id=l."unitId"
  JOIN "Property" p ON p.id=u."propertyId"
- JOIN "User" owner ON owner.id=p."ownerId" AND owner.status='ACTIVE' AND owner.id=l."createdById"
+ JOIN "User" owner ON owner.id=p."ownerId" AND owner.status='ACTIVE' AND owner."deletedAt" IS NULL AND owner.id=l."createdById"
  JOIN "ListingMedia" cover ON cover."listingId"=l.id AND cover."isCover"
  JOIN "MediaAsset" m ON m.id=cover."mediaId" AND m."deletedAt" IS NULL AND m."uploaderId"=owner.id
  WHERE l.status='PUBLISHED' AND l."expiresAt">NOW() AND l."publishedAt"<=NOW()
@@ -63,6 +76,7 @@ type Row = {
   available: Date;
   province: string;
   ward: string;
+  address: string;
 };
 const active = { isActive: true, isHidden: false };
 @ApiTags("Tìm phòng công khai")
@@ -145,23 +159,22 @@ export class MarketController {
         );
         const rows = await tx.$queryRaw<
           Row[]
-        >(sql`SELECT l.slug,l.title,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
+        >(sql`SELECT l.slug,l.title,p."addressLine" AS address,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
  u.area::text,u."maxOccupants",l."askingRent"::text AS rent,l."availableFrom" AS available
  ${from} ORDER BY ${order} l."publishedAt" DESC,l.id LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
         const today = localDay();
-        const items = rows.map(({ province, ward, available, ...r }) => ({
-          ...r,
-          ...names(province, ward),
-          area: Number(r.area).toString(),
-          available:
-            available.toISOString().slice(0, 10) < today
-              ? today
-              : available.toISOString().slice(0, 10),
-          title: r.title.replace(
-            /(?:\+84|0)(?:[ .()-]*\d){9,10}/g,
-            "[ẩn liên hệ]",
-          ),
-        }));
+        const items = rows.map(
+          ({ province, ward, available, address, ...r }) => ({
+            ...r,
+            ...names(province, ward),
+            area: Number(r.area).toString(),
+            available:
+              available.toISOString().slice(0, 10) < today
+                ? today
+                : available.toISOString().slice(0, 10),
+            title: publicText(r.title, address),
+          }),
+        );
         return { data: marketPage.parse({ total, items, limit, page }) };
       },
       { isolationLevel: "RepeatableRead" },

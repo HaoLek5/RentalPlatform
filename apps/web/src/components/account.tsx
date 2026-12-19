@@ -104,7 +104,14 @@ export default function Account({ action }: { action: Action }) {
       if (login) {
         cache.clear();
         const user = accept(response.data.data);
-        router.replace(user.role === "ADMIN" ? "/admin" : "/account");
+        const listing = new URLSearchParams(location.search).get("listing");
+        router.replace(
+          listing && /^thue-[a-f0-9-]{36}$/.test(listing)
+            ? "/tin/" + listing
+            : user.role === "ADMIN"
+              ? "/admin"
+              : "/account",
+        );
       } else if (reset) {
         forget();
         announce("logout");

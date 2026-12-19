@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 11C · Nghiệm thu chi tiết tin
+
+1. Mở [trang chủ](http://localhost:3000/) bằng cửa sổ riêng tư và chọn một tin đã đăng từ [quản lý tin](http://localhost:3000/listings).
+2. Chuyển ảnh, kiểm tra giá thuê, cọc, dịch vụ và khu vực. Chọn xem số điện thoại, đăng nhập rồi xem lại liên hệ trên chính tin đó.
+3. Tạm dừng tin và tải lại trang chi tiết. Kiểm tra tin, ảnh và API liên hệ ngừng hiển thị.
+
 ## Phase 11B · Nghiệm thu tìm phòng
 
 1. Đăng tin từ một phòng đủ điều kiện ở 11A. Mở [trang chủ](http://localhost:3000/) trong cửa sổ riêng tư và kiểm tra ảnh bìa, giá cùng khu vực.

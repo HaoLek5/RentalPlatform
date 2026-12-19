@@ -229,7 +229,7 @@ function Filters({ params }: { params: URLSearchParams }) {
 function Card({ item: r }: { item: MarketPage["items"][number] }) {
   const [failed, fail] = useState(false);
   return (
-    <article className="min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+    <article className="relative min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white hover:shadow-md">
       <div className="relative grid aspect-[16/10] place-items-center bg-[#e1e9df]">
         {failed ? (
           <House className="text-emerald-800" size={32} />
@@ -253,7 +253,14 @@ function Card({ item: r }: { item: MarketPage["items"][number] }) {
           <strong className="text-xl text-[#a54b23]">{vnd(r.rent)}</strong> /
           tháng
         </div>
-        <h3 className="break-words text-lg font-bold">{r.title}</h3>
+        <h3 className="break-words text-lg font-bold">
+          <Link
+            href={"/tin/" + encodeURIComponent(r.slug)}
+            className="after:absolute after:inset-0 hover:underline"
+          >
+            {r.title}
+          </Link>
+        </h3>
         <p className="flex items-start gap-2 text-stone-600">
           <MapPin size={16} className="shrink-0" />
           {[r.wardName, r.provinceName].filter(Boolean).join(", ")}

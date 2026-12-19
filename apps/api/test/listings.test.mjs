@@ -102,7 +102,7 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     action: "PUBLISH",
     current: null,
     title: "Phòng A01",
-    description: "Gần trường",
+    description: "Gần trường Test 0901 234 567",
     askingRent: "3200000",
     askingDeposit: null,
     availableFrom: today,
@@ -140,10 +140,11 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     ).mediaId,
     photos[0],
   );
-  const cover = "/market/" + live.listings[0].slug + "/cover";
+  const detail = "/market/" + live.listings[0].slug;
+  const cover = detail + "/cover";
   await t.test(
     "11B · public filters, safe card, cover and expiry",
-    async () => {
+    async (marketTest) => {
       const result = await market(
         "?province=01&ward=00004&minRent=3200000&maxArea=20&people=2&type=BOARDING_HOUSE&sort=asc&by=" +
           today,
@@ -189,6 +190,34 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       });
       await writeFile(join(mediaDir, asset.storageKey), "sample");
       assert.equal(await (await call(cover)).text(), "sample");
+      await marketTest.test(
+        "11C · public detail, image scope and authenticated phone",
+        async () => {
+          const page = await read(call(detail));
+          assert.deepEqual(page.photos, [0, 1, 2]);
+          assert.equal(page.rent, "3200000");
+          assert.equal(page.deposit, null);
+          assert.deepEqual(page.fees, []);
+          assert.deepEqual(page.options, []);
+          assert.doesNotMatch(
+            JSON.stringify(page),
+            /Test|0901|phone|addressLine|storageKey|ownerId/,
+          );
+          assert.equal(
+            await (await call(detail + "/photos/0")).text(),
+            "sample",
+          );
+          await read(call(detail + "/photos/3"), 404);
+          await read(call(detail + "/contact"), 401);
+          await db.user.update({
+            where: { id: owner.id },
+            data: { phone: "0901234567" },
+          });
+          const response = await call(detail + "/contact", other);
+          assert.match(response.headers.get("cache-control"), /no-store/);
+          assert.deepEqual(await read(response), { phone: "0901234567" });
+        },
+      );
       await db.listing.update({
         where: { id },
         data: { publishedAt: date(-31), expiresAt: date(-1) },
@@ -207,6 +236,9 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
   const { expiresAt, publishedAt } = live.listings[0];
   assert.equal(Date.parse(expiresAt) - Date.parse(publishedAt), 30 * 86400000);
   await read(post({ action: "PAUSE", ...(await current()) }));
+  await read(call(detail), 404);
+  await read(call(detail + "/photos/0"), 404);
+  await read(call(detail + "/contact", other), 404);
   assert.equal((await market()).total, 0);
   await read(call(cover), 404);
   await read(post({ ...data, current: await current() }));

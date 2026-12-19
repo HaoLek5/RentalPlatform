@@ -43,6 +43,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC17 | Hoàn tất bảo trì | Người báo hỏng xác nhận kết quả hoặc yêu cầu xử lý lại. Chủ trọ đưa khoản đã được duyệt vào hóa đơn hoặc đối chiếu khi quyết toán cọc. Hai bên xem lịch sử xử lý. | 10D đã chốt |
 | UC18 | Đăng tin từ phòng | Chủ trọ chọn phòng, xem điều kiện, nhập giá và ngày nhận, chọn ảnh rồi lưu nháp hoặc đăng. Có thể sửa, tạm dừng, đăng lại, đóng và xem lịch sử tin. | 11A đã chốt |
 | UC19 | Tìm phòng công khai | Khách mở trang chủ, chọn khu vực và điều kiện thuê, sắp xếp theo thời gian hoặc giá. Có thể chia sẻ đường dẫn giữ bộ lọc và trang hiện tại. | 11B đã chốt |
+| UC20 | Xem chi tiết và liên hệ | Khách mở một tin từ kết quả, xem ảnh, giá, cọc, dịch vụ, đặc điểm và khu vực. Người đăng nhập có thể yêu cầu xem số điện thoại của chủ trọ. | 11C đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 
