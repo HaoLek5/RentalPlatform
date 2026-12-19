@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 19/12/2026.** Đã chốt toàn bộ Phase 11. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 19/12/2026.** Đã chốt đến Phase 12A. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -45,13 +45,22 @@
 | 11D | Bản đồ và khoảng cách đến trường | Đã chốt |
 | 11E | Tin yêu thích, kiểm duyệt và kiểm thử vòng đời tin | Đã chốt |
 
+## Phase 12 · Lịch hẹn xem phòng
+
+| Đợt | Phạm vi | Trạng thái |
+|---|---|---|
+| 12A | Người tìm thuê đề xuất lịch từ tin đang đăng | Đã chốt |
+| 12B | Chủ trọ tiếp nhận, xác nhận, từ chối, kiểm tra trùng hai vai trò | Đã duyệt nghiệp vụ |
+| 12C | Đề xuất đổi giờ, hủy và tự động hết hạn | Đã duyệt nghiệp vụ |
+| 12D | Lịch biểu hai vai trò, địa chỉ, hoàn thành và không đến | Đã duyệt nghiệp vụ |
+| 12E | Thông báo trong ứng dụng và email, liên kết hợp đồng và tin, kiểm thử xuyên suốt | Đã duyệt nghiệp vụ |
+
 ## Phần còn lại của MVP
 
-Phạm vi 12–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Phạm vi 13–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 12 | Hẹn xem phòng | Đặt, xác nhận, đổi và hủy lịch. Chặn lịch trùng khi một người tham gia ở hai vai trò. |
 | 13 | Đánh giá xác thực | Kiểm tra lịch sử cư trú, chấm năm tiêu chí, sửa có lịch sử, báo cáo và kiểm duyệt. |
 | 14 | Hoàn thiện MVP | Hoàn thiện thông báo, báo cáo, quản trị và kiểm thử xuyên suốt từ tìm phòng đến trả phòng. |
 

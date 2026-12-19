@@ -1,0 +1,47 @@
+import { z } from "zod";
+const hour = 3600000;
+export const viewingDuration = hour / 2;
+export const viewingNotice = 2 * hour;
+export const viewingHorizon = 14 * 24 * hour;
+export const responseWindow = 24 * hour;
+export function viewingDeadline(createdAt: Date, startAt: Date) {
+  return new Date(Math.min(+createdAt + responseWindow, +startAt));
+}
+// Server and browser share Vietnam's UTC+7 clock, independent of the device time zone.
+export function viewingSlots(now: number) {
+  const result: { day: string; time: string; startAt: string }[] = [];
+  for (
+    let ms =
+      Math.ceil((now + viewingNotice) / viewingDuration) * viewingDuration;
+    ms <= now + viewingHorizon;
+    ms += viewingDuration
+  ) {
+    const local = new Date(ms + 7 * hour).toISOString();
+    const time = local.slice(11, 16);
+    if (time >= "07:00" && time < "21:00")
+      result.push({
+        day: local.slice(0, 10),
+        time,
+        startAt: new Date(ms).toISOString(),
+      });
+  }
+  return result;
+}
+export const viewingInput = z.strictObject({
+  startAt: z.iso.datetime({ precision: 3 }),
+  message: z.string().trim().max(500).optional(),
+});
+export const viewingReceipt = z.object({
+  id: z.uuid(),
+  status: z.enum(["PENDING", "CONFIRMED"]),
+  startAt: z.iso.datetime(),
+  endAt: z.iso.datetime(),
+  deadline: z.iso.datetime().nullable(),
+  message: z.string().nullable(),
+});
+export const viewingState = z.object({
+  serverTime: z.iso.datetime(),
+  hasPhone: z.boolean(),
+  current: viewingReceipt.nullable(),
+});
+export type ViewingState = z.infer<typeof viewingState>;

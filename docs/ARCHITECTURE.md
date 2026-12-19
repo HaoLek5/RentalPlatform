@@ -104,6 +104,12 @@ Trang `/favorites` dùng GET /api/favorites theo trang. GET, PUT và DELETE /api
 
 Trong `/admin`, GET /api/admin/listings nhận q, status, page. PATCH /api/admin/listings/:id nhận action, reason và updatedAt. Giao dịch khóa phòng, kiểm tra phiên bản, ghi trạng thái và nhật ký. Màn hình chủ trọ dùng moderationReason từ API riêng.
 
+## Đặt lịch xem phòng · 12A
+
+`GET /api/appointments/:slug` trả giờ máy chủ, trạng thái có số điện thoại và lịch đang hiệu lực của người gọi. `POST /api/appointments/:slug` nhận startAt theo ISO UTC có mili giây và message tùy chọn tối đa 500 ký tự. API yêu cầu JWT và đặt private, no-store.
+
+Máy chủ xác định hai bên từ phiên và tin, khóa bản ghi tin trong giao dịch, dùng chung truy vấn hiển thị Marketplace, kiểm tra giờ Việt Nam, lịch trùng và hạn phản hồi. Ghi yêu cầu PENDING và nhật ký cùng giao dịch. Ràng buộc duy nhất có điều kiện bảo vệ cặp tin và người đặt. Khi triển khai xác nhận ở 12B cần khóa cả hai tài khoản theo thứ tự UUID và kiểm tra lại xung đột chéo vai trò.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

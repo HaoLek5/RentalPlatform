@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 19/12/2026 · Phase 12A
+
+- **12A · Đã chốt** — Gửi và xem lại yêu cầu xem phòng từ chi tiết tin. Kiểm tra hồ sơ, điều kiện tin, thời gian và yêu cầu trùng.
+
 ## 19/12/2026 · Phase 11E
 
 - **11E · Đã chốt** — Danh sách tin yêu thích, khóa và gỡ khóa có nhật ký, kiểm thử vòng đời tin.
@@ -73,6 +77,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 11E | [92bbfc8](https://github.com/HaoLek5/RentalPlatform/commit/92bbfc89f2da5b811f586817a339065950063f68) | Tin yêu thích và kiểm duyệt |
 | 11D | [54b29cb](https://github.com/HaoLek5/RentalPlatform/commit/54b29cbf8aec626245edfdec9c40f5156a9ec921) | Bản đồ khu vực và tìm gần trường |
 | 11C | [53ea298](https://github.com/HaoLek5/RentalPlatform/commit/53ea29800876d8b9edeae2cdbcf10cafe10d7ce2) | Chi tiết tin, ảnh và liên hệ |
 | 11B | [92752f6](https://github.com/HaoLek5/RentalPlatform/commit/92752f66c9a00915848506155d6912686db285e6) | Tìm phòng công khai |

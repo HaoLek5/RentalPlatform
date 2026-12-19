@@ -47,6 +47,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC21 | Tìm gần trường | Chọn cơ sở đại học, giới hạn bán kính hoặc sắp theo khoảng cách, xem sơ đồ các tin của trang đang mở. Trang chi tiết hiển thị khu vực gần đúng và khoảng cách tới các trường mẫu. | 11D đã chốt |
 | UC22 | Lưu tin yêu thích | Người đăng nhập lưu tin từ trang chi tiết và xem hoặc bỏ lưu trong danh sách cá nhân. | 11E đã chốt |
 | UC23 | Kiểm duyệt tin | Admin tìm tin theo tiêu đề, mã hoặc trạng thái, xem tin đang đăng, nhập lý do khóa hoặc gỡ khóa. Chủ trọ thấy lý do khóa trong quản lý tin. | 11E đã chốt |
+| UC24 | Đề xuất lịch xem phòng | Người tìm thuê mở tin, chọn ngày giờ Việt Nam, nhập lời nhắn tùy chọn và gửi yêu cầu. Mở lại mục đặt lịch trên tin để kiểm tra thời hạn và trạng thái. | 12A đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

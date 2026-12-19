@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FavoriteButton } from "../../favorite-button";
+import { Booking } from "./booking";
 import { AreaMap } from "../../area-map";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -209,6 +210,7 @@ function Content({ item: r }: { item: ListingDetail }) {
             </div>
           ))}
         </dl>
+        <Booking slug={r.slug} title={r.title} />
         <Contact slug={r.slug} />
         <FavoriteButton slug={r.slug} />
       </aside>

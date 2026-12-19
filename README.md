@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 12A · Nghiệm thu đặt lịch xem phòng
+
+1. Từ [trang chủ](http://localhost:3000/), mở tin đang đăng của một người khác. Chọn Đặt lịch xem phòng. Nếu cần, đăng nhập và thêm số điện thoại ở [hồ sơ](http://localhost:3000/account).
+2. Chọn ngày, giờ Việt Nam và lời nhắn tùy chọn. Gửi yêu cầu và đối chiếu giờ kết thúc sau 30 phút cùng hạn phản hồi.
+3. Tải lại trang và mở mục đặt lịch để kiểm tra yêu cầu đang chờ. Thử mở tin bằng chính tài khoản chủ trọ để kiểm tra chặn tự đặt.
+4. Luồng chủ trọ duyệt lịch thuộc 12B. Đợt 12A chưa gửi email.
+
 ## Phase 11E · Nghiệm thu yêu thích và kiểm duyệt
 
 1. Đăng nhập, mở chi tiết một tin công khai rồi chọn Lưu tin. Tải lại trang và mở [Tin đã lưu](http://localhost:3000/favorites).

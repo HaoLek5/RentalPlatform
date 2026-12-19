@@ -25,7 +25,7 @@ import { LocalImageStore } from "../properties/assets/image-store";
 import { allowed } from "../properties/assets/options.service";
 
 const sql = Prisma.sql;
-// Every public read, including direct cover requests, checks current eligibility.
+import { visible } from "./visibility";
 export function publicText(value: string, address: string) {
   const text =
     address.trim().length >= 4
@@ -39,20 +39,7 @@ export function publicText(value: string, address: string) {
       : value;
   return text.replace(/(?:\+?84|0)(?:[ .()-]*\d){9,10}/g, "[ẩn liên hệ]");
 }
-export function visible() {
-  const today = localDay();
-  return sql`FROM "Listing" l JOIN "Unit" u ON u.id=l."unitId"
- JOIN "Property" p ON p.id=u."propertyId"
- JOIN "User" owner ON owner.id=p."ownerId" AND owner.status='ACTIVE' AND owner."deletedAt" IS NULL AND owner.id=l."createdById"
- JOIN "ListingMedia" cover ON cover."listingId"=l.id AND cover."isCover"
- JOIN "MediaAsset" m ON m.id=cover."mediaId" AND m."deletedAt" IS NULL AND m."uploaderId"=owner.id
- WHERE l.status='PUBLISHED' AND l."expiresAt">NOW() AND l."publishedAt"<=NOW()
- AND p.status='ACTIVE' AND u."archivedAt" IS NULL AND u."operationalStatus"='READY'
- AND NOT EXISTS (SELECT 1 FROM "Contract" c WHERE c."unitId"=u.id AND
- (c.status='SCHEDULED' OR (c.status='ACTIVE' AND
- (COALESCE(c."confirmedMoveOutDate",c."endDate") BETWEEN ${today}::date+1 AND LEAST(l."availableFrom",${today}::date+30)) IS NOT TRUE)))
- `;
-}
+
 function filters(q: MarketQuery) {
   const parts: Prisma.Sql[] = [];
   if (q.province) parts.push(sql`p."provinceCode"=${q.province}`);

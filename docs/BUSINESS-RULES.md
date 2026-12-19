@@ -163,6 +163,24 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Admin phải nhập lý do khi khóa tin đang đăng và khi gỡ khóa. Lưu người thực hiện, thời điểm, lý do, trạng thái trước và sau trong nhật ký. Chủ trọ thấy lý do khóa và không thể tạo tin thay thế cho phòng đang bị khóa.
 - Gỡ khóa không tự đăng lại. Nếu có hợp đồng mới đang thuê hoặc chờ nhận phòng được xác lập trong thời gian khóa, chuyển sang đã cho thuê. Nếu hết hạn, chuyển sang hết hạn. Trường hợp còn lại chuyển sang tạm dừng và giữ hạn cũ.
 
+## Phase 12 · Lịch hẹn xem phòng
+
+Product Owner đã duyệt toàn bộ phương án A. Trạng thái triển khai từng đợt được ghi trong [lộ trình](ROADMAP.md).
+
+| Mã | Đợt | Quy tắc đã duyệt |
+|---|---|---|
+| BR43 | 12A | USER đăng nhập, email đã xác minh và có số điện thoại trong hồ sơ được đề xuất giờ xem tin còn hiển thị của chủ khác. Không yêu cầu OTP SMS. |
+| BR44 | 12A | Mỗi lượt 30 phút, bắt đầu vào phút 00 hoặc 30. Lịch nằm trọn trong 07:00–21:00 giờ Việt Nam. Thời điểm bắt đầu cách lúc gửi từ 2 giờ đến 14 ngày, kể cả hai biên. |
+| BR45 | 12A–B | Một người chỉ có một lịch đang chờ hoặc đã xác nhận trên mỗi tin. Yêu cầu chờ không giữ chỗ. Khi xác nhận phải kiểm tra cả hai người ở cả hai vai trò, kể cả khi gửi đồng thời. Cho phép hai lịch liền kề. Chủ trọ có thể xác nhận, từ chối hoặc đề xuất giờ khác. |
+| BR46 | 12C | Hạn phản hồi là mốc sớm hơn giữa giờ bắt đầu và 24 giờ sau khi gửi. Tự động hết hạn bằng tác vụ định kỳ. |
+| BR47 | 12C | Cả hai bên được đề xuất đổi giờ. Chỉ một đề xuất đang chờ. Giữ lịch đã xác nhận đến khi bên kia chấp thuận và khung giờ mới hợp lệ. Từ chối hoặc hết hạn không thay đổi lịch cũ. |
+| BR48 | 12C–D | Trước giờ hẹn hai bên có thể hủy và phải nhập lý do. Sau giờ kết thúc chủ trọ ghi nhận đã xem hoặc không đến. Ghi nhật ký, chưa phạt tự động. |
+| BR49 | 12D | Chỉ người đặt có lịch đã xác nhận được xem địa chỉ chính xác của lịch đó. Marketplace vẫn chỉ hiển thị vị trí gần đúng. |
+| BR50 | 12E | Khi có hợp đồng mới, admin khóa hoặc chủ trọ đóng tin, tự hủy các lịch tương lai liên quan. Khi tạm dừng, không nhận yêu cầu mới và giữ lịch đã xác nhận. Khi tin hết hạn, giữ lịch đã xác nhận và cho hết hạn yêu cầu đang chờ. |
+| BR51 | 12E | Thông báo trong ứng dụng và qua email khi tạo, xác nhận, đổi, từ chối và hủy lịch. Ứng dụng tải lại định kỳ. |
+
+Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống chuyển yêu cầu cũ sang EXPIRED khi ghi nhận yêu cầu thay thế. Tác vụ xử lý đồng loạt thuộc 12C.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
@@ -171,5 +189,4 @@ Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng
 |---|---|
 | Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
 | Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |
-| Lịch hẹn | Thời hạn phản hồi và quy tắc đổi lịch khi đã xác nhận. |
 | Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |

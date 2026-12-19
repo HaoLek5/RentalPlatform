@@ -15,8 +15,8 @@ import { AccessGuard } from "../auth/access.guard";
 import { LocalImageStore } from "../properties/assets/image-store";
 import { allowed } from "../properties/assets/options.service";
 import { names } from "../properties/locations";
+import { visible } from "./visibility";
 import {
-  visible,
   publicText,
   coordinates,
   point,

@@ -15,7 +15,8 @@ import { favoritesFilter } from "@rent/shared";
 import { Database } from "../database";
 import { AccessGuard } from "../auth/access.guard";
 import { parseInput } from "../parse-input";
-import { visible, publicText } from "./market.controller";
+import { visible } from "./visibility";
+import { publicText } from "./market.controller";
 
 type Actor = { user: { id: string } };
 @ApiTags("Tin yêu thích")
