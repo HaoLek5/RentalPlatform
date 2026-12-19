@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { adminFixture } from "./admin-fixture.mjs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -119,6 +119,8 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     id,
     updatedAt: (await room()).listings[0].updatedAt,
   });
+  const market = (params = "") => read(call("/market" + params));
+  assert.equal((await market()).total, 0);
   const publish = { ...data, current: await current() };
   assert.deepEqual(
     (await Promise.all([post(publish), post(publish)]))
@@ -138,9 +140,75 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     ).mediaId,
     photos[0],
   );
+  const cover = "/market/" + live.listings[0].slug + "/cover";
+  await t.test(
+    "11B · public filters, safe card, cover and expiry",
+    async () => {
+      const result = await market(
+        "?province=01&ward=00004&minRent=3200000&maxArea=20&people=2&type=BOARDING_HOUSE&sort=asc&by=" +
+          today,
+      );
+      assert.equal(result.total, 1);
+      assert.deepEqual(Object.keys(result.items[0]).sort(), [
+        "area",
+        "available",
+        "maxOccupants",
+        "provinceName",
+        "rent",
+        "slug",
+        "title",
+        "type",
+        "wardName",
+      ]);
+      assert.equal((await market("?maxRent=3199999")).total, 0);
+      assert.equal((await market("?people=3")).total, 0);
+      assert.equal((await market("?page=2")).items.length, 0);
+      await read(call("/market?minRent=45&maxRent=1"), 400);
+      await read(call("/market?ward=00004"), 400);
+      const option = await db.masterOption.create({
+        data: {
+          code: "WIFI11",
+          group: "BUILDING_AMENITY",
+          name: "Wifi",
+          createdById: pending.id,
+        },
+      });
+      const filter = "?options=" + option.id;
+      assert.equal((await market(filter)).total, 0);
+      await db.propertyOption.create({
+        data: { propertyId: property.id, optionId: option.id },
+      });
+      assert.equal((await market(filter)).total, 1);
+      await db.masterOption.update({
+        where: { id: option.id },
+        data: { isHidden: true, isActive: false },
+      });
+      assert.equal((await market(filter)).total, 0);
+      const asset = await db.mediaAsset.findUniqueOrThrow({
+        where: { id: photos[0] },
+      });
+      await writeFile(join(mediaDir, asset.storageKey), "sample");
+      assert.equal(await (await call(cover)).text(), "sample");
+      await db.listing.update({
+        where: { id },
+        data: { publishedAt: date(-31), expiresAt: date(-1) },
+      });
+      assert.equal((await market()).total, 0);
+      await read(call(cover), 404);
+      await db.listing.update({
+        where: { id },
+        data: {
+          publishedAt: new Date(live.listings[0].publishedAt),
+          expiresAt: new Date(live.listings[0].expiresAt),
+        },
+      });
+    },
+  );
   const { expiresAt, publishedAt } = live.listings[0];
   assert.equal(Date.parse(expiresAt) - Date.parse(publishedAt), 30 * 86400000);
   await read(post({ action: "PAUSE", ...(await current()) }));
+  assert.equal((await market()).total, 0);
+  await read(call(cover), 404);
   await read(post({ ...data, current: await current() }));
   assert.equal((await room()).listings[0].expiresAt, expiresAt);
   await read(post({ action: "CLOSE", ...(await current()) }));
@@ -176,4 +244,58 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     post({ ...data, availableFrom: date(10).toISOString().slice(0, 10) }),
   );
   assert.equal((await room()).listings.length, 2);
+  assert.equal((await market()).total, 1);
+  assert.equal((await market("?by=" + today)).total, 0);
+  await update({ confirmedMoveOutDate: null });
+  assert.equal((await market()).total, 0);
+  await update({ confirmedMoveOutDate: date(10) });
+  await t.test(
+    "11B · sort and paginate without duplicate listings",
+    async () => {
+      const shared = [photos[0]];
+      for (let i = 0; i < 2; i++) {
+        const { id: mediaId } = await db.mediaAsset.create({
+          data: {
+            uploaderId: owner.id,
+            storageKey: randomUUID() + ".webp",
+            sizeBytes: 10n,
+            mimeType: "image/webp",
+          },
+        });
+        await db.propertyMedia.create({
+          data: { propertyId: property.id, mediaId, sortOrder: 3 + i },
+        });
+        shared.push(mediaId);
+      }
+      for (let i = 0; i < 12; i++) {
+        const second = await db.unit.create({
+          data: {
+            propertyId: property.id,
+            code: "B" + i,
+            area: 25,
+            maxOccupants: 3,
+            suggestedRent: 2500000,
+          },
+        });
+        await read(
+          call(path + "/" + second.id, mine, "POST", {
+            ...data,
+            photos: shared,
+            askingRent: String(2500000 + i),
+          }),
+        );
+      }
+      const first = await market("?sort=asc"),
+        last = await market("?sort=asc&page=2");
+      assert.equal(first.total, 13);
+      assert.equal(first.items.length, 12);
+      assert.equal(first.items[0].rent, "2500000");
+      assert.equal(last.items[0].rent, "3200000");
+      assert.equal(
+        new Set([...first.items, ...last.items].map((r) => r.slug)).size,
+        13,
+      );
+      assert.equal((await market("?sort=desc")).items[0].rent, "3200000");
+    },
+  );
 });

@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 11B · Nghiệm thu tìm phòng
+
+1. Đăng tin từ một phòng đủ điều kiện ở 11A. Mở [trang chủ](http://localhost:3000/) trong cửa sổ riêng tư và kiểm tra ảnh bìa, giá cùng khu vực.
+2. Lọc theo tỉnh, phường, ngân sách và số người. Chọn giá tăng hoặc giảm, tải lại URL để kiểm tra bộ lọc.
+3. Tạm dừng tin ở tài khoản chủ trọ rồi tải lại kết quả và đường dẫn ảnh. Tin phải biến mất và ảnh trả về 404.
+
 ## Phase 11A · Nghiệm thu quản lý tin
 
 1. Đăng nhập bằng tài khoản chủ trọ, mở [Tin cho thuê](http://localhost:3000/listings) và chọn phòng. Thử phòng có hợp đồng kế tiếp để kiểm tra lý do chặn.

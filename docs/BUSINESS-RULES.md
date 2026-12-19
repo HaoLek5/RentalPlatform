@@ -135,6 +135,13 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 
 Ảnh đầu tiên là ảnh bìa. Cần đổi ảnh hoặc dừng tin trước khi gỡ ảnh đang dùng. Sửa hoặc đăng lại trong hạn giữ nguyên hạn cũ. Khi hủy lịch trả làm ngày nhận phòng đã đăng không còn hợp lệ, hệ thống tạm dừng tin.
 
+### Chi tiết nghiệm thu 11B
+
+- Khách chưa đăng nhập xem ảnh bìa, tiêu đề, loại hình, giá thuê, diện tích, sức chứa, ngày có thể nhận và khu vực đến phường hoặc xã. API không trả trường địa chỉ đường, tọa độ hay thông tin tài khoản.
+- Tin phải còn hạn và đang đăng. Khu, chủ trọ và phòng còn hoạt động, phòng đủ điều kiện theo BR38. Kiểm tra lại khi truy cập ảnh bìa.
+- Các tiêu chí phải cùng thỏa mãn. Số người ở là sức chứa tối thiểu, ngày cần nhận là ngày muộn nhất có thể dọn vào. Bộ lọc chỉ đưa ra lựa chọn đang bật và hiển thị. Áp dụng cả quy định kế thừa và ngoại lệ hợp lệ của phòng.
+- Mỗi trang có tối đa 12 tin. Mặc định xếp mới nhất, khi bằng giá ưu tiên tin mới hơn. Khoảng cách đến trường thuộc 11D.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

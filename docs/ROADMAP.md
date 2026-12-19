@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 18/12/2026.** Đã chốt Phase 10 và duyệt nghiệp vụ Phase 11. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 19/12/2026.** Đã chốt đến Phase 11B. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -40,7 +40,7 @@
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
 | 11A | Chủ trọ tạo và quản lý tin từ phòng | Đã chốt |
-| 11B | Trang tìm thuê công khai, bộ lọc và sắp xếp | Đã duyệt nghiệp vụ |
+| 11B | Trang tìm thuê công khai, bộ lọc và sắp xếp | Đã chốt |
 | 11C | Chi tiết, thư viện ảnh, giá và liên hệ | Đã duyệt nghiệp vụ |
 | 11D | Bản đồ và khoảng cách đến trường | Đã duyệt nghiệp vụ |
 | 11E | Tin yêu thích, kiểm duyệt và kiểm thử vòng đời tin | Đã duyệt nghiệp vụ |

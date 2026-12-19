@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 19/12/2026 · Phase 11B
+
+- **11B · Đã chốt** — Trang tìm thuê công khai, lọc, sắp xếp, phân trang và xem ảnh bìa.
+
 ## 18/12/2026 · Phase 11A
 
 - **11A · Đã chốt** — Tạo và quản lý tin từ phòng, kiểm tra điều kiện đăng, ảnh, giá và thời hạn.
@@ -57,6 +61,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 11A | [f7c014d](https://github.com/HaoLek5/RentalPlatform/commit/f7c014dc2c39f281922a5e959e65be86e6f01bca) | Quản lý tin từ phòng |
 | 10D | [993abbd](https://github.com/HaoLek5/RentalPlatform/commit/993abbdb14a6c04f67375062312daf9d6de65d67) | Thu phí và đóng yêu cầu bảo trì |
 | 10C | [cfa034f](https://github.com/HaoLek5/RentalPlatform/commit/cfa034f9335e457110b5cc9f4d70bed0dc35a997) | Phân bổ và xác nhận chi phí bảo trì |
 | 10B | [51ca510](https://github.com/HaoLek5/RentalPlatform/commit/51ca5101b492a1e9732a5d059fb595443a8c646d) | Tiếp nhận và xử lý bảo trì |

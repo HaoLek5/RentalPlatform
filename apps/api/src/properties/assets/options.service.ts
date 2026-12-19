@@ -22,7 +22,7 @@ const exceptions = new Set(
 );
 const groups = (child: boolean): OptionGroup[] =>
   child ? ["SPACE", "FURNITURE", "RULE"] : ["BUILDING_AMENITY", "RULE"];
-const allowed = (o: { group: string; code: string }) =>
+export const allowed = (o: { group: string; code: string }) =>
   o.group === "RULE" && exceptions.has(o.code);
 // Lock referenced catalog rows until commit, including when an admin disables a choice concurrently.
 async function lockChoices(tx: Tx, ids: string[]) {

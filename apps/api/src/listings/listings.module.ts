@@ -20,6 +20,8 @@ import { AccessGuard } from "../auth/access.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { ListingsService } from "./listings.service";
+import { MarketController } from "./market.controller";
+import { LocalImageStore } from "../properties/assets/image-store";
 type Actor = { user: { id: string } };
 @ApiTags("Tin cho thuê của chủ trọ")
 @ApiBearerAuth()
@@ -60,7 +62,7 @@ class ListingsController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [ListingsController],
-  providers: [OwnerGuard, ListingsService],
+  controllers: [ListingsController, MarketController],
+  providers: [OwnerGuard, ListingsService, LocalImageStore],
 })
 export class ListingsModule {}

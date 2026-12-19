@@ -82,6 +82,12 @@ Sau thanh lý, API trả biên bản đã lưu, chặn ghi sổ hoặc thu thêm
 
 Trang `/listings?unit=<id>` gọi `GET /api/owner/listings` để đọc phòng, ảnh, điều kiện và lịch sử theo chủ sở hữu. `POST /api/owner/listings/:unitId` nhận SAVE, PUBLISH, PAUSE hoặc CLOSE. API khóa phòng, kiểm tra phiên bản tin, ghi nội dung, ảnh và nhật ký trong cùng giao dịch. Khi đăng, hệ thống lưu phí dịch vụ áp dụng cho phòng. API kiểm tra hạn khi khởi động và mỗi phút. Khi triển khai tìm kiếm công khai, truy vấn cần kiểm tra cả trạng thái và hạn tin.
 
+## Tìm phòng công khai · 11B
+
+Trang chủ dùng `GET /api/market` với province, ward, type, minRent, maxRent, minArea, maxArea, people, by, options, sort và page. Giá tính bằng đồng, diện tích theo m², ngày theo YYYY-MM-DD. Truyền danh sách UUID phân cách bằng dấu phẩy cho options. Các giá trị sort gồm new, asc và desc.
+
+`GET /api/market/options` trả danh mục lọc. `GET /api/market/:slug/cover` đọc ảnh qua kho riêng sau khi kiểm tra điều kiện tin. API đặt no-store cho các phản hồi này.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.
