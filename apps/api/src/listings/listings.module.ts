@@ -20,6 +20,7 @@ import { AccessGuard } from "../auth/access.guard";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { ListingsService } from "./listings.service";
+import { FavoritesController } from "./favorites.controller";
 import { DetailController } from "./detail.controller";
 import { MarketController } from "./market.controller";
 import { LocalImageStore } from "../properties/assets/image-store";
@@ -63,7 +64,12 @@ class ListingsController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [ListingsController, MarketController, DetailController],
+  controllers: [
+    ListingsController,
+    MarketController,
+    DetailController,
+    FavoritesController,
+  ],
   providers: [OwnerGuard, ListingsService, LocalImageStore],
 })
 export class ListingsModule {}

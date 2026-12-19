@@ -138,6 +138,11 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
       {r.blocker && (
         <p className="rounded-lg bg-amber-50 p-3 text-amber-950">{r.blocker}</p>
       )}
+      {listing?.moderationReason && (
+        <p className="break-words rounded-lg bg-red-50 p-3 text-red-900">
+          Lý do khóa · {listing.moderationReason}
+        </p>
+      )}
       {listing?.expiresAt && <p>Hạn tin · {stamp(listing.expiresAt)}</p>}
       <form
         className="grid min-w-0 gap-4"

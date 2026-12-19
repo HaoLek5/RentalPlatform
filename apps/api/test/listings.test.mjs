@@ -254,6 +254,80 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
     assert.equal((await market("?campus=hcmus-nvc&radius=2")).total, 0);
     assert.equal((await market("?campus=hcmus-nvc&radius=3")).total, 1);
   });
+  await t.test(
+    "11E · private favorites, moderation, stale writes and hidden content",
+    async () => {
+      const fav = "/favorites/" + live.listings[0].slug;
+      const list = (token) => read(call("/favorites", token));
+      const review = "/admin/listings";
+      await read(call(fav, null, "PUT"), 401);
+      await read(call(review, other), 403);
+      for (const r of await Promise.all([
+        call(fav, other, "PUT"),
+        call(fav, other, "PUT"),
+      ]))
+        await read(r);
+      assert.equal((await list(other)).total, 1);
+      assert.equal((await list(mine)).total, 0);
+      assert.equal((await read(call(fav, other))).saved, true);
+      const row = (await read(call(review, admin))).items[0];
+      const url = review + "/" + row.id;
+      const block = {
+        action: "BLOCK",
+        updatedAt: row.updatedAt,
+        reason: "Sai thông tin",
+      };
+      await read(call(url, mine, "PATCH", block), 403);
+      await read(call(url, admin, "PATCH", { ...block, reason: " " }), 400);
+      await read(call(url, admin, "PATCH", block));
+      await read(call(url, admin, "PATCH", block), 409);
+      assert.equal((await market()).total, 0);
+      for (const path of [
+        detail,
+        cover,
+        detail + "/photos/0",
+        detail + "/contact",
+      ])
+        await read(call(path, other), 404);
+      assert.equal((await room()).listings[0].moderationReason, block.reason);
+      await read(post({ ...data, current: await current() }), 409);
+      await read(call(fav, mine, "PUT"), 404);
+      assert.deepEqual((await list(other)).items[0], {
+        slug: row.slug,
+        rent: null,
+        title: null,
+      });
+      await read(call(fav, other, "DELETE"));
+      await read(call(fav, other, "DELETE"));
+      assert.equal((await list(other)).total, 0);
+      const locked = (await read(call(review + "?status=BLOCKED", admin)))
+        .items[0];
+      assert.equal(
+        (
+          await read(
+            call(url, admin, "PATCH", {
+              updatedAt: locked.updatedAt,
+              action: "UNBLOCK",
+              reason: "Đã đối chiếu",
+            }),
+          )
+        ).status,
+        "PAUSED",
+      );
+      assert.equal((await market()).total, 0);
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            entityId: id,
+            action: { in: ["LISTING_BLOCK", "LISTING_UNBLOCK"] },
+          },
+        }),
+        2,
+      );
+      await read(post({ ...data, current: await current() }));
+      assert.equal((await market()).total, 1);
+    },
+  );
   const { expiresAt, publishedAt } = live.listings[0];
   assert.equal(Date.parse(expiresAt) - Date.parse(publishedAt), 30 * 86400000);
   await read(post({ action: "PAUSE", ...(await current()) }));
@@ -398,6 +472,71 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       assert.equal((await market(near + "&radius=1")).total, 1);
       assert.equal((await market(near + "&radius=3")).total, 14);
       assert.equal((await market(near + "&radius=3&page=2")).items.length, 2);
+    },
+  );
+  await t.test(
+    "11E · expired during moderation, manual renewal and saved history",
+    async () => {
+      const adminPath = "/admin/listings";
+      const row = (
+        await read(
+          call(
+            adminPath + "?q=" + encodeURIComponent("Gần trường thứ hai"),
+            admin,
+          ),
+        )
+      ).items[0];
+      const path = adminPath + "/" + row.id;
+      const saved = "/favorites/" + row.slug;
+      await read(call(saved, other, "PUT"));
+      await read(
+        call(path, admin, "PATCH", {
+          action: "BLOCK",
+          reason: "Kiểm tra",
+          updatedAt: row.updatedAt,
+        }),
+      );
+      const blocked = await db.listing.update({
+        where: { id: row.id },
+        data: { publishedAt: date(-31), expiresAt: date(-1) },
+      });
+      const response = await read(
+        call(path, admin, "PATCH", {
+          action: "UNBLOCK",
+          reason: "Đã kiểm tra",
+          updatedAt: blocked.updatedAt.toISOString(),
+        }),
+      );
+      assert.equal(response.status, "EXPIRED");
+      await read(call("/market/" + row.slug), 404);
+      const expired = await db.listing.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      const photos = await db.listingMedia.findMany({
+        where: { listingId: row.id },
+        orderBy: { sortOrder: "asc" },
+      });
+      await read(
+        call("/owner/listings/" + expired.unitId, mine, "POST", {
+          ...data,
+          title: row.title,
+          photos: photos.map((m) => m.mediaId),
+          current: { id: row.id, updatedAt: expired.updatedAt.toISOString() },
+        }),
+      );
+      const renewed = await db.listing.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      assert.equal(renewed.status, "PUBLISHED");
+      assert.equal(
+        +renewed.expiresAt - Number(renewed.publishedAt),
+        30 * 86400000,
+      );
+      assert.equal(
+        (await read(call("/favorites", other))).items[0].title,
+        row.title,
+      );
+      await read(call(saved, other, "DELETE"));
     },
   );
 });

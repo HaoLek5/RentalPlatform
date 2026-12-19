@@ -70,6 +70,7 @@ function selection(owner: string) {
         updatedAt: true,
         expiresAt: true,
         closedAt: true,
+        moderationReason: true,
         listingMediaAsListing: {
           orderBy: { sortOrder: "asc" },
           select: { mediaId: true },

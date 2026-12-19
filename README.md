@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 11E · Nghiệm thu yêu thích và kiểm duyệt
+
+1. Đăng nhập, mở chi tiết một tin công khai rồi chọn Lưu tin. Tải lại trang và mở [Tin đã lưu](http://localhost:3000/favorites).
+2. Trong phiên ADMIN riêng, mở [Quản trị](http://localhost:3000/admin), chọn Tin đăng, tìm tiêu đề và khóa tin kèm lý do.
+3. Tải lại chi tiết và danh sách đã lưu. Nội dung biến mất nhưng vẫn bỏ lưu được. Chủ trọ xem lý do ở [quản lý tin](http://localhost:3000/listings).
+4. Admin gỡ khóa, đối chiếu nhật ký và kiểm tra tin chưa tự đăng. Chủ trọ đăng lại nếu phòng đủ điều kiện.
+
 ## Phase 11D · Nghiệm thu tìm gần trường
 
 1. Với khu thử nghiệm, nhập vĩ độ 10.7734 và kinh độ 106.6608 rồi đăng tin từ phòng đủ điều kiện.

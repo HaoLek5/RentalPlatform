@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { FavoriteButton } from "../../favorite-button";
 import { AreaMap } from "../../area-map";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -209,6 +210,7 @@ function Content({ item: r }: { item: ListingDetail }) {
           ))}
         </dl>
         <Contact slug={r.slug} />
+        <FavoriteButton slug={r.slug} />
       </aside>
       <section className={panel + " grid gap-5 break-words"}>
         <AreaMap point={r.point} />

@@ -40,6 +40,8 @@ import { AuthModule } from "../auth/auth.module";
 import { AccessGuard } from "../auth/access.guard";
 import type { Principal } from "../auth/session.service";
 import { parseInput } from "../parse-input";
+import { ModerationService } from "./moderation.service";
+import { moderationFilter, moderationInput } from "@rent/shared";
 import { AdminService } from "./admin.service";
 
 type Authorized = { user: Principal };
@@ -76,7 +78,34 @@ class CatalogController {
 @Controller("admin")
 @UseGuards(AccessGuard, AdminGuard)
 class AdminController {
-  constructor(private admin: AdminService) {}
+  @Get("listings")
+  @ApiOperation({ summary: "Tin đang đăng và tin đã khóa" })
+  @Header("Cache-Control", "private, no-store")
+  async listings(@Query() query: unknown) {
+    return {
+      data: await this.moderation.list(parseInput(moderationFilter, query)),
+    };
+  }
+  @Patch("listings/:id")
+  @bodySchema(moderationInput)
+  @ApiOperation({ summary: "Khóa hoặc gỡ khóa tin, ghi lý do vào nhật ký" })
+  async moderate(
+    @Req() { user }: Authorized,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: unknown,
+  ) {
+    return {
+      data: await this.moderation.change(
+        user.id,
+        id,
+        parseInput(moderationInput, input),
+      ),
+    };
+  }
+  constructor(
+    private admin: AdminService,
+    private moderation: ModerationService,
+  ) {}
   @Get("master-options")
   @ApiOperation({ summary: "Danh mục theo nhóm và trạng thái" })
   @ApiQuery({ name: "group", enum: optionGroups.options, required: false })
@@ -161,6 +190,6 @@ class AdminController {
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [AdminController, CatalogController],
-  providers: [AdminGuard, AdminService],
+  providers: [AdminGuard, AdminService, ModerationService],
 })
 export class AdminModule {}

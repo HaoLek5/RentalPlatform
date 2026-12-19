@@ -47,6 +47,7 @@ export const listingRow = z.object({
   expiresAt: z.iso.datetime().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   closedAt: z.iso.datetime().nullable(),
+  moderationReason: z.string().nullable(),
 });
 export const listingUnit = z.object({
   id: z.uuid(),

@@ -373,7 +373,10 @@ export default function Market() {
           <House size={24} />
           Nhà thuê
         </div>
-        <nav className="flex items-center gap-4 text-sm font-semibold">
+        <nav className="flex items-center gap-2 sm:gap-4 text-sm font-semibold">
+          <Link href="/favorites" className="hover:underline">
+            Đã lưu
+          </Link>
           <Link href="/listings" className="hidden sm:block">
             Đăng tin
           </Link>

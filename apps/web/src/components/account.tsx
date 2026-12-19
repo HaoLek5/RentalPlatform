@@ -108,9 +108,11 @@ export default function Account({ action }: { action: Action }) {
         router.replace(
           listing && /^thue-[a-f0-9-]{36}$/.test(listing)
             ? "/tin/" + listing
-            : user.role === "ADMIN"
-              ? "/admin"
-              : "/account",
+            : new URLSearchParams(location.search).get("favorites") === "1"
+              ? "/favorites"
+              : user.role === "ADMIN"
+                ? "/admin"
+                : "/account",
         );
       } else if (reset) {
         forget();

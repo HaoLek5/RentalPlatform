@@ -22,6 +22,8 @@ export function SessionSync() {
       if (
         [
           "/account",
+          "/favorites",
+          "/listings",
           "/admin",
           "/properties",
           "/residents",
@@ -37,7 +39,12 @@ export function SessionSync() {
         location.pathname.startsWith("/properties/")
       ) {
         if (msg === "login") location.reload();
-        else router.replace("/login");
+        else
+          router.replace(
+            location.pathname === "/favorites"
+              ? "/login?favorites=1"
+              : "/login",
+          );
       }
     }
     const channel = tabChannel();

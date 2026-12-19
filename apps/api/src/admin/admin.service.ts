@@ -49,6 +49,8 @@ const logActions = [
   "OPTION_CREATE",
   "OPTION_UPDATE",
   "OPTION_ORDER",
+  "LISTING_BLOCK",
+  "LISTING_UNBLOCK",
 ];
 const orderBy = [
   { group: "asc" },

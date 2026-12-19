@@ -148,6 +148,8 @@ const actions: Record<string, string> = {
   OPTION_CREATE: "Thêm mục",
   OPTION_UPDATE: "Cập nhật mục",
   OPTION_ORDER: "Sắp xếp danh mục",
+  LISTING_BLOCK: "Khóa tin",
+  LISTING_UNBLOCK: "Gỡ khóa tin",
 };
 export function Logs() {
   const [page, go] = useState(1);

@@ -11,12 +11,15 @@ import {
 } from "lucide-react";
 import { myProfile } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
+import { Moderation } from "./moderation";
+import { ShieldCheck } from "lucide-react";
 import { Catalog } from "./catalog";
 import { Users, Logs } from "./users";
 
 const sections = [
   { name: "Danh mục", Icon: LayoutGrid, Panel: Catalog },
   { name: "Người dùng", Icon: UsersRound, Panel: Users },
+  { name: "Tin đăng", Icon: ShieldCheck, Panel: Moderation },
   { name: "Nhật ký", Icon: History, Panel: Logs },
 ];
 export default function Admin() {
@@ -67,7 +70,7 @@ export default function Admin() {
         ) : (
           <>
             <nav
-              className="mb-5 flex gap-4 border-b border-stone-200 sm:gap-8"
+              className="mb-5 flex flex-wrap gap-4 border-b border-stone-200 sm:gap-8"
               aria-label="Quản trị"
             >
               {sections.map(({ name, Icon }, i) => (

@@ -25,11 +25,17 @@ export function forget() {
   generation++;
   pending = null;
   session = null;
+  try {
+    localStorage.removeItem("rental:signed-in");
+  } catch {}
 }
 export function accept(data: unknown) {
   const parsed = loginResult.parse(data);
   forget();
   session = parsed;
+  try {
+    localStorage.setItem("rental:signed-in", "1");
+  } catch {}
   announce("login");
   return parsed.user;
 }
@@ -39,6 +45,15 @@ export async function exclusive<T>(operation: () => Promise<T>): Promise<T> {
   return navigator.locks
     ? await navigator.locks.request("rental-auth", operation)
     : operation();
+}
+// This flag only avoids unnecessary anonymous requests. The API verifies every session.
+export function mayHaveSession() {
+  if (session) return true;
+  try {
+    return localStorage.getItem("rental:signed-in") === "1";
+  } catch {
+    return false;
+  }
 }
 export class SessionExpired extends Error {}
 function expired(): never {

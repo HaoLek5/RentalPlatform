@@ -156,6 +156,13 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Bán kính tính cả điểm trên biên. Tin thiếu tọa độ đứng cuối khi sắp theo khoảng cách và bị loại khi áp dụng bán kính.
 - Sơ đồ nhóm các tin trùng vị trí gần đúng trên trang hiện tại. Bản đồ đường phố chỉ tải khi bấm mở trên trang chi tiết.
 
+### Chi tiết nghiệm thu 11E
+
+- Mỗi tài khoản đăng nhập chỉ lưu một lần cho mỗi tin đang hiển thị. Lưu lại hoặc bỏ lưu nhiều lần không tạo bản sao hay gây lỗi. Danh sách riêng xếp theo thời điểm lưu mới nhất.
+- Khi tin ngừng hiển thị, danh sách vẫn cho bỏ lưu nhưng ẩn nội dung, giá và ảnh. Khi cùng tin được đăng lại, nội dung hiển thị trở lại nếu người dùng vẫn lưu tin.
+- Admin phải nhập lý do khi khóa tin đang đăng và khi gỡ khóa. Lưu người thực hiện, thời điểm, lý do, trạng thái trước và sau trong nhật ký. Chủ trọ thấy lý do khóa và không thể tạo tin thay thế cho phòng đang bị khóa.
+- Gỡ khóa không tự đăng lại. Nếu có hợp đồng mới đang thuê hoặc chờ nhận phòng được xác lập trong thời gian khóa, chuyển sang đã cho thuê. Nếu hết hạn, chuyển sang hết hạn. Trường hợp còn lại chuyển sang tạm dừng và giữ hạn cũ.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

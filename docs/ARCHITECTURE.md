@@ -98,6 +98,12 @@ Trang `/tin/:slug` đọc `GET /api/market/:slug`. Dữ liệu công khai chỉ 
 
 Sơ đồ chạy tại máy. Khi người xem mở bản đồ, trình duyệt tải [khung bản đồ OpenStreetMap](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) với vị trí gần đúng. Dịch vụ bên ngoài cần mạng. Không truyền mã tin, địa chỉ đường hoặc tọa độ gốc cho khung này.
 
+## Yêu thích và kiểm duyệt · 11E
+
+Trang `/favorites` dùng GET /api/favorites theo trang. GET, PUT và DELETE /api/favorites/:slug đọc trạng thái, lưu và bỏ lưu theo tài khoản trong JWT. Khóa ghép của Favorite chống lưu trùng. Dữ liệu hiển thị dùng lại điều kiện của thị trường tại thời điểm đọc.
+
+Trong `/admin`, GET /api/admin/listings nhận q, status, page. PATCH /api/admin/listings/:id nhận action, reason và updatedAt. Giao dịch khóa phòng, kiểm tra phiên bản, ghi trạng thái và nhật ký. Màn hình chủ trọ dùng moderationReason từ API riêng.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.
