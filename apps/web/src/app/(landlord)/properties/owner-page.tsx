@@ -43,6 +43,9 @@ export function OwnerPage({
           aria-label="Chủ trọ"
           className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 pt-5 text-sm font-semibold sm:px-8"
         >
+          <Link href="/dashboard" className="hover:underline">
+            Tổng quan
+          </Link>
           <Link href="/properties" className="hover:underline">
             Khu trọ
           </Link>

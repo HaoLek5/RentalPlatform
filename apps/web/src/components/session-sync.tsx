@@ -29,6 +29,7 @@ export function SessionSync() {
           "/reviews",
           "/my-viewings",
           "/admin",
+          "/dashboard",
           "/properties",
           "/residents",
           "/contracts",

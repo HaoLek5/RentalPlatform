@@ -26,6 +26,7 @@ export * from "./favorites";
 export * from "./appointment";
 export * from "./review";
 export * from "./notifications";
+export * from "./dashboard";
 export * from "./repair-cost";
 export const health = z.object({
   data: z.object({ status: z.literal("ok"), service: z.literal("rental-api") }),

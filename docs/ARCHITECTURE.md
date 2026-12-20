@@ -170,6 +170,10 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - API trả đường dẫn nội bộ được xác định sẵn theo loại và vai trò, không chuyển tiếp JSON nội bộ. Với thông báo đánh giá cũ chưa có trường destination, dùng tiêu đề do hệ thống tạo. Trang đích vẫn tự kiểm tra quyền.
 - TanStack Query tải lại mỗi 30 giây và đồng bộ bộ nhớ đệm với các hộp lịch hẹn, đánh giá. Không thay đổi schema hay tác vụ gửi email.
 
+## Tổng quan chủ trọ · 14B
+
+Trang `/dashboard` gọi `GET /api/owner/dashboard` với `propertyId` tùy chọn. Máy chủ lấy chủ sở hữu từ JWT, trả 404 với khu ngoài quyền và đọc các chỉ số trong cùng giao dịch RepeatableRead. Hàm `issuedDebts` dùng chung với `/debts`. Giá trị tiền truyền dưới dạng chuỗi VND. API đặt private, no-store. Web tách truy vấn theo tài khoản và khu, tự tải lại mỗi phút khi đang xem.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

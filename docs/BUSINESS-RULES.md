@@ -276,6 +276,14 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Mở nghiệp vụ đánh dấu tin đã đọc. Có thể đánh dấu riêng từng tin hoặc các tin chưa đọc trên trang đang xem. Tin ngoài trang, ngoài bộ lọc hoặc đến sau lần tải không bị đánh dấu. Giữ thời điểm đọc đầu tiên.
 - Các hướng xử lý ở BR67 và BR68 đã được chọn. Các chi tiết còn cần làm rõ theo từng đợt nằm dưới đây.
 
+### Chi tiết nghiệm thu 14B
+
+- Tính ngày theo giờ Việt Nam. Doanh thu gồm hóa đơn định kỳ đã phát hành theo kỳ hóa đơn, trừ phần giảm từ quyết toán. Hiển thị kỳ hiện tại và năm kỳ trước, kể cả kỳ không phát sinh. Chỉ số này có thể gồm khoản chưa thu.
+- Công nợ bao gồm mọi kỳ như trang Công nợ, kể cả khu đã lưu trữ. Báo chuyển tiền chờ xác nhận chưa làm giảm số còn phải thu.
+- Tỷ lệ phòng đang ở bằng số phòng có hợp đồng ACTIVE chia cho số phòng chưa lưu trữ thuộc các khu chưa lưu trữ. Không có phòng thì hiển thị dấu gạch ngang. Phòng trống sẵn sàng cần trạng thái READY và khu ACTIVE. Hợp đồng tương lai chưa tính vào số phòng đang ở, cần kiểm tra lịch trước khi cho thuê.
+- Xét hợp đồng ACTIVE đến hết ngày thứ 30 tính từ hôm nay. Ưu tiên ngày trả phòng đã xác nhận, sau đó mới dùng ngày hết hạn. Đếm riêng quá hạn và hiển thị tối đa năm hợp đồng gần nhất theo thứ tự ngày tăng dần, gồm cả quá hạn.
+- Bảo trì tính OPEN, ACKNOWLEDGED, IN_PROGRESS và REOPENED. Hiển thị tối đa năm yêu cầu, ưu tiên khẩn cấp. Bộ lọc khu chỉ áp dụng tại trang tổng quan.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

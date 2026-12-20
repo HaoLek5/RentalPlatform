@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14B · Nghiệm thu tổng quan vận hành
+
+1. Đăng nhập bằng tài khoản USER, chọn chế độ Chủ trọ và mở [Tổng quan vận hành](http://localhost:3000/dashboard).
+2. So sánh tất cả khu với từng khu. Kiểm tra doanh thu sáu kỳ theo hóa đơn đã phát hành, đối chiếu dư nợ tất cả kỳ tại trang Công nợ.
+3. Kiểm tra tỷ lệ phòng đang ở, ngày trả phòng trong 30 ngày tới và các báo hỏng khẩn cấp. Bấm Làm mới sau khi cập nhật dữ liệu.
+
 ## Phase 14A · Nghiệm thu trung tâm thông báo
 
 1. Mở chuông tại [Tài khoản](http://localhost:3000/account) hoặc vào [Trung tâm thông báo](http://localhost:3000/notifications). Kiểm tra tổng chưa đọc và lọc theo phân hệ, trạng thái.

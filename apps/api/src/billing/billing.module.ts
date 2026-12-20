@@ -35,7 +35,9 @@ import { Banks } from "./banks";
 import { bankAction, issueInput } from "@rent/shared";
 import { AccessGuard } from "../auth/access.guard";
 import { AuthModule } from "../auth/auth.module";
-import { DatabaseModule } from "../database";
+import { dashboard } from "./dashboard";
+import { dashboardFilter } from "@rent/shared";
+import { Database, DatabaseModule } from "../database";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { BillingService } from "./billing.service";
@@ -60,11 +62,25 @@ const { $schema, ...schema } = z.toJSONSchema(previewInput, {
 @UseGuards(AccessGuard, OwnerGuard)
 class BillingController {
   constructor(
+    private db: Database,
     private service: BillingService,
     private invoices: Invoices,
     private banks: Banks,
     private payments: Payments,
   ) {}
+  @Get("owner/dashboard")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Tổng quan vận hành các khu trọ của tôi" })
+  @ApiQuery({ name: "propertyId", type: String, required: false })
+  async summary(@Req() { user }: Owner, @Query() query: unknown) {
+    const { propertyId } = parseInput(dashboardFilter, query);
+    return {
+      data: await this.db.$transaction(
+        (tx) => dashboard(tx, user.id, propertyId),
+        { isolationLevel: "RepeatableRead" },
+      ),
+    };
+  }
   @Get("debts")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({

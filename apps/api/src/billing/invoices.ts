@@ -95,73 +95,82 @@ function conflict(e: unknown) {
     );
   return e;
 }
+export async function issuedDebts(
+  tx: Tx,
+  owner: string,
+  asOf: string,
+  propertyId?: string,
+) {
+  const invoices = await tx.invoice.findMany({
+    where: {
+      ...scope(owner),
+      issueStatus: "ISSUED",
+      ...(propertyId
+        ? { contract: { unit: { propertyId, property: { ownerId: owner } } } }
+        : {}),
+    },
+    select: {
+      ...ledger,
+      id: true,
+      code: true,
+      totalAmount: true,
+      billingPeriod: true,
+      dueDate: true,
+      payerSnapshot: true,
+      contractId: true,
+      contract: {
+        select: {
+          ...closing,
+          code: true,
+          unit: {
+            select: {
+              id: true,
+              code: true,
+              property: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: [{ dueDate: "asc" }, { code: "asc" }],
+  });
+  const rows = invoices.map((i) => {
+    const { unit } = i.contract;
+    const payments = balances(i);
+    const pending = payments.claims.reduce(
+      (sum, c) => (c.status === "PENDING" ? sum + BigInt(c.amount) : sum),
+      0n,
+    );
+    return {
+      id: i.id,
+      code: i.code,
+      period: day(i.billingPeriod).slice(0, 7),
+      dueDate: day(i.dueDate),
+      totalAmount: String(
+        BigInt(i.totalAmount.toFixed()) - BigInt(payments.credit),
+      ),
+      propertyId: unit.property.id,
+      propertyName: unit.property.name,
+      unitId: unit.id,
+      room: unit.code,
+      contractId: i.contractId,
+      contractCode: i.contract.code,
+      payer:
+        (i.payerSnapshot as { fullName?: string } | null)?.fullName ?? null,
+      payments,
+      status: debtStatus(payments.remaining, day(i.dueDate), asOf),
+      pending: String(pending),
+    };
+  });
+  return { asOf, rows, totals: debtTotals(rows) };
+}
 @Injectable()
 export class Invoices {
   constructor(private db: Database) {}
   async debts(owner: string) {
-    return this.db.$transaction(
-      async (tx) => {
-        const asOf = localDay();
-        const invoices = await tx.invoice.findMany({
-          where: { ...scope(owner), issueStatus: "ISSUED" },
-          select: {
-            ...ledger,
-            id: true,
-            code: true,
-            totalAmount: true,
-            billingPeriod: true,
-            dueDate: true,
-            payerSnapshot: true,
-            contractId: true,
-            contract: {
-              select: {
-                ...closing,
-                code: true,
-                unit: {
-                  select: {
-                    id: true,
-                    code: true,
-                    property: { select: { id: true, name: true } },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: [{ dueDate: "asc" }, { code: "asc" }],
-        });
-        const rows = invoices.map((i) => {
-          const { unit } = i.contract;
-          const payments = balances(i);
-          const pending = payments.claims.reduce(
-            (sum, c) => (c.status === "PENDING" ? sum + BigInt(c.amount) : sum),
-            0n,
-          );
-          return {
-            id: i.id,
-            code: i.code,
-            period: day(i.billingPeriod).slice(0, 7),
-            dueDate: day(i.dueDate),
-            totalAmount: String(
-              BigInt(i.totalAmount.toFixed()) - BigInt(payments.credit),
-            ),
-            propertyId: unit.property.id,
-            propertyName: unit.property.name,
-            unitId: unit.id,
-            room: unit.code,
-            contractId: i.contractId,
-            contractCode: i.contract.code,
-            payer:
-              (i.payerSnapshot as { fullName?: string } | null)?.fullName ??
-              null,
-            payments,
-            status: debtStatus(payments.remaining, day(i.dueDate), asOf),
-            pending: String(pending),
-          };
-        });
-        return { asOf, rows, totals: debtTotals(rows) };
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
+    return this.db.$transaction((tx) => issuedDebts(tx, owner, localDay()), {
+      isolationLevel: "RepeatableRead",
+    });
   }
   async history(user: string) {
     return this.db.$transaction(

@@ -542,6 +542,12 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
         action(draft.id, "claims/" + id + "/review", body);
       const first = await read(report({ amount: "100000" }));
       const debt = await read(call("/debts", mine));
+      const dashboard = await read(call("/owner/dashboard", mine));
+      assert.deepEqual(dashboard.debt, {
+        remaining: debt.totals.remaining,
+        overdue: debt.totals.overdue,
+        pending: debt.totals.pending,
+      });
       assert.equal(debt.rows.length, 1);
       assert.equal(debt.rows[0].status, "OVERDUE");
       assert.deepEqual(debt.totals, {
