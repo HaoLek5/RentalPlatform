@@ -1,5 +1,6 @@
 import {
   Body,
+  Query,
   Post,
   Patch,
   Param,
@@ -12,7 +13,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { z } from "zod";
-import { reviewDraft, reviewEdit } from "@rent/shared";
+import { ReviewReports } from "./review-reports";
+import {
+  reviewReport,
+  reportPage,
+  reviewDraft,
+  reviewEdit,
+} from "@rent/shared";
 import { parseInput } from "../parse-input";
 import { ReviewActions } from "./review-actions";
 import { ReviewService } from "./review.service";
@@ -32,7 +39,48 @@ class ReviewsController {
   constructor(
     private db: Database,
     private service: ReviewService,
+    private reports: ReviewReports,
   ) {}
+  @Post(":id/reports")
+  @ApiOperation({ summary: "Báo cáo đánh giá công khai" })
+  @ApiBody({
+    schema: z.toJSONSchema(reviewReport, {
+      target: "draft-7",
+      io: "input",
+    }) as object,
+  })
+  async report(
+    @Req() { user }: { user: Principal },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.reports.submit(
+        user.id,
+        id,
+        parseInput(reviewReport, body),
+      ),
+    };
+  }
+  @Get("notices")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Thông báo đánh giá của tôi" })
+  async notices(@Req() { user }: { user: Principal }, @Query() query: unknown) {
+    return {
+      data: await this.reports.notices(
+        user.id,
+        parseInput(reportPage, query).page,
+      ),
+    };
+  }
+  @Patch("notices/:id/read")
+  @ApiOperation({ summary: "Đánh dấu đã đọc thông báo đánh giá" })
+  async mark(
+    @Req() { user }: { user: Principal },
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return { data: await this.reports.read(user.id, id) };
+  }
   @Get("mine")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Các đánh giá của tôi và thời hạn sửa" })
@@ -90,6 +138,7 @@ class ReviewsController {
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [ReviewsController, ReviewActions],
-  providers: [ReviewService],
+  providers: [ReviewService, ReviewReports],
+  exports: [ReviewReports],
 })
 export class ReviewsModule {}

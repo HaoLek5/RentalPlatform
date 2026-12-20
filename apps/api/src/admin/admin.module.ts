@@ -42,6 +42,9 @@ import type { Principal } from "../auth/session.service";
 import { parseInput } from "../parse-input";
 import { ModerationService } from "./moderation.service";
 import { moderationFilter, moderationInput } from "@rent/shared";
+import { ReviewReports } from "../reviews/review-reports";
+import { ReviewsModule } from "../reviews/reviews.module";
+import { reportPage, reportDecision } from "@rent/shared";
 import { AdminService } from "./admin.service";
 
 type Authorized = { user: Principal };
@@ -78,6 +81,30 @@ class CatalogController {
 @Controller("admin")
 @UseGuards(AccessGuard, AdminGuard)
 class AdminController {
+  @Get("review-reports")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Danh sách báo cáo đánh giá chờ xử lý" })
+  async reportsList(@Query() query: unknown) {
+    return {
+      data: await this.reports.list(parseInput(reportPage, query).page),
+    };
+  }
+  @Patch("review-reports/:id")
+  @bodySchema(reportDecision)
+  @ApiOperation({ summary: "Giữ hoặc ẩn đánh giá bị báo cáo" })
+  async decision(
+    @Req() { user }: Authorized,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.reports.decide(
+        user.id,
+        id,
+        parseInput(reportDecision, body),
+      ),
+    };
+  }
   @Get("listings")
   @ApiOperation({ summary: "Tin đang đăng và tin đã khóa" })
   @Header("Cache-Control", "private, no-store")
@@ -105,6 +132,7 @@ class AdminController {
   constructor(
     private admin: AdminService,
     private moderation: ModerationService,
+    private reports: ReviewReports,
   ) {}
   @Get("master-options")
   @ApiOperation({ summary: "Danh mục theo nhóm và trạng thái" })
@@ -188,7 +216,7 @@ class AdminController {
   }
 }
 @Module({
-  imports: [DatabaseModule, AuthModule],
+  imports: [ReviewsModule, DatabaseModule, AuthModule],
   controllers: [AdminController, CatalogController],
   providers: [AdminGuard, AdminService, ModerationService],
 })

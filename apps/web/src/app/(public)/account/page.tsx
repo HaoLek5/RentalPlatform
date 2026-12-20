@@ -1,4 +1,5 @@
 "use client";
+import { ReviewNotices } from "./review-notices";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -266,6 +267,7 @@ export default function Profile() {
                 </Link>
               </Button>
             )}
+            {user.role === "USER" && <ReviewNotices key={user.id} />}
             {user.role === "USER" && (
               <section className="rounded-2xl border border-stone-200 bg-white p-6">
                 <h2 className="text-lg font-bold">Chế độ sử dụng</h2>

@@ -223,7 +223,7 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       );
       await marketTest.test(
         "13C · rating totals, anonymity, exclusions and pagination",
-        async () => {
+        async (reviewsTest) => {
           const path = detail + "/reviews";
           const before = await read(call(path));
           assert.equal(before.total, 0);
@@ -372,6 +372,92 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
           assert.equal(page2.items.length, 1);
           assert.equal(page2.items[0].author, "Cư dân ẩn danh");
           assert.equal(page2.total, 6);
+          await reviewsTest.test(
+            "13E · report races, moderation and notices",
+            async () => {
+              const endpoint = "/reviews/" + first.id + "/reports";
+              const queue = "/admin/review-reports";
+              const report = (token) =>
+                call(endpoint, token, "POST", {
+                  reason: "SPAM",
+                  description: "Mô tả riêng",
+                });
+              const list = async () => read(call(queue, admin));
+              const resolve = (item, action, extra = {}) =>
+                call(queue + "/" + item.id, admin, "PATCH", {
+                  reviewVersion: item.review.updatedAt,
+                  updatedAt: item.updatedAt,
+                  action,
+                  note: "Ghi chú nội bộ",
+                  ...extra,
+                });
+              await read(report(null), 401);
+              await read(report(admin), 403);
+              await read(call(queue, other), 403);
+              await read(
+                call(endpoint, mine, "POST", { reason: "FAKE_LISTING" }),
+                400,
+              );
+              const submitted = await Promise.all([report(mine), report(mine)]);
+              assert.deepEqual(
+                submitted.map((r) => r.status).sort(),
+                [201, 409],
+              );
+              await read(report(other), 201);
+              assert.equal((await read(call(path))).total, 6);
+              const a = await list();
+              assert.equal(a.total, 2);
+              assert.equal(a.items[0].review.author.fullName, "Tên bí mật");
+              await read(resolve(a.items[0], "KEEP", { note: " " }), 400);
+              await read(
+                resolve(a.items[0], "KEEP", {
+                  reviewVersion: date(-30).toISOString(),
+                }),
+                409,
+              );
+              await read(resolve(a.items[0], "KEEP"));
+              assert.equal((await list()).total, 1);
+              assert.equal((await read(call(path))).total, 6);
+              await read(report(mine), 201);
+              const b = await list();
+              const decisions = await Promise.all(
+                b.items.map((r) => resolve(r, "HIDE")),
+              );
+              assert.deepEqual(
+                decisions.map((r) => r.status).sort(),
+                [200, 409],
+              );
+              assert.equal((await list()).total, 0);
+              assert.equal((await read(call(path))).total, 5);
+              assert.equal((await market()).items[0].rating.count, 5);
+              await read(report(other), 404);
+              const notices = "/reviews/notices";
+              const box = await read(call(notices, other));
+              assert.equal(box.unread, 1);
+              assert.doesNotMatch(
+                JSON.stringify(box),
+                /nội bộ|bí mật|Mô tả riêng|reporterId/,
+              );
+              const mark = (t) =>
+                call(notices + "/" + box.items[0].id + "/read", t, "PATCH");
+              await read(mark(mine), 404);
+              await read(mark(other));
+              await read(mark(other));
+              assert.equal((await read(call(notices, other))).unread, 0);
+              assert.equal(
+                await db.notification.count({
+                  where: { type: "REVIEW", userId: first.authorId },
+                }),
+                2,
+              );
+              assert.equal(
+                await db.auditLog.count({
+                  where: { action: "REVIEW_REPORT_HIDE" },
+                }),
+                2,
+              );
+            },
+          );
         },
       );
       await db.listing.update({

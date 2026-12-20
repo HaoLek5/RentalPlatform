@@ -251,6 +251,12 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Tác giả có thể gỡ bài công khai cả khi đã hết hạn sửa. Gỡ bài đồng thời ẩn phản hồi và loại điểm khỏi trung bình. Bài, các phiên bản cũ và phản hồi vẫn được lưu.
 - Chỉ cho khôi phục bài do chính tác giả gỡ, còn đủ điều kiện theo BR52–55 và không bị kiểm duyệt chặn. Phản hồi cũ hiển thị lại, ngày đăng và hạn sửa ban đầu giữ nguyên.
 
+### Chi tiết nghiệm thu 13E
+
+- Người dùng đăng nhập có thể báo cáo đánh giá đang công khai của người khác. Chọn một lý do và có thể nhập thêm mô tả tối đa 1.000 ký tự. Khi báo cáo cũ đã xử lý, người dùng có thể gửi báo cáo mới.
+- Admin phải nhập lý do nội bộ. Giữ bài chỉ bác báo cáo đang xem và không khôi phục bài tác giả đã gỡ. Ẩn bài đóng tất cả báo cáo đang mở về bài đó, loại bài và phản hồi khỏi phần công khai, đồng thời loại điểm khỏi trung bình. Tác giả không thể tự khôi phục bài bị Admin ẩn.
+- Thông báo trong ứng dụng không chứa danh tính người báo cáo hoặc lý do nội bộ. Trạng thái đã đọc chỉ thuộc tài khoản nhận thông báo. Không tự động xử phạt tài khoản.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

@@ -64,6 +64,70 @@ export const receivedReviews = z.object({
 });
 export type ReceivedReview = z.infer<typeof receivedReviews>["items"][number];
 const average = z.number().min(1).max(5).nullable();
+export const reportReasons = {
+  FAKE_REVIEW: "Đánh giá giả",
+  MISLEADING_INFORMATION: "Thông tin sai lệch",
+  HARASSMENT: "Quấy rối",
+  SPAM: "Thư rác",
+  OTHER: "Lý do khác",
+} as const;
+const reason = z.enum([
+  "FAKE_REVIEW",
+  "MISLEADING_INFORMATION",
+  "HARASSMENT",
+  "SPAM",
+  "OTHER",
+]);
+export const reviewReport = z.strictObject({
+  reason,
+  description: z.string().trim().max(1000).optional(),
+});
+export const reportDecision = z.strictObject({
+  action: z.enum(["KEEP", "HIDE"]),
+  note: z.string().trim().min(1).max(1000),
+  updatedAt: z.iso.datetime(),
+  reviewVersion: z.iso.datetime(),
+});
+export const reportPage = z.strictObject({
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+});
+export const reportQueue = z.object({
+  total: z.number(),
+  limit: z.number(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      reason,
+      description: z.string().nullable(),
+      updatedAt: z.iso.datetime(),
+      createdAt: z.iso.datetime(),
+      review: z.object({
+        updatedAt: z.iso.datetime(),
+        status: z.string(),
+        overallRating: stars,
+        content: z.string().nullable(),
+        landlordReply: z.string().nullable(),
+        property: z.object({ name: z.string() }),
+        author: z.object({ fullName: z.string(), id: z.uuid() }),
+      }),
+    }),
+  ),
+});
+export type ReportItem = z.infer<typeof reportQueue>["items"][number];
+export const reviewNotices = z.object({
+  total: z.number(),
+  unread: z.number(),
+  limit: z.number(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      message: z.string(),
+      createdAt: z.iso.datetime(),
+      readAt: z.iso.datetime().nullable(),
+    }),
+  ),
+});
 export const publicReviewPage = z.object({
   page: z.number().int().positive(),
   limit: z.number().int().positive(),
@@ -78,6 +142,7 @@ export const publicReviewPage = z.object({
   }),
   items: z.array(
     z.object({
+      id: z.uuid(),
       author: z.string(),
       overallRating: stars,
       month: z.string(),

@@ -4,6 +4,7 @@ import {
   NotFoundException,
   Injectable,
 } from "@nestjs/common";
+import { reviewNotice } from "./review-reports";
 import { Prisma } from "@rent/database";
 import { reviewEditDays, type ReviewDraft } from "@rent/shared";
 import { Database } from "../database";
@@ -85,6 +86,16 @@ export class ReviewService {
             "REVIEW_CREATE",
             { propertyId },
             "Review",
+          );
+          const property = await tx.property.findUniqueOrThrow({
+            where: { id: propertyId },
+            select: { ownerId: true, name: true },
+          });
+          await reviewNotice(
+            tx,
+            property.ownerId,
+            "Có đánh giá mới",
+            property.name + " vừa nhận đánh giá của cư dân.",
           );
           return saved;
         },

@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 13E · Nghiệm thu báo cáo và kiểm duyệt
+
+1. Dùng tài khoản khác tác giả, mở đánh giá trên tin công khai hoặc [trang chủ trọ](http://localhost:3000/reviews). Chọn **Báo cáo đánh giá**, chọn lý do và gửi. Tải lại rồi gửi lần nữa để kiểm tra chặn trùng.
+2. Trong phiên Admin riêng, mở [Quản trị](http://localhost:3000/admin), chọn **Đánh giá**. Thử giữ hoặc ẩn một bài và nhập lý do. Đối chiếu kết quả tại trang tin sau khi tải lại.
+3. Người báo cáo mở [Tài khoản](http://localhost:3000/account), chọn **Thông báo đánh giá**, xem kết quả và đánh dấu đã đọc. Khi Admin ẩn bài, kiểm tra thêm thông báo của tác giả.
+
 ## Phase 13D · Nghiệm thu phản hồi, gỡ và khôi phục
 
 1. Dùng hai phiên trình duyệt riêng. Cư dân đăng một bài ẩn danh. Chủ trọ mở [Đánh giá của cư dân](http://localhost:3000/reviews), kiểm tra tên hiển thị và chọn **Phản hồi**. Lưu rồi sửa phản hồi.

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { myProfile } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
+import { ReviewReports } from "./review-reports";
 import { Moderation } from "./moderation";
 import { ShieldCheck } from "lucide-react";
 import { Catalog } from "./catalog";
@@ -20,6 +21,7 @@ const sections = [
   { name: "Danh mục", Icon: LayoutGrid, Panel: Catalog },
   { name: "Người dùng", Icon: UsersRound, Panel: Users },
   { name: "Tin đăng", Icon: ShieldCheck, Panel: Moderation },
+  { name: "Đánh giá", Icon: ShieldCheck, Panel: ReviewReports },
   { name: "Nhật ký", Icon: History, Panel: Logs },
 ];
 export default function Admin() {

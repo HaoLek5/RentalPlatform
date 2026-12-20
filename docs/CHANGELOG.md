@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 20/12/2026 · Phase 13E
+
+- **13E · Đã chốt** — Báo cáo đánh giá, xử lý giữ hoặc ẩn trong trang quản trị, nhật ký và thông báo trong tài khoản.
+
 ## 20/12/2026 · Phase 13D
 
 - **13D · Đã chốt** — Chủ trọ đăng và sửa phản hồi. Cư dân gỡ và khôi phục bài có kiểm tra lại quyền.
@@ -109,6 +113,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 13D | [fbce6a2](https://github.com/HaoLek5/RentalPlatform/commit/fbce6a2b53a4353e071f4965679c9146a1190d92) | Phản hồi của chủ trọ, gỡ và khôi phục bài |
 | 13C | [2ed0f32](https://github.com/HaoLek5/RentalPlatform/commit/2ed0f3287d88fe6f4327718e8b9b1959be718225) | Điểm và nhận xét công khai theo khu trọ |
 | 13B | [df3264d](https://github.com/HaoLek5/RentalPlatform/commit/df3264d944703e8218c8486ff1eb31b8058a606d) | Đăng, chấm sao, ẩn danh và sửa đánh giá |
 | 13A | [e46467b](https://github.com/HaoLek5/RentalPlatform/commit/e46467b74629c382a6a51bf3d0356dcbc9eadd4a) | Điều kiện đánh giá và thời gian cư trú |

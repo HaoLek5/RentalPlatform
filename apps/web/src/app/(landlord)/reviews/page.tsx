@@ -8,6 +8,7 @@ import {
   type ReceivedReview,
 } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
+import { ReportReview } from "@/components/report-review";
 import { OwnerPage } from "../properties/owner-page";
 
 const button =
@@ -130,6 +131,7 @@ function Reply({
           {item.landlordReply ? "Sửa phản hồi" : "Phản hồi"}
         </button>
       )}
+      <ReportReview id={item.id} />
     </article>
   );
 }

@@ -157,6 +157,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - `PATCH /api/reviews/:id/reply` nhận `reply` và `updatedAt`. Cập nhật có điều kiện theo phiên bản, quyền sở hữu và trạng thái công khai. Lưu nội dung trước và sau trong AuditLog cùng giao dịch.
 - `PATCH /api/reviews/:id/visibility` nhận `action` (REMOVE hoặc RESTORE) và `updatedAt`. Khóa dòng theo tác giả. Khi khôi phục, đối chiếu removedAt với sự kiện REVIEW_REMOVE của chính tác giả, kiểm tra trạng thái kiểm duyệt và tính lại bằng chứng cư trú, bỏ qua đúng mã bài đang khôi phục khi xét trùng.
 
+## Báo cáo và kiểm duyệt đánh giá · 13E
+
+- API công khai bổ sung mã đánh giá để gửi `POST /api/reviews/:id/reports`. Máy chủ lấy người báo cáo từ JWT. Giao dịch khóa dòng Review trước khi kiểm tra báo cáo PENDING hoặc INVESTIGATING trùng người gửi.
+- `GET /api/admin/review-reports?page=1` lấy tối đa 10 báo cáo đang mở, cũ nhất trước. `PATCH /api/admin/review-reports/:id` kiểm tra quyền ADMIN, khóa bài và đối chiếu updatedAt của báo cáo cùng reviewVersion của bài trước khi cập nhật. Ghi quyết định, nhật ký và thông báo trong cùng giao dịch.
+- `GET /api/reviews/notices?page=1` và `PATCH /api/reviews/notices/:id/read` chỉ truy cập Notification loại REVIEW của người đăng nhập. Tài khoản tải lại sau 30 giây. Dữ liệu riêng tư dùng private, no-store.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

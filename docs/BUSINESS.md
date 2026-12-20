@@ -60,6 +60,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC34 | Xem đánh giá khu trọ | Khách xem điểm tổng thể trên thẻ tin, điểm từng tiêu chí và nhận xét của cư dân đã xác minh ở trang chi tiết. | 13C đã chốt |
 | UC35 | Phản hồi đánh giá | Chủ trọ xem đánh giá công khai tại khu mình quản lý, đăng và sửa một phản hồi. Cư dân và khách xem phản hồi cùng bài. | 13D đã chốt |
 | UC36 | Gỡ và khôi phục | Tác giả gỡ bài khỏi danh sách và điểm công khai, sau đó có thể khôi phục khi vẫn đủ điều kiện. | 13D đã chốt |
+| UC37 | Báo cáo đánh giá | Người dùng đăng nhập báo cáo bài công khai của người khác. Admin xem xét và quyết định giữ hoặc ẩn, có ghi lý do. | 13E đã chốt |
+| UC38 | Thông báo đánh giá | Chủ trọ nhận tin về bài mới, tác giả nhận tin khi chủ trọ phản hồi hoặc Admin ẩn bài. Người báo cáo nhận kết quả xử lý. | 13E đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 
@@ -70,7 +72,7 @@ Phòng 3.000.000 đồng/tháng, trả trước theo ngày thực tế. Khách n
 3. Trong 8D, đại diện báo chuyển 1.000.000 đồng. Số còn thu vẫn là 3.437.500 đồng cho đến khi chủ trọ xác nhận. Sau xác nhận còn 2.437.500 đồng.
 4. Nếu khách trả phòng ngày 01/05, tháng 5 chỉ còn khoản điện tháng 4 khi đã có mốc trả phòng hợp lệ. Phát hành hóa đơn này trước khi quyết toán. Thanh lý thuộc 9E.
 
-## Luồng đích chưa triển khai đầy đủ
+## Các luồng liên phân hệ cần kiểm thử tổng thể
 
 - **Vận hành** — Xử lý cọc, gia hạn hoặc thanh lý. Cư dân báo hỏng, chủ trọ xác nhận chi phí và chọn cách thu.
 - **Tìm thuê** — Chủ trọ bật Listing từ Unit trống hoặc sắp hết hợp đồng. Người tìm thuê lọc theo giá, tiện ích và khoảng cách tới trường, hẹn xem rồi đổi hoặc hủy lịch nếu cần. Hợp đồng mới làm ẩn tin.

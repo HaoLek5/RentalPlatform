@@ -33,6 +33,7 @@ export async function publicReviews(tx: Tx, slug: string, page: number) {
     skip: (page - 1) * limit,
     select: {
       overallRating: true,
+      id: true,
       content: true,
       landlordReply: true,
       createdAt: true,
@@ -48,6 +49,7 @@ export async function publicReviews(tx: Tx, slug: string, page: number) {
     page,
     limit,
     items: rows.map((row) => ({
+      id: row.id,
       author: row.isAnonymous
         ? "Cư dân ẩn danh"
         : clean(row.author.fullName.trim().split(/\s+/).at(-1) || "Cư dân"),

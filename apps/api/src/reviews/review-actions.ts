@@ -27,6 +27,7 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { log, nextTime, version } from "../properties/unit-store";
 import { reviewEvidence } from "./eligibility";
+import { reviewNotice } from "./review-reports";
 import { cleanReview } from "./public-reviews";
 
 type Actor = { user: { id: string } };
@@ -125,6 +126,7 @@ export class ReviewActions {
         where,
         select: {
           landlordReply: true,
+          authorId: true,
           updatedAt: true,
           property: { select: { addressLine: true } },
         },
@@ -152,6 +154,12 @@ export class ReviewActions {
           afterData: { reply },
         },
       });
+      await reviewNotice(
+        tx,
+        row.authorId,
+        row.landlordReply ? "Chủ trọ đã sửa phản hồi" : "Chủ trọ đã phản hồi",
+        "Mở Hợp đồng của tôi để xem phản hồi cho đánh giá của bạn.",
+      );
       return { data: { id } };
     });
   }

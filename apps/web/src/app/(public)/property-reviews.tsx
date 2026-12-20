@@ -1,4 +1,5 @@
 "use client";
+import { ReportReview } from "@/components/report-review";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, Star } from "lucide-react";
@@ -129,8 +130,8 @@ export function PropertyReviews({ slug }: { slug: string }) {
             </dl>
           </div>
           <ul className="min-w-0 divide-y divide-stone-200">
-            {data.items.map((r, i) => (
-              <li key={i} className="grid min-w-0 gap-2 py-4">
+            {data.items.map((r) => (
+              <li key={r.id} className="grid min-w-0 gap-2 py-4">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <strong className="min-w-0 break-words">{r.author}</strong>
                   <span className="text-stone-500">{r.month}</span>
@@ -160,6 +161,7 @@ export function PropertyReviews({ slug }: { slug: string }) {
                     </p>
                   </div>
                 )}
+                <ReportReview id={r.id} />
               </li>
             ))}
           </ul>

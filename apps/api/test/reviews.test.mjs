@@ -265,6 +265,18 @@ test("13A · review eligibility", { timeout: 90000 }, async (t) => {
       assert.equal(review.authorId, undefined);
       assert.equal(review.contractMemberId, undefined);
       assert.equal(review.canEdit, true);
+      assert.equal(
+        (
+          await request(review.id + "/reports", mine, "POST", {
+            reason: "OTHER",
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await (await request("notices", landlord)).json()).data.unread,
+        1,
+      );
       const saved = await db.review.findUniqueOrThrow({
         where: { id: review.id },
         include: { contractMember: true },
