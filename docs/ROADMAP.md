@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 13C. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 13D. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -64,7 +64,7 @@ Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Xem [quy 
 | 13A | Xác minh cư trú và tính số ngày theo khu | Đã chốt |
 | 13B | Viết, chấm điểm, ẩn danh và sửa có lịch sử | Đã chốt |
 | 13C | Hiển thị đánh giá và tổng hợp điểm trên Marketplace | Đã chốt |
-| 13D | Chủ trọ phản hồi, tác giả gỡ và khôi phục | Đã duyệt nghiệp vụ |
+| 13D | Chủ trọ phản hồi, tác giả gỡ và khôi phục | Đã chốt |
 | 13E | Báo cáo, kiểm duyệt, thông báo và kiểm thử xuyên suốt | Đã duyệt nghiệp vụ |
 
 ## Phần còn lại của MVP

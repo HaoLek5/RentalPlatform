@@ -55,6 +55,7 @@ export async function reviewEvidence(
   userId: string,
   now: Date,
   propertyId?: string,
+  restoringId?: string,
 ) {
   const today = localMidnight(now);
   const members = await tx.contractMember.findMany({
@@ -88,7 +89,10 @@ export async function reviewEvidence(
                   id: true,
                   name: true,
                   reviewAsProperty: {
-                    where: { authorId: userId },
+                    where: {
+                      authorId: userId,
+                      ...(restoringId ? { id: { not: restoringId } } : {}),
+                    },
                     select: { id: true },
                   },
                 },

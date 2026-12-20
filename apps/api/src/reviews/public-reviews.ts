@@ -4,6 +4,9 @@ import type { Tx } from "../properties/unit-store";
 import { visible } from "../listings/visibility";
 import { publicText } from "../listings/market.controller";
 
+export function cleanReview(s: string, address: string) {
+  return publicText(s, address).replace(/[^\s@]+@[^\s@]+/gu, "[ẩn email]");
+}
 const published = { status: "PUBLISHED", removedAt: null } as const;
 export async function publicReviews(tx: Tx, slug: string, page: number) {
   const [target] = await tx.$queryRaw<
@@ -31,13 +34,13 @@ export async function publicReviews(tx: Tx, slug: string, page: number) {
     select: {
       overallRating: true,
       content: true,
+      landlordReply: true,
       createdAt: true,
       isAnonymous: true,
       author: { select: { fullName: true } },
     },
   });
-  const clean = (s: string) =>
-    publicText(s, target.address).replace(/[^\s@]+@[^\s@]+/gu, "[ẩn email]");
+  const clean = (s: string) => cleanReview(s, target.address);
   return publicReviewPage.parse({
     total: stats._count._all,
     wifiCount: stats._count.wifiRating,
@@ -49,6 +52,7 @@ export async function publicReviews(tx: Tx, slug: string, page: number) {
         ? "Cư dân ẩn danh"
         : clean(row.author.fullName.trim().split(/\s+/).at(-1) || "Cư dân"),
       overallRating: row.overallRating,
+      landlordReply: row.landlordReply ? clean(row.landlordReply) : null,
       month: new Intl.DateTimeFormat("vi-VN", {
         month: "2-digit",
         year: "numeric",

@@ -150,6 +150,16 @@ export function PropertyReviews({ slug }: { slug: string }) {
                 ) : (
                   <p className="text-sm italic text-stone-500">Chỉ chấm sao</p>
                 )}
+                {r.landlordReply && (
+                  <div className="mt-2 min-w-0 rounded-xl bg-emerald-50 p-3 text-sm">
+                    <strong className="text-emerald-900">
+                      Phản hồi của chủ trọ
+                    </strong>
+                    <p className="mt-1 whitespace-pre-wrap break-words">
+                      {r.landlordReply}
+                    </p>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

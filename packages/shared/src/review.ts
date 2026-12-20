@@ -35,9 +35,34 @@ export const myReviews = z.array(
     lastEditedAt: z.iso.datetime().nullable(),
     editUntil: z.iso.datetime(),
     canEdit: z.boolean(),
+    landlordReply: z.string().nullable(),
   }),
 );
 export type MyReview = z.infer<typeof myReviews>[number];
+export const reviewVisibility = z.strictObject({
+  updatedAt: z.iso.datetime(),
+  action: z.enum(["REMOVE", "RESTORE"]),
+});
+export const reviewReply = z.strictObject({
+  updatedAt: z.iso.datetime(),
+  reply: z.string().trim().min(1).max(reviewTextLimit),
+});
+export const receivedReviews = z.object({
+  total: z.number(),
+  limit: z.number(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      updatedAt: z.iso.datetime(),
+      propertyName: z.string(),
+      overallRating: stars,
+      author: z.string(),
+      content: z.string().nullable(),
+      landlordReply: z.string().nullable(),
+    }),
+  ),
+});
+export type ReceivedReview = z.infer<typeof receivedReviews>["items"][number];
 const average = z.number().min(1).max(5).nullable();
 export const publicReviewPage = z.object({
   page: z.number().int().positive(),
@@ -56,6 +81,7 @@ export const publicReviewPage = z.object({
       author: z.string(),
       overallRating: stars,
       month: z.string(),
+      landlordReply: z.string().nullable(),
       content: z.string().nullable(),
     }),
   ),

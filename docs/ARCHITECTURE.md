@@ -151,6 +151,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - `GET /api/market/:slug/reviews?page=1` áp dụng cùng bộ lọc hiển thị tin. Điểm và nhận xét đọc trong giao dịch RepeatableRead. Phản hồi không lưu cache, gồm trung bình năm tiêu chí, tổng số bài, số lượt chấm Wi-Fi và tối đa năm nhận xét mỗi trang.
 - Không trả mã người dùng, mã khu, phòng, hợp đồng hay lịch sử sửa. Chỉ trả tháng đăng, tên hiển thị, số sao tổng thể và nội dung đã lọc.
 
+## Quản lý đánh giá · 13D
+
+- `GET /api/reviews/received?page=1` trả tối đa 10 bài công khai mỗi trang theo quyền sở hữu khu. Phản hồi API không chứa mã tác giả, hồ sơ cư dân, phòng hoặc hợp đồng.
+- `PATCH /api/reviews/:id/reply` nhận `reply` và `updatedAt`. Cập nhật có điều kiện theo phiên bản, quyền sở hữu và trạng thái công khai. Lưu nội dung trước và sau trong AuditLog cùng giao dịch.
+- `PATCH /api/reviews/:id/visibility` nhận `action` (REMOVE hoặc RESTORE) và `updatedAt`. Khóa dòng theo tác giả. Khi khôi phục, đối chiếu removedAt với sự kiện REVIEW_REMOVE của chính tác giả, kiểm tra trạng thái kiểm duyệt và tính lại bằng chứng cư trú, bỏ qua đúng mã bài đang khôi phục khi xét trùng.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

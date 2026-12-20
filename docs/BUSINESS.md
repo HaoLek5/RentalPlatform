@@ -58,6 +58,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC32 | Điều kiện đánh giá | Cư dân hiện tại hoặc đã chuyển đi xem số ngày cư trú xác nhận, trạng thái và hạn đánh giá tại từng khu trong Hợp đồng của tôi. | 13A đã chốt |
 | UC33 | Đăng và sửa đánh giá | Cư dân đủ điều kiện chấm sao, viết nhận xét tùy chọn và chọn ẩn danh. Tác giả xem và chỉnh sửa bài đã đăng trong 30 ngày. Mỗi lần thay đổi lưu phiên bản trước. | 13B đã chốt |
 | UC34 | Xem đánh giá khu trọ | Khách xem điểm tổng thể trên thẻ tin, điểm từng tiêu chí và nhận xét của cư dân đã xác minh ở trang chi tiết. | 13C đã chốt |
+| UC35 | Phản hồi đánh giá | Chủ trọ xem đánh giá công khai tại khu mình quản lý, đăng và sửa một phản hồi. Cư dân và khách xem phản hồi cùng bài. | 13D đã chốt |
+| UC36 | Gỡ và khôi phục | Tác giả gỡ bài khỏi danh sách và điểm công khai, sau đó có thể khôi phục khi vẫn đủ điều kiện. | 13D đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

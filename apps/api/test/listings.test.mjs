@@ -303,6 +303,22 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
           assert.equal(one.wifiCount, 0);
           assert.equal(one.averages.wifiRating, null);
           assert.equal(one.items[0].author, "Cư dân ẩn danh");
+          const received = await read(call("/reviews/received", mine));
+          assert.equal(received.items[0].author, "Cư dân ẩn danh");
+          assert.doesNotMatch(
+            JSON.stringify(received),
+            /bí mật|authorId|contractMemberId|example.test/,
+          );
+          await read(
+            call("/reviews/" + first.id + "/reply", mine, "PATCH", {
+              updatedAt: received.items[0].updatedAt,
+              reply: "Cảm ơn bạn",
+            }),
+          );
+          assert.equal(
+            (await read(call(path))).items[0].landlordReply,
+            "Cảm ơn bạn",
+          );
           assert.doesNotMatch(
             JSON.stringify(one),
             /bí mật|Test|0901|example|authorId|contract|propertyId|verifiedStayDays|isAnonymous/i,

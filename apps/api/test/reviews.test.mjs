@@ -203,7 +203,7 @@ test("13A · review eligibility", { timeout: 90000 }, async (t) => {
   );
   await t.test(
     "13B enforce eligibility, create once, isolate private data and record each edit",
-    async () => {
+    async (t) => {
       const request = (path, token = mine, method = "GET", data) =>
         fetch(api + "/reviews/" + path, {
           method,
@@ -315,6 +315,98 @@ test("13A · review eligibility", { timeout: 90000 }, async (t) => {
           where: { entityId: review.id, action: "REVIEW_EDIT" },
         }),
         2,
+      );
+      await t.test(
+        "13D · private reply, withdrawal, restore and expiry",
+        async () => {
+          const inbox = async (token = landlord) =>
+            (await (await request("received", token)).json()).data;
+          const reply = (updatedAt, text, token = landlord) =>
+            request(review.id + "/reply", token, "PATCH", {
+              updatedAt,
+              reply: text,
+            });
+          const visibility = (r, action, token = mine) =>
+            request(r.id + "/visibility", token, "PATCH", {
+              action,
+              updatedAt: r.updatedAt,
+            });
+          const v = await current();
+          assert.equal((await request("received", admin)).status, 403);
+          assert.equal((await inbox(mine)).total, 0);
+          assert.equal((await inbox()).total, 1);
+          assert.equal((await reply(v.updatedAt, " ", landlord)).status, 400);
+          assert.equal((await reply(v.updatedAt, "Cảm ơn", mine)).status, 404);
+          const responses = await Promise.all([
+            reply(v.updatedAt, "Cảm ơn"),
+            reply(v.updatedAt, "Cảm ơn"),
+          ]);
+          assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+          const next = await current();
+          assert.equal(next.landlordReply, "Cảm ơn");
+          assert.equal(
+            (await reply(next.updatedAt, "Cảm ơn 0901111111")).status,
+            200,
+          );
+          assert.equal(
+            await db.auditLog.count({
+              where: { entityId: review.id, action: "REVIEW_REPLY_EDIT" },
+            }),
+            1,
+          );
+          const posted = await current();
+          assert.doesNotMatch(posted.landlordReply, /0901111111/);
+          assert.equal(
+            (await visibility(posted, "REMOVE", landlord)).status,
+            404,
+          );
+          assert.equal((await visibility(v, "REMOVE")).status, 409);
+          assert.equal((await visibility(posted, "REMOVE")).status, 200);
+          assert.equal((await inbox()).total, 0);
+          const removed = await current();
+          assert.equal(removed.status, "REMOVED");
+          assert.equal(
+            (await reply(removed.updatedAt, "Không hợp lệ")).status,
+            404,
+          );
+          assert.equal((await create(id)).status, 409);
+          assert.equal((await visibility(removed, "RESTORE")).status, 200);
+          const restored = await current();
+          assert.equal(restored.landlordReply, posted.landlordReply);
+          assert.equal(restored.editUntil, posted.editUntil);
+          assert.equal(restored.status, "PUBLISHED");
+          assert.equal((await visibility(restored, "REMOVE")).status, 200);
+          await db.contract.update({
+            where: { id: saved.contractMember.contractId },
+            data: { actualMoveOutDate: date(-181) },
+          });
+          assert.equal(
+            (await visibility(await current(), "RESTORE")).status,
+            409,
+          );
+          await db.contract.update({
+            where: { id: saved.contractMember.contractId },
+            data: { actualMoveOutDate: date(-180) },
+          });
+          await db.review.update({
+            where: { id: review.id },
+            data: { hiddenReason: "Kiểm duyệt" },
+          });
+          assert.equal(
+            (await visibility(await current(), "RESTORE")).status,
+            409,
+          );
+          await db.review.update({
+            where: { id: review.id },
+            data: { hiddenReason: null },
+          });
+          assert.equal(
+            (await visibility(await current(), "RESTORE")).status,
+            200,
+          );
+          const anonymous = (await own()).find((r) => r.propertyId === p.id);
+          assert.equal((await visibility(anonymous, "RESTORE")).status, 409);
+        },
       );
       for (const status of ["HIDDEN", "REMOVED", "UNDER_REVIEW", "PUBLISHED"]) {
         await db.review.update({

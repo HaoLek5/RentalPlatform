@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 import { reviewDraft, reviewEdit } from "@rent/shared";
 import { parseInput } from "../parse-input";
+import { ReviewActions } from "./review-actions";
 import { ReviewService } from "./review.service";
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Database, DatabaseModule } from "../database";
@@ -88,7 +89,7 @@ class ReviewsController {
 }
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [ReviewsController],
+  controllers: [ReviewsController, ReviewActions],
   providers: [ReviewService],
 })
 export class ReviewsModule {}

@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 13D · Nghiệm thu phản hồi, gỡ và khôi phục
+
+1. Dùng hai phiên trình duyệt riêng. Cư dân đăng một bài ẩn danh. Chủ trọ mở [Đánh giá của cư dân](http://localhost:3000/reviews), kiểm tra tên hiển thị và chọn **Phản hồi**. Lưu rồi sửa phản hồi.
+2. Cư dân tải lại [Hợp đồng của tôi](http://localhost:3000/tenancy) và kiểm tra phản hồi. Chọn **Gỡ đánh giá**, xác nhận và tải lại trang chủ trọ. Kiểm tra bài và phản hồi đã biến mất trên tin công khai.
+3. Cư dân chọn **Khôi phục đánh giá** khi còn đủ điều kiện. Kiểm tra phản hồi cũ, điểm khu trọ và hạn sửa ban đầu.
+
 ## Phase 13C · Nghiệm thu đánh giá công khai
 
 1. Trên [trang tìm phòng](http://localhost:3000/), chọn tin của khu đã có đánh giá. Đối chiếu điểm và số bài trên thẻ tin với trang chi tiết. Bấm dòng điểm để tới **Đánh giá khu trọ**.

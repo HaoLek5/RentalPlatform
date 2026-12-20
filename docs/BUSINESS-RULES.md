@@ -245,6 +245,12 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Tên hiển thị là “Cư dân ẩn danh” hoặc phần cuối tên tài khoản. Chỉ hiện tháng và năm đăng. Bộ lọc che địa chỉ trùng địa chỉ đã lưu, số điện thoại và email thông dụng. Chi tiết nhận diện do người viết tự nêu vẫn có thể xuất hiện.
 - Tin không còn được phép hiển thị thì đường dẫn đánh giá của tin đó trả 404. Các tin khác đang đăng trong cùng khu vẫn có thể hiển thị đánh giá.
 
+### Chi tiết nghiệm thu 13D
+
+- Chủ trọ chỉ được phản hồi bài công khai tại khu mình quản lý. Danh sách tôn trọng lựa chọn ẩn danh. Phản hồi tối đa 2.000 ký tự, không được để trống. Hệ thống lọc thông tin liên hệ và địa chỉ như nội dung công khai trước khi lưu. Mỗi lần sửa thay thế phản hồi cũ và ghi nhật ký.
+- Tác giả có thể gỡ bài công khai cả khi đã hết hạn sửa. Gỡ bài đồng thời ẩn phản hồi và loại điểm khỏi trung bình. Bài, các phiên bản cũ và phản hồi vẫn được lưu.
+- Chỉ cho khôi phục bài do chính tác giả gỡ, còn đủ điều kiện theo BR52–55 và không bị kiểm duyệt chặn. Phản hồi cũ hiển thị lại, ngày đăng và hạn sửa ban đầu giữ nguyên.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

@@ -25,6 +25,7 @@ export function SessionSync() {
           "/favorites",
           "/listings",
           "/appointments",
+          "/reviews",
           "/my-viewings",
           "/admin",
           "/properties",

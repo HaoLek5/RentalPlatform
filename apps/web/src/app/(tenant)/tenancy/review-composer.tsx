@@ -38,6 +38,73 @@ type Props = {
   refresh: () => Promise<void>;
 };
 
+function Visibility({
+  review,
+  refresh,
+}: {
+  review: MyReview;
+  refresh: () => Promise<void>;
+}) {
+  const [confirm, ask] = useState(false);
+  const remove = review.status === "PUBLISHED";
+  const save = useMutation({
+    mutationFn: () =>
+      authenticated("/reviews/" + review.id + "/visibility", {
+        method: "PATCH",
+        data: {
+          action: remove ? "REMOVE" : "RESTORE",
+          updatedAt: review.updatedAt,
+        },
+      }),
+    onSettled: async () => {
+      await refresh();
+    },
+  });
+  if (!remove && review.status !== "REMOVED") return null;
+  return (
+    <div className="grid gap-2">
+      {!confirm ? (
+        <button
+          className={
+            "justify-self-start underline " +
+            (remove ? "text-red-800" : "text-emerald-900")
+          }
+          onClick={() => {
+            save.reset();
+            ask(true);
+          }}
+        >
+          {remove ? "Gỡ đánh giá" : "Khôi phục đánh giá"}
+        </button>
+      ) : (
+        <>
+          <p>
+            {remove
+              ? "Bài và phản hồi sẽ ngừng hiển thị. Điểm sẽ không còn được tính."
+              : "Bài và phản hồi cũ sẽ hiện lại nếu bạn vẫn đủ điều kiện. Thời hạn sửa giữ nguyên."}
+          </p>
+          {save.error && (
+            <p role="alert" className="text-red-800">
+              {errorText(save.error)}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <button
+              className={primary}
+              disabled={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {remove ? "Xác nhận gỡ" : "Xác nhận khôi phục"}
+            </button>
+            <button disabled={save.isPending} onClick={() => ask(false)}>
+              Quay lại
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 export function ReviewComposer({ propertyId, review, refresh }: Props) {
   const [open, toggle] = useState(false);
   const [notice, announce] = useState("");
@@ -68,6 +135,19 @@ export function ReviewComposer({ propertyId, review, refresh }: Props) {
           {review.content && (
             <p className="whitespace-pre-wrap break-words">{review.content}</p>
           )}
+          {review.landlordReply && (
+            <div className="rounded-xl bg-emerald-50 p-3">
+              <strong>Phản hồi của chủ trọ</strong>
+              <p className="mt-1 whitespace-pre-wrap break-words">
+                {review.landlordReply}
+              </p>
+            </div>
+          )}
+          <Visibility
+            key={review.updatedAt}
+            review={review}
+            refresh={refresh}
+          />
           {review.status === "PUBLISHED" && (
             <p className="text-xs text-stone-600">
               {review.canEdit

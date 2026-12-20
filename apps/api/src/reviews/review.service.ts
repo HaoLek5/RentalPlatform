@@ -26,6 +26,7 @@ const select = {
   status: true,
   createdAt: true,
   lastEditedAt: true,
+  landlordReply: true,
   updatedAt: true,
 } as const;
 const until = (created: Date) => new Date(+created + reviewEditDays * 86400000);
