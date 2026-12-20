@@ -1,4 +1,6 @@
 "use client";
+import { ReviewComposer } from "./review-composer";
+import { myReviews } from "@rent/shared";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, RefreshCw } from "lucide-react";
 import {
@@ -15,6 +17,16 @@ const labels = {
   EXISTING: "Đã có đánh giá",
 };
 export function ReviewEligibilityPanel() {
+  const mine = useQuery({
+    queryKey: ["my-reviews"],
+    queryFn: async () => myReviews.parse(await authenticated("/reviews/mine")),
+    retry: false,
+    gcTime: 0,
+    refetchInterval: 60000,
+  });
+  const refresh = async () => {
+    await Promise.all([q.refetch(), mine.refetch()]);
+  };
   const q = useQuery({
     queryKey: ["review-eligibility"],
     queryFn: async () =>
@@ -40,7 +52,7 @@ export function ReviewEligibilityPanel() {
           className="rounded-lg border p-2 hover:bg-stone-50 disabled:opacity-50"
           aria-label="Cập nhật điều kiện đánh giá"
           disabled={q.isFetching}
-          onClick={() => void q.refetch()}
+          onClick={() => void refresh()}
         >
           <RefreshCw size={16} />
         </button>
@@ -101,6 +113,23 @@ export function ReviewEligibilityPanel() {
                   {r.deadline.split("-").reverse().join("/")}
                 </p>
               )}
+              {(r.status === "ELIGIBLE" || r.status === "EXISTING") &&
+                (mine.error ? (
+                  <p role="alert">{errorText(mine.error)}</p>
+                ) : !mine.data ? (
+                  <p>Đang tải đánh giá…</p>
+                ) : r.status === "EXISTING" &&
+                  !mine.data.some((x) => x.propertyId === r.propertyId) ? (
+                  <p>Hãy cập nhật để xem đánh giá mới nhất.</p>
+                ) : (
+                  <ReviewComposer
+                    propertyId={r.propertyId}
+                    review={mine.data.find(
+                      (x) => x.propertyId === r.propertyId,
+                    )}
+                    refresh={refresh}
+                  />
+                ))}
             </li>
           ))}
         </ul>

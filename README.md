@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 13B · Nghiệm thu đăng và sửa đánh giá
+
+1. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), chọn **Viết đánh giá** ở khu đủ điều kiện. Thử gửi thiếu điểm để kiểm tra cảnh báo.
+2. Chấm đủ bốn mục bắt buộc. Để Wi-Fi không áp dụng, thêm nhận xét và chọn **Đăng ẩn danh**. Sau khi đăng, tải lại để kiểm tra điểm và lựa chọn hiển thị.
+3. Mở **Sửa đánh giá** ở hai tab. Lưu thay đổi Wi-Fi ở tab đầu rồi thử lưu nội dung khác tại tab còn lại. Kiểm tra cảnh báo xung đột và đối chiếu bản mới. Phần hiển thị công khai trên Marketplace thuộc 13C.
+
 ## Phase 13A · Nghiệm thu điều kiện đánh giá
 
 1. Đăng nhập tài khoản cư dân và mở [Hợp đồng của tôi](http://localhost:3000/tenancy). Tìm **Điều kiện đánh giá**. Cư dân đã chuyển đi vẫn có thể xem mục này.

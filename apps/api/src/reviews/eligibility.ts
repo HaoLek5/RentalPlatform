@@ -16,6 +16,8 @@ type History = {
   propertyName: string;
   stays: Interval[];
   existing: boolean;
+  contractMemberId: string;
+  latestEnd: number;
 };
 
 // Date-only columns use UTC midnight. Convert instants to Vietnam dates before comparison.
@@ -46,6 +48,14 @@ export function summarize(history: History, today: number): ReviewEligibility {
 }
 
 export async function eligibility(tx: Tx, userId: string, now = new Date()) {
+  return (await reviewEvidence(tx, userId, now)).map((r) => r.summary);
+}
+export async function reviewEvidence(
+  tx: Tx,
+  userId: string,
+  now: Date,
+  propertyId?: string,
+) {
   const today = localMidnight(now);
   const members = await tx.contractMember.findMany({
     where: {
@@ -57,10 +67,11 @@ export async function eligibility(tx: Tx, userId: string, now = new Date()) {
       contract: {
         status: { in: ["ACTIVE", "ENDED", "TERMINATED"] },
         actualMoveInDate: { lte: new Date(today) },
-        unit: { property: { ownerId: { not: userId } } },
+        unit: { propertyId, property: { ownerId: { not: userId } } },
       },
     },
     select: {
+      id: true,
       moveInDate: true,
       moveOutDate: true,
       confirmedAt: true,
@@ -88,6 +99,10 @@ export async function eligibility(tx: Tx, userId: string, now = new Date()) {
       },
     },
   });
+  // The latest contributing stay anchors the verification when multiple units overlap.
+  members.sort(
+    (a, b) => +b.moveInDate - +a.moveInDate || a.id.localeCompare(b.id),
+  );
   const byProperty = new Map<string, History>();
   for (const m of members) {
     const c = m.contract;
@@ -110,16 +125,25 @@ export async function eligibility(tx: Tx, userId: string, now = new Date()) {
     if (start >= end) continue;
     const p = c.unit.property;
     const history = byProperty.get(p.id) ?? {
+      latestEnd: -Infinity,
+      contractMemberId: m.id,
       propertyId: p.id,
       propertyName: p.name,
       stays: [] as Interval[],
       existing: p.reviewAsProperty.length > 0,
     };
+    if (start < today && Math.min(today, end) > history.latestEnd) {
+      history.latestEnd = Math.min(today, end);
+      history.contractMemberId = m.id;
+    }
     history.stays.push({ start, end });
     byProperty.set(p.id, history);
   }
-  return Array.from(byProperty.values(), (h) => summarize(h, today)).sort(
-    (a, b) =>
+  return Array.from(byProperty.values(), (h) => ({
+    summary: summarize(h, today),
+    contractMemberId: h.contractMemberId,
+  })).sort(
+    ({ summary: a }, { summary: b }) =>
       a.propertyName.localeCompare(b.propertyName, "vi") ||
       a.propertyId.localeCompare(b.propertyId),
   );

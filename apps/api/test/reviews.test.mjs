@@ -201,4 +201,140 @@ test("13A · review eligibility", { timeout: 90000 }, async (t) => {
       assert.equal(find(d).status, "INSUFFICIENT");
     },
   );
+  await t.test(
+    "13B enforce eligibility, create once, isolate private data and record each edit",
+    async () => {
+      const request = (path, token = mine, method = "GET", data) =>
+        fetch(api + "/reviews/" + path, {
+          method,
+          headers: {
+            origin,
+            "Content-Type": "application/json",
+            "X-Rental-Client": "web",
+            Authorization: "Bearer " + token,
+          },
+          body: JSON.stringify(data),
+        });
+      const body = {
+        overallRating: 4,
+        landlordRating: 5,
+        securityRating: 3,
+        utilityTransparencyRating: 4,
+        isAnonymous: true,
+        content: "  Không gian yên tĩnh  ",
+      };
+      const create = (id, data = body, token = mine) =>
+        request("property/" + id, token, "POST", data);
+      const own = async (token = mine) => {
+        const r = await request("mine", token);
+        assert.equal(r.status, 200);
+        assert.match(r.headers.get("cache-control"), /no-store/);
+        return (await r.json()).data;
+      };
+      const places = await rows();
+      const getId = (name) =>
+        places.find((r) => r.propertyName === name).propertyId;
+      const id = getId("Khu B");
+      for (const change of [
+        { overallRating: 0 },
+        { landlordRating: 6 },
+        { securityRating: null },
+        { utilityTransparencyRating: 2.5 },
+        { wifiRating: 0 },
+        { isAnonymous: "true" },
+        { content: "a".repeat(2001) },
+        { authorId: owner.id },
+        { verifiedStayDays: 90 },
+      ]) {
+        assert.equal((await create(id, { ...body, ...change })).status, 400);
+      }
+      assert.equal((await create(id, body, landlord)).status, 403);
+      assert.equal((await create(id, body, admin)).status, 403);
+      assert.equal((await create(getId("Khu C"))).status, 403);
+      assert.equal((await create(getId("Khu D"))).status, 403);
+      assert.equal((await create(p.id)).status, 409);
+      const results = await Promise.all([create(id), create(id)]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+      assert.deepEqual(await own(landlord), []);
+      const current = async () =>
+        (await own()).find((r) => r.propertyId === id);
+      const review = await current();
+      assert.equal(review.wifiRating, null);
+      assert.equal(review.content, body.content.trim());
+      assert.equal(review.isAnonymous, true);
+      assert.equal(review.authorId, undefined);
+      assert.equal(review.contractMemberId, undefined);
+      assert.equal(review.canEdit, true);
+      const saved = await db.review.findUniqueOrThrow({
+        where: { id: review.id },
+        include: { contractMember: true },
+      });
+      assert.equal(saved.verifiedStayDays, 30);
+      assert.equal(saved.contractMember.confirmedById, user.id);
+      const edit = (data, token = mine) =>
+        request(review.id, token, "PATCH", data);
+      const change = {
+        ...body,
+        updatedAt: review.updatedAt,
+        content: "Sửa lần đầu",
+        wifiRating: 5,
+        isAnonymous: false,
+      };
+      assert.equal((await edit(change, landlord)).status, 404);
+      const edits = await Promise.all([edit(change), edit(change)]);
+      assert.deepEqual(edits.map((r) => r.status).sort(), [200, 409]);
+      const updated = await current();
+      assert.equal(updated.wifiRating, 5);
+      assert.equal(updated.isAnonymous, false);
+      assert.equal(
+        (await edit({ ...change, updatedAt: updated.updatedAt })).status,
+        200,
+      );
+      assert.equal(
+        (
+          await edit({
+            ...change,
+            updatedAt: updated.updatedAt,
+            content: " ",
+            wifiRating: null,
+          })
+        ).status,
+        200,
+      );
+      const history = await db.reviewRevision.findMany({
+        where: { reviewId: review.id },
+        orderBy: { revisionNumber: "asc" },
+      });
+      assert.equal(history.length, 2);
+      assert.equal(history[0].previousSnapshot.content, review.content);
+      assert.equal(history[0].previousSnapshot.isAnonymous, true);
+      assert.equal(history[1].previousSnapshot.wifiRating, 5);
+      assert.equal((await current()).content, null);
+      assert.equal(
+        await db.auditLog.count({
+          where: { entityId: review.id, action: "REVIEW_EDIT" },
+        }),
+        2,
+      );
+      for (const status of ["HIDDEN", "REMOVED", "UNDER_REVIEW", "PUBLISHED"]) {
+        await db.review.update({
+          where: { id: review.id },
+          data: {
+            status,
+            ...(status === "PUBLISHED" ? { createdAt: date(-31) } : {}),
+          },
+        });
+        const locked = await current();
+        assert.equal(locked.canEdit, false);
+        assert.equal(
+          (await edit({ ...change, updatedAt: locked.updatedAt })).status,
+          409,
+        );
+      }
+      assert.equal(
+        await db.reviewRevision.count({ where: { reviewId: review.id } }),
+        2,
+      );
+    },
+  );
 });

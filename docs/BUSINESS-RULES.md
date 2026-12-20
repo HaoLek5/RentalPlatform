@@ -232,6 +232,12 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Ví dụ, nhận phòng ngày 01/01 và xác nhận ngày 05/01 thì đủ 30 ngày vào 04/02 nếu ở liên tục. Nếu trả phòng ngày 04/02, ngày trả không cộng vào số ngày ở.
 - Không cộng thời gian giữa hai lần thuê. Nếu không còn ở tại khu, tính hạn theo lần rời khu gần nhất trong các khoảng hợp lệ.
 
+### Chi tiết nghiệm thu 13B
+
+- Chỉ tác giả sửa được bài đang công khai trong 30 × 24 giờ tính từ thời điểm đăng lần đầu. Lần sửa không gia hạn. Hạn 180 ngày sau khi rời khu áp dụng cho lần đăng đầu.
+- Biểu mẫu mặc định hiện tên và Wi-Fi không áp dụng. Nhận xét chỉ có khoảng trắng được lưu như bỏ trống. Bản nghiệm thu giới hạn 2.000 ký tự.
+- Nếu hai tab sửa cùng phiên bản, lần lưu sau báo xung đột. Hủy bản đang sửa và mở lại để đối chiếu phiên bản mới.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

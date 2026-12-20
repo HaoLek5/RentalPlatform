@@ -12,3 +12,29 @@ export const reviewEligibility = z.array(
   }),
 );
 export type ReviewEligibility = z.infer<typeof reviewEligibility>[number];
+export const reviewEditDays = 30;
+export const reviewTextLimit = 2000;
+const stars = z.number().int().min(1).max(5);
+export const reviewDraft = z.strictObject({
+  overallRating: stars,
+  landlordRating: stars,
+  securityRating: stars,
+  utilityTransparencyRating: stars,
+  wifiRating: stars.nullable().optional(),
+  content: z.string().trim().max(reviewTextLimit).nullable().optional(),
+  isAnonymous: z.boolean(),
+});
+export type ReviewDraft = z.infer<typeof reviewDraft>;
+export const reviewEdit = reviewDraft.extend({ updatedAt: z.iso.datetime() });
+export const myReviews = z.array(
+  reviewEdit.extend({
+    id: z.uuid(),
+    propertyId: z.uuid(),
+    status: z.enum(["PUBLISHED", "HIDDEN", "REMOVED", "UNDER_REVIEW"]),
+    createdAt: z.iso.datetime(),
+    lastEditedAt: z.iso.datetime().nullable(),
+    editUntil: z.iso.datetime(),
+    canEdit: z.boolean(),
+  }),
+);
+export type MyReview = z.infer<typeof myReviews>[number];

@@ -138,7 +138,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 
 - `GET /api/reviews/eligibility` chỉ cho USER đã đăng nhập, đọc theo tài khoản trong JWT và trả `private, no-store`. Dữ liệu gồm mã khu, tên khu, số ngày, hạn và trạng thái ELIGIBLE, INSUFFICIENT, EXPIRED hoặc EXISTING. Các khu không có khoảng cư trú hợp lệ được loại khỏi danh sách.
 - [ReviewsModule](../apps/api/src/reviews/reviews.module.ts) đọc trong giao dịch RepeatableRead. [Hàm tính ngày](../apps/api/src/reviews/eligibility.ts) gộp các khoảng nửa mở theo khu. Không trả mã hợp đồng hoặc thông tin người ở cùng.
-- Khi triển khai ghi đánh giá, tính lại quyền trong giao dịch ghi. Kết quả trên giao diện chỉ phản ánh thời điểm kiểm tra.
+
+## Đăng và sửa đánh giá · 13B
+
+- `GET /api/reviews/mine` chỉ trả đánh giá của người đăng nhập, trạng thái, phiên bản và thời hạn sửa. Phản hồi dùng `private, no-store`. Không đưa dữ liệu này vào API công khai.
+- `POST /api/reviews/property/:propertyId` kiểm tra lại lịch sử cư trú trong giao dịch Serializable. Lưu tổng số ngày và liên kết một lần ở có đóng góp gần nhất. Ràng buộc duy nhất theo khu và tác giả ngăn tạo trùng. Xung đột trả HTTP 409.
+- `PATCH /api/reviews/:id` nhận đủ các điểm bắt buộc, lựa chọn ẩn danh và `updatedAt` gốc. Khóa bản ghi của tác giả, kiểm tra phiên bản, trạng thái và hạn sửa. Mỗi thay đổi lưu điểm, nhận xét và lựa chọn ẩn danh trước đó trong ReviewRevision cùng giao dịch cập nhật và ghi nhật ký. Gửi lại nội dung giống hệt không tạo phiên bản mới.
 
 ## Chạy và kiểm tra
 

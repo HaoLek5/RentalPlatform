@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 20/12/2026 · Phase 13B
+
+- **13B · Đã chốt** — Đăng đánh giá, chấm sao, tùy chọn ẩn danh và sửa trong 30 ngày có lưu lịch sử.
+
 ## 20/12/2026 · Phase 13A
 
 - **13A · Đã chốt** — Kiểm tra quyền đánh giá theo lịch sử cư trú từng khu, tính số ngày và hạn đánh giá trên trang Hợp đồng của tôi.
@@ -97,6 +101,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 13A | [e46467b](https://github.com/HaoLek5/RentalPlatform/commit/e46467b74629c382a6a51bf3d0356dcbc9eadd4a) | Điều kiện đánh giá và thời gian cư trú |
 | 12E | [e481c2a](https://github.com/HaoLek5/RentalPlatform/commit/e481c2a495b0a22a4466b315557dd1291acc91f3) | Thông báo và đồng bộ lịch với tin, hợp đồng |
 | 12D | [9013f2b](https://github.com/HaoLek5/RentalPlatform/commit/9013f2ba6f735ce94d5959405a0c2b045704ddb1) | Lịch tuần, địa chỉ riêng và kết quả xem phòng |
 | 12C | [e63c129](https://github.com/HaoLek5/RentalPlatform/commit/e63c129ba3da75cc2d33e5c6f2df98ac61b33c1d) | Đổi giờ, hủy và hết hạn lịch xem phòng |
