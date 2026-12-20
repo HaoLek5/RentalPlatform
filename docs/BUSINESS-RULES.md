@@ -274,7 +274,7 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 
 - Gom thông báo đã phát sinh từ lịch hẹn, đánh giá, bảo trì và trả phòng hoặc quyết toán. Không tạo bản sao. Chuông hiện tổng chưa đọc, độc lập với bộ lọc. Mỗi trang tối đa 10 tin, mới nhất trước.
 - Mở nghiệp vụ đánh dấu tin đã đọc. Có thể đánh dấu riêng từng tin hoặc các tin chưa đọc trên trang đang xem. Tin ngoài trang, ngoài bộ lọc hoặc đến sau lần tải không bị đánh dấu. Giữ thời điểm đọc đầu tiên.
-- Các hướng xử lý ở BR67 và BR68 đã được chọn. Các chi tiết còn cần làm rõ theo từng đợt nằm dưới đây.
+- Hướng xử lý ở BR68 đã được chọn. Các chi tiết còn cần làm rõ theo từng đợt nằm dưới đây.
 
 ### Chi tiết nghiệm thu 14B
 
@@ -284,11 +284,18 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Xét hợp đồng ACTIVE đến hết ngày thứ 30 tính từ hôm nay. Ưu tiên ngày trả phòng đã xác nhận, sau đó mới dùng ngày hết hạn. Đếm riêng quá hạn và hiển thị tối đa năm hợp đồng gần nhất theo thứ tự ngày tăng dần, gồm cả quá hạn.
 - Bảo trì tính OPEN, ACKNOWLEDGED, IN_PROGRESS và REOPENED. Hiển thị tối đa năm yêu cầu, ưu tiên khẩn cấp. Bộ lọc khu chỉ áp dụng tại trang tổng quan.
 
+### Chi tiết nghiệm thu 14C
+
+- Báo cáo theo tháng và khu (hoặc toàn bộ). Doanh thu và dư nợ lấy từ hóa đơn định kỳ đã phát hành của kỳ chọn, sau điều chỉnh và các thanh toán đến thời điểm xem. Số nợ có thể thay đổi khi thu ở tháng sau.
+- Thực thu ròng theo ngày nhận tiền tại Việt Nam, trừ khoản hoàn trong tháng, bỏ qua bù cọc, phiếu đã đảo và bút toán đảo. Đảo ở tháng sau làm thay đổi thực thu tháng gốc. Từng phiếu vẫn hiện số tiền gốc, phần tính vào thực thu và lý do.
+- Cọc tách thu, hoàn và khấu trừ theo ngày giao dịch. Loại cặp đã đảo và điều chuyển nội bộ. Các số này là biến động trong tháng, không phải số dư đang giữ.
+- Trước ghi sổ, chỉ đảo toàn bộ một lần với phiếu thu trực tiếp cho một hóa đơn đã phát hành, chưa hoàn tiền. Giữ mã tham chiếu ngân hàng trên phiếu gốc. Khóa phiếu từ báo chuyển của cư dân và bù cọc. Bắt buộc lý do, ghi lịch sử, cho lập phiếu mới theo dư nợ. Đảo chỉ sửa sổ, không chuyển tiền.
+- Sau ghi sổ, khóa đảo và giữ nguyên quyết toán. Thu bổ sung hoặc duyệt báo chuyển phải có lý do và không vượt dư nợ. Sau thanh lý, khóa thanh toán như trước.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
 
 | Phân hệ | Điểm cần quyết định |
 |---|---|
-| Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
 | Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |

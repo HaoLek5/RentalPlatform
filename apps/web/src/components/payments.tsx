@@ -124,10 +124,14 @@ export function PaymentPanel({
                         vnd(c.amount),
                     )
                     ?.trim();
-                  if (reference)
+                  if (!reference) return;
+                  const reason = i.payments.applied
+                    ? window.prompt("Lý do thu bổ sung sau quyết toán")?.trim()
+                    : undefined;
+                  if (!i.payments.applied || reason)
                     mutation.mutate({
                       path: "claims/" + c.id + "/review",
-                      data: { action: "APPROVE", reference },
+                      data: { action: "APPROVE", reference, reason },
                     });
                 }}
               >
@@ -191,6 +195,7 @@ export function PaymentPanel({
               path: "receipts",
               data: {
                 key: key.current,
+                reason: form.get("reason") || undefined,
                 amount,
                 ...(transfer
                   ? {
@@ -217,6 +222,17 @@ export function PaymentPanel({
                 defaultValue={remaining}
               />
             </label>
+            {!tenant && i.payments.applied && (
+              <label>
+                Lý do thu bổ sung sau quyết toán
+                <input
+                  name="reason"
+                  required
+                  maxLength={500}
+                  className="block rounded-md border p-2"
+                />
+              </label>
+            )}
             {tenant ? (
               <label className="min-w-0">
                 Ảnh chuyển khoản (tùy chọn)

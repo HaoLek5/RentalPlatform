@@ -596,6 +596,15 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       ]);
       assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
       assert.equal(await db.payment.count(), 1);
+      const linked = await db.payment.findFirstOrThrow({
+        where: { paymentClaimId: claim.id },
+      });
+      await read(
+        call("/payments/" + linked.id + "/reverse", mine, "POST", {
+          reason: "Sai",
+        }),
+        409,
+      );
       const next = await read(report({ amount: "10000" }));
       await read(decide(next.id, approve), 409);
       assert.equal(

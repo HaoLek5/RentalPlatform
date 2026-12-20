@@ -64,6 +64,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC38 | Thông báo đánh giá | Chủ trọ nhận tin về bài mới, tác giả nhận tin khi chủ trọ phản hồi hoặc Admin ẩn bài. Người báo cáo nhận kết quả xử lý. | 13E đã chốt |
 | UC39 | Trung tâm thông báo | Người dùng mở chuông, lọc thông báo theo phân hệ và trạng thái đọc, đánh dấu từng tin hoặc cả trang và mở màn hình nghiệp vụ tương ứng. | 14A đã chốt |
 | UC40 | Tổng quan vận hành | Chủ trọ chọn một khu hoặc toàn bộ, xem doanh thu sáu kỳ, công nợ, tỷ lệ phòng đang ở, hạn hợp đồng và yêu cầu bảo trì. | 14B đã chốt |
+| UC41 | Đối chiếu tài chính | Chủ trọ chọn tháng và khu, kiểm tra hóa đơn, thực thu và biến động tiền cọc, xuất Excel. | 14C đã chốt |
+| UC42 | Điều chỉnh khoản thu | Chủ trọ đảo toàn bộ phiếu trực tiếp đủ điều kiện trước quyết toán, ghi lại khoản đúng. Sau ghi sổ chỉ thu trong phần nợ còn lại kèm lý do. | 14C đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

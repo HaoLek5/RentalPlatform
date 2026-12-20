@@ -1290,14 +1290,24 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         assert.equal(beforeClose.liquidation.finalizedAt, null);
         if (!paid) {
           await act("FINALIZE", mine, {}, 409);
-          const collect = (amount) =>
+          const collect = (amount, reason) =>
             post("/invoices/" + final.id + "/receipts", {
               amount,
+              reason,
               key: randomUUID(),
               method: "CASH",
             });
-          await read(collect("1100001"), 409);
-          await read(collect("1100000"));
+          await read(collect("1100000"), 409);
+          await read(collect("1100001", "Thu nợ"), 409);
+          const additional = await read(collect("1100000", "Thu nợ"));
+          const locked = await db.payment.findUniqueOrThrow({
+            where: { code: additional.code },
+          });
+          assert.equal(locked.note, "Thu nợ");
+          await read(
+            post("/payments/" + locked.id + "/reverse", { reason: "Sai" }),
+            409,
+          );
           assert.equal(
             (await read(call("/debts", mine))).rows.find(
               (i) => i.id === final.id,

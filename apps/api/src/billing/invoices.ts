@@ -100,10 +100,12 @@ export async function issuedDebts(
   owner: string,
   asOf: string,
   propertyId?: string,
+  billingPeriod?: Date,
 ) {
   const invoices = await tx.invoice.findMany({
     where: {
       ...scope(owner),
+      billingPeriod,
       issueStatus: "ISSUED",
       ...(propertyId
         ? { contract: { unit: { propertyId, property: { ownerId: owner } } } }

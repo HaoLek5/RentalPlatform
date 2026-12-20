@@ -36,7 +36,8 @@ import { bankAction, issueInput } from "@rent/shared";
 import { AccessGuard } from "../auth/access.guard";
 import { AuthModule } from "../auth/auth.module";
 import { dashboard } from "./dashboard";
-import { dashboardFilter } from "@rent/shared";
+import { finance, spreadsheet } from "./finance";
+import { reverseInput, financeFilter, dashboardFilter } from "@rent/shared";
 import { Database, DatabaseModule } from "../database";
 import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
@@ -68,6 +69,56 @@ class BillingController {
     private banks: Banks,
     private payments: Payments,
   ) {}
+  private report(owner: string, query: unknown) {
+    const filter = parseInput(financeFilter, query);
+    return this.db.$transaction((tx) => finance(tx, owner, filter), {
+      isolationLevel: "RepeatableRead",
+    });
+  }
+  @Get("owner/finance")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Đối chiếu tài chính theo tháng" })
+  @ApiQuery({ name: "period", type: String })
+  @ApiQuery({ name: "propertyId", type: String, required: false })
+  async finance(@Req() { user }: Owner, @Query() query: unknown) {
+    return { data: await this.report(user.id, query) };
+  }
+  @Get("owner/finance.xlsx")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Xuất báo cáo Excel" })
+  @ApiQuery({ name: "period", type: String })
+  @ApiQuery({ name: "propertyId", type: String, required: false })
+  async excel(@Req() { user }: Owner, @Query() query: unknown) {
+    const filter = parseInput(financeFilter, query);
+    const data = await this.report(user.id, filter);
+    return new StreamableFile(await spreadsheet(data, filter.propertyId), {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      disposition: 'attachment; filename="finance-' + data.period + '.xlsx"',
+    });
+  }
+  @Post("payments/:id/reverse")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Đảo toàn bộ phiếu thu trực tiếp trước quyết toán" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["reason"],
+      properties: { reason: { type: "string", maxLength: 500 } },
+    },
+  })
+  async reverse(
+    @Req() { user }: Owner,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    return {
+      data: await this.payments.reverse(
+        user.id,
+        id,
+        parseInput(reverseInput, body).reason,
+      ),
+    };
+  }
   @Get("owner/dashboard")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Tổng quan vận hành các khu trọ của tôi" })

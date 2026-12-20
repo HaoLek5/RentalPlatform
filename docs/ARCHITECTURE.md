@@ -174,6 +174,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 
 Trang `/dashboard` gọi `GET /api/owner/dashboard` với `propertyId` tùy chọn. Máy chủ lấy chủ sở hữu từ JWT, trả 404 với khu ngoài quyền và đọc các chỉ số trong cùng giao dịch RepeatableRead. Hàm `issuedDebts` dùng chung với `/debts`. Giá trị tiền truyền dưới dạng chuỗi VND. API đặt private, no-store. Web tách truy vấn theo tài khoản và khu, tự tải lại mỗi phút khi đang xem.
 
+## Báo cáo tài chính · 14C
+
+Web `/finance` và hai API `GET /api/owner/finance`, `GET /api/owner/finance.xlsx` dùng bộ lọc `period=YYYY-MM` và `propertyId` tùy chọn. Mỗi yêu cầu đọc một ảnh chụp RepeatableRead. ExcelJS xuất bốn trang tính. Số tiền trên 15 chữ số được giữ dạng văn bản để tránh làm tròn.
+
+`POST /api/payments/:id/reverse` nhận `reason`. Sau khi khóa hóa đơn, kiểm tra lại quyền và trạng thái. Giao dịch cập nhật phiếu gốc thành REVERSED, tạo REVERSAL liên kết qua reversalOfId, ghi phân bổ và AuditLog. Dư nợ dùng cùng hàm balances với sổ thu. API thu trực tiếp và duyệt báo chuyển yêu cầu reason sau khi có appliedAt.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

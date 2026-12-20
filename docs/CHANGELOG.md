@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 20/12/2026 · Phase 14C
+
+- **14C · Đã chốt** — Báo cáo tài chính theo khu và tháng, xuất Excel, đảo phiếu thu trực tiếp và ghi lý do thu sau quyết toán.
+
 ## 20/12/2026 · Phase 14B
 
 - **14B · Đã chốt** — Tổng quan vận hành chủ trọ theo khu, doanh thu sáu kỳ, công nợ, phòng đang ở, hạn hợp đồng và bảo trì.
@@ -121,6 +125,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 14B | [520375f](https://github.com/HaoLek5/RentalPlatform/commit/520375f9c2b978e2dbdbb3e91961e0a288d451ca) | Dashboard chủ trọ |
 | 14A | [024d25d](https://github.com/HaoLek5/RentalPlatform/commit/024d25de9022d7c66db1a471519cab70a58868ba) | Trung tâm thông báo |
 | 13E | [fec0766](https://github.com/HaoLek5/RentalPlatform/commit/fec076631ef79700707d223d044c668e0a4ce6cc) | Báo cáo, kiểm duyệt và thông báo đánh giá |
 | 13D | [fbce6a2](https://github.com/HaoLek5/RentalPlatform/commit/fbce6a2b53a4353e071f4965679c9146a1190d92) | Phản hồi của chủ trọ, gỡ và khôi phục bài |

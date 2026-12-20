@@ -30,6 +30,7 @@ export function SessionSync() {
           "/my-viewings",
           "/admin",
           "/dashboard",
+          "/finance",
           "/properties",
           "/residents",
           "/contracts",

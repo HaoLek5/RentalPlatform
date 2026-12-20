@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14C · Nghiệm thu tài chính
+
+1. Trong chế độ Chủ trọ, mở [Tài chính](http://localhost:3000/finance), chọn tháng và khu. So sánh doanh thu với Tổng quan, phần còn nợ với hóa đơn cùng kỳ và thực thu với các giao dịch trong tháng.
+2. Xuất Excel và đối chiếu bốn trang Tổng hợp, Hóa đơn, Thanh toán và Tiền cọc.
+3. Trên dữ liệu thử, đảo một phiếu thu trực tiếp chưa hoàn trước quyết toán, nhập lý do, kiểm tra công nợ tăng và lịch sử giữ cả hai phiếu. Ghi lại khoản đúng ở Tính tiền.
+4. Sau khi ghi sổ quyết toán, kiểm tra phiếu bị khóa đảo và khoản thu bổ sung cần lý do, tối đa bằng dư nợ.
+
 ## Phase 14B · Nghiệm thu tổng quan vận hành
 
 1. Đăng nhập bằng tài khoản USER, chọn chế độ Chủ trọ và mở [Tổng quan vận hành](http://localhost:3000/dashboard).

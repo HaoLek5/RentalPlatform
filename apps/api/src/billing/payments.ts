@@ -9,8 +9,51 @@ import type { DecisionInput, ReceiptInput } from "@rent/shared";
 import { Database } from "../database";
 import { ImageStore, encodePhoto } from "../properties/assets/image-store";
 import type { Tx } from "../properties/unit-store";
-import { balances, ledger, lockInvoice, tenantScope } from "./ledger";
+import { closing, balances, ledger, lockInvoice, tenantScope } from "./ledger";
 
+export const reverseFields = {
+  id: true,
+  code: true,
+  paidAt: true,
+  note: true,
+  amount: true,
+  type: true,
+  status: true,
+  method: true,
+  paymentClaimId: true,
+  depositTransactionId: true,
+  paymentAsRefundOf: { select: { id: true }, take: 1 },
+  paymentAllocationAsPayment: {
+    select: {
+      invoiceId: true,
+      amount: true,
+      invoice: { select: { issueStatus: true, type: true } },
+    },
+  },
+} as const;
+type Candidate = Prisma.PaymentGetPayload<{
+  select: typeof reverseFields & { contract: { select: typeof closing } };
+}>;
+export function canReverse(p: Candidate) {
+  const settlement = p.contract.contractSettlementAsContract;
+  const allocation = p.paymentAllocationAsPayment[0];
+  return (
+    !settlement?.finalizedAt &&
+    !(settlement?.settlementSnapshot as { appliedAt?: string } | null)
+      ?.appliedAt &&
+    p.status === "CONFIRMED" &&
+    p.type === "RECEIPT" &&
+    p.method !== "DEPOSIT_OFFSET" &&
+    !p.paymentClaimId &&
+    !p.depositTransactionId &&
+    !p.paymentAsRefundOf.length &&
+    p.paymentAllocationAsPayment.length === 1 &&
+    !!allocation &&
+    allocation.invoice.type === "PERIODIC" &&
+    allocation.invoice.issueStatus === "ISSUED" &&
+    allocation.amount.equals(p.amount)
+  );
+}
 const missing = () =>
   new NotFoundException("Không tìm thấy hóa đơn hoặc yêu cầu phù hợp.");
 const duplicate = () =>
@@ -97,11 +140,15 @@ async function record(
       previous.paymentAllocationAsPayment[0]?.invoiceId !== i.id ||
       previous.amount.toFixed() !== input.amount ||
       previous.method !== input.method ||
-      previous.transactionReference !== ref
+      previous.transactionReference !== ref ||
+      previous.note !== (input.reason ?? null) ||
+      previous.status !== "CONFIRMED"
     )
       throw duplicate();
     return { code: previous.code };
   }
+  if (balances(i).applied && !input.reason)
+    throw new ConflictException("Cần lý do thu bổ sung sau quyết toán.");
   check(i, input.amount);
   if (ref && !i.bankAccountId)
     throw new ConflictException("Hóa đơn chưa có tài khoản nhận tiền.");
@@ -123,6 +170,7 @@ async function record(
       bankAccountId: ref ? i.bankAccountId : null,
       transactionReference: ref,
       paymentClaimId: claim?.id,
+      note: input.reason,
       paidByUserId: claim?.submittedById,
       paymentAllocationAsPayment: {
         create: {
@@ -134,7 +182,7 @@ async function record(
       },
     },
   });
-  await audit(tx, owner, i.id, "PAYMENT_CONFIRMED", payment.id);
+  await audit(tx, owner, i.id, "PAYMENT_CONFIRMED", payment.id, input.reason);
   return { code: payment.code };
 }
 @Injectable()
@@ -156,6 +204,64 @@ export class Payments {
         throw duplicate();
       throw e;
     }
+  }
+  reverse(owner: string, id: string, reason: string) {
+    return this.run(async (tx) => {
+      const where = {
+        id,
+        contract: { unit: { property: { ownerId: owner } } },
+      };
+      const first = await tx.payment.findFirst({
+        where,
+        select: {
+          paymentAllocationAsPayment: { select: { invoiceId: true }, take: 1 },
+        },
+      });
+      const invoiceId = first?.paymentAllocationAsPayment[0]?.invoiceId;
+      if (!invoiceId) throw missing();
+      const i = await invoice(tx, invoiceId, owner);
+      const p = await tx.payment.findFirst({
+        where,
+        select: { ...reverseFields, contract: { select: closing } },
+      });
+      if (
+        !p ||
+        !canReverse(p) ||
+        p.paymentAllocationAsPayment[0]?.invoiceId !== i.id
+      )
+        throw new ConflictException(
+          "Phiếu đã đảo, đã hoàn, thuộc quyết toán hoặc không phải khoản thu trực tiếp.",
+        );
+      const now = new Date();
+      await tx.payment.update({
+        where: { id, status: "CONFIRMED" },
+        data: { status: "REVERSED" },
+      });
+      const reversal = await tx.payment.create({
+        data: {
+          type: "REVERSAL",
+          code: "DT-" + randomUUID().slice(0, 18).toUpperCase(),
+          reversalOfId: id,
+          amount: p.amount,
+          method: p.method,
+          contractId: i.contractId,
+          confirmedById: owner,
+          paidAt: now,
+          note: reason,
+          idempotencyKey: "reverse:" + id,
+          paymentAllocationAsPayment: {
+            create: {
+              invoiceId,
+              amount: p.amount,
+              allocatedAt: now,
+              allocatedById: owner,
+            },
+          },
+        },
+      });
+      await audit(tx, owner, i.id, "PAYMENT_REVERSED", reversal.id, reason);
+      return { code: reversal.code };
+    });
   }
   receive(owner: string, id: string, input: ReceiptInput) {
     return this.run(async (tx) =>
@@ -241,6 +347,7 @@ export class Payments {
             method: "BANK_TRANSFER",
             amount: c.claimedAmount.toFixed(),
             reference: input.reference,
+            reason: input.reason,
             key: c.id,
           },
           c,

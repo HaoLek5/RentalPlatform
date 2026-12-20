@@ -73,6 +73,7 @@ export function balances(
   );
   const paid = receipts.reduce((sum, p) => sum + BigInt(p.amount), -refunded);
   return {
+    applied: !!snapshot?.appliedAt,
     paid: String(paid),
     credit,
     refunded: String(refunded),

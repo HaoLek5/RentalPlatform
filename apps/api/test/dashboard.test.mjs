@@ -176,4 +176,85 @@ test("14B · landlord dashboard", { timeout: 90000 }, async (t) => {
     data: { confirmedMoveOutDate: null, endDate: day(-1) },
   });
   assert.equal((await get()).leases.overdue, 1);
+  await t.test("14C · receipts, cash timing, deposits and Excel", async () => {
+    const period = asOf.slice(0, 7);
+    const path = "/owner/finance";
+    const query = "?period=" + period + "&propertyId=" + property.id;
+    const report = () => read(call(path + query, me));
+    await read(call(path + query, host), 404);
+    await read(call(path + ".xlsx" + query, host), 404);
+    await read(call(path + "?period=2026-13", me), 400);
+    await read(call(path + query, null), 401);
+    const invoice = await db.invoice.findUniqueOrThrow({
+      where: { code: "INV-1" },
+    });
+    const post = (path, body, token = me) => call(path, token, body, "POST");
+    const receipt = () =>
+      read(
+        post("/invoices/" + invoice.id + "/receipts", {
+          method: "CASH",
+          amount: "120000",
+          key: randomUUID(),
+        }),
+      );
+    await db.depositTransaction.create({
+      data: {
+        contractId: lease.id,
+        type: "RECEIVED",
+        method: "CASH",
+        transactionDate: new Date(),
+        amount: 900000,
+        recordedById: user.id,
+      },
+    });
+    const original = await receipt();
+    const before = await report();
+    assert.equal(before.revenue, "3200000");
+    assert.equal(before.remaining, "3200000");
+    assert.equal(before.cash, "120000");
+    assert.equal(before.deposits, "900000");
+    assert.equal(before.entries[0].code, original.code);
+    assert.equal(before.entries[0].canReverse, true);
+    assert.equal(
+      (
+        await read(
+          call(path + "?period=" + period + "&propertyId=" + second.id, me),
+        )
+      ).cash,
+      "0",
+    );
+    const reverse = "/payments/" + before.entries[0].id + "/reverse";
+    const reason = "=2+2";
+    await read(post(reverse, { reason }, host), 404);
+    await read(post(reverse, { reason: " " }), 400);
+    const replies = await Promise.all([
+      post(reverse, { reason }),
+      post(reverse, { reason }),
+    ]);
+    assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+    const after = await report();
+    assert.equal(after.cash, "0");
+    assert.equal(after.entries.length, 2);
+    assert.ok(after.entries.every((e) => !e.canReverse && e.reason === reason));
+    assert.equal((await get()).debt.remaining, "6000000");
+    assert.equal(
+      await db.auditLog.count({
+        where: { action: "PAYMENT_REVERSED", reason },
+      }),
+      1,
+    );
+    await receipt();
+    assert.equal((await report()).cash, "120000");
+    const file = await call(path + ".xlsx" + query, me);
+    assert.equal(file.status, 200);
+    const { default: ExcelJS } = await import("exceljs");
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await file.arrayBuffer()));
+    assert.equal(workbook.worksheets.length, 4);
+    assert.equal(workbook.getWorksheet("Tổng hợp").getCell("B7").value, 120000);
+    assert.equal(
+      workbook.getWorksheet("Thanh toán").getCell("I4").value,
+      reason,
+    );
+  });
 });
