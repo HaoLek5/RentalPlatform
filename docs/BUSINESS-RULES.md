@@ -201,6 +201,12 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Địa chỉ chỉ được trả riêng cho người đặt khi lịch còn ở trạng thái CONFIRMED và tin đang đăng, tạm dừng hoặc hết hạn. Khi đã ghi nhận kết quả, địa chỉ không còn khả dụng.
 - Máy chủ kiểm tra giờ kết thúc và phiên bản lịch trước khi ghi nhận một kết quả duy nhất. Không tự động phạt khách vắng mặt.
 
+### Chi tiết nghiệm thu 12E
+
+- Bên còn lại nhận thông báo khi người dùng đặt, xác nhận, từ chối, hủy, đề xuất, rút hoặc trả lời đề xuất đổi giờ. Thông báo nêu vai trò và giờ Việt Nam, không chứa địa chỉ, số điện thoại hay nội dung tự nhập.
+- Tin tạm dừng vẫn giữ lịch xác nhận. Hết hạn tin chỉ làm hết hạn yêu cầu đang chờ và đề xuất gắn với các yêu cầu này. Đăng lại không khôi phục yêu cầu quá hạn.
+- Khi đóng hoặc khóa tin, hủy các lịch tương lai chưa hết hạn của tin. Khi xác lập hợp đồng mới, áp dụng cho toàn phòng kể cả tin cũ. Hủy luôn đề xuất còn chờ, ghi nhật ký và báo cả hai bên. Lịch xác nhận đã bắt đầu và lịch đã có kết quả được giữ nguyên.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

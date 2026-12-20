@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 12E · Nghiệm thu thông báo và vòng đời lịch hẹn
+
+1. Đặt lịch bằng tài khoản người thuê. Chủ trọ mở **Thông báo lịch hẹn** trên [/appointments](http://localhost:3000/appointments), kiểm tra số chưa đọc và đánh dấu đã đọc. Danh sách tự làm mới sau tối đa 30 giây khi trang đang mở.
+2. Chủ trọ xác nhận hoặc đề xuất giờ mới. Người thuê kiểm tra [/my-viewings](http://localhost:3000/my-viewings) và email thử. Máy chủ nghiệm thu dùng SMTP cục bộ tại cổng 1025. Khi không có SMTP, thông báo trong ứng dụng vẫn hoạt động.
+3. Dùng dữ liệu thử riêng cho từng trường hợp tạm dừng, hết hạn, đóng tin, khóa tin và xác lập hợp đồng. Đối chiếu trạng thái lịch, đề xuất và người nhận theo [BR50–51](docs/BUSINESS-RULES.md).
+
 ## Phase 12D · Nghiệm thu lịch tuần, địa chỉ và kết quả
 
 1. Mở **Lịch tuần** tại [/my-viewings](http://localhost:3000/my-viewings) hoặc [/appointments](http://localhost:3000/appointments). Chuyển tuần, đối chiếu nhãn **Đi xem** và **Đón khách** theo giờ Việt Nam.

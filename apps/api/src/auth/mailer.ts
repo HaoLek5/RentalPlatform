@@ -17,6 +17,26 @@ export class Mailer {
     disableFileAccess: true,
     disableUrlAccess: true,
   });
+  viewing(
+    email: string,
+    subject: string,
+    message: string,
+    owner: boolean,
+    id: string,
+  ) {
+    return this.transport.sendMail({
+      from: process.env.MAIL_FROM ?? "Nhà thuê <noreply@rental.test>",
+      to: { name: "", address: email },
+      subject,
+      messageId: "<viewing-" + id + "@rental.test>",
+      text: [
+        subject,
+        message,
+        "Mở lịch để xem trạng thái mới nhất.",
+        webOrigin + (owner ? "/appointments" : "/my-viewings"),
+      ].join("\n\n"),
+    });
+  }
   invite(email: string, token: string) {
     return this.transport.sendMail({
       from: process.env.MAIL_FROM ?? "Nhà thuê <noreply@rental.test>",

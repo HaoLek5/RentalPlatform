@@ -14,7 +14,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
     authOptional: true,
     onData(stream, session, done) {
       simpleParser(stream).then(({ text }) => {
-        mail.push(text);
+        if (text.includes("#token=")) mail.push(text);
         done();
       }, done);
     },
@@ -328,7 +328,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       await read(establish(d, other), 404);
       await read(call(url + "/deposits", mine), 404);
       await read(establish(d, admin), 403);
-      await db.listing.create({
+      const ad = await db.listing.create({
         data: {
           unitId: unit.id,
           title: "Test",
@@ -340,11 +340,35 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           createdById: owner.id,
         },
       });
+      const visit = await db.appointment.create({
+        data: {
+          listingId: ad.id,
+          requesterId: user.id,
+          landlordId: owner.id,
+          status: "CONFIRMED",
+          startAt: new Date(Date.now() + 86400000),
+          endAt: new Date(Date.now() + 88200000),
+        },
+      });
       const res = await Promise.all([establish(d), establish(d)]);
       assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
       lease = await read(res.find((r) => r.ok));
       assert.equal(lease.status, "SCHEDULED");
       assert.equal((await db.listing.findFirst()).status, "RENTED");
+      assert.equal(
+        (await db.appointment.findUniqueOrThrow({ where: { id: visit.id } }))
+          .status,
+        "CANCELLED",
+      );
+      assert.equal(
+        await db.notification.count({
+          where: {
+            type: "APPOINTMENT",
+            deduplicationKey: { startsWith: visit.id },
+          },
+        }),
+        2,
+      );
       assert.ok(
         (await db.contractService.findFirst({ where: { contractId: d.id } }))
           .serviceId,

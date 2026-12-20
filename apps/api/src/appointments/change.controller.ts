@@ -22,6 +22,7 @@ import {
   viewingDuration,
   viewingSlots,
 } from "@rent/shared";
+import { notifyViewing } from "./notices";
 import { Database } from "../database";
 import { AccessGuard } from "../auth/access.guard";
 import { OwnerGuard } from "../properties/owner.guard";
@@ -289,6 +290,13 @@ export class ChangeController {
           proposalId: proposalId ?? null,
         },
         "Appointment",
+      );
+      await notifyViewing(
+        tx,
+        id,
+        input.action,
+        user.id,
+        input.action === "PROPOSE" ? new Date(input.startAt) : undefined,
       );
       return { data: { id, status, updatedAt } };
     });

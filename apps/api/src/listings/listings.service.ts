@@ -8,6 +8,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
 import { localDay, type ListingAction, type ListingUnit } from "@rent/shared";
+import { closeViewings } from "../appointments/notices";
 import { Database } from "../database";
 import {
   log,
@@ -169,12 +170,25 @@ export class ListingsService {
     const run = async () => {
       try {
         const now = new Date();
-        await this.db.listing.updateMany({
-          where: {
-            status: { in: ["PUBLISHED", "PAUSED"] },
-            expiresAt: { lte: now },
-          },
-          data: { status: "EXPIRED", closedAt: now, closureReason: "EXPIRED" },
+        await this.db.$transaction(async (tx) => {
+          const expired = await tx.listing.updateManyAndReturn({
+            select: { id: true },
+            where: {
+              status: { in: ["PUBLISHED", "PAUSED"] },
+              expiresAt: { lte: now },
+            },
+            data: {
+              status: "EXPIRED",
+              closedAt: now,
+              closureReason: "EXPIRED",
+            },
+          });
+          await closeViewings(
+            tx,
+            "EXPIRED",
+            expired.map((r) => r.id),
+            now,
+          );
         });
       } catch {
         Logger.error("Chưa cập nhật được hạn tin cho thuê.", "ListingsService");
@@ -242,6 +256,8 @@ export class ListingsService {
             where: { id: old.id, updatedAt: old.updatedAt },
             data,
           });
+          if (data.status === "CLOSED")
+            await closeViewings(tx, "CLOSED", [old.id], now);
           await log(
             tx,
             owner,
@@ -281,6 +297,7 @@ export class ListingsService {
           throw new BadRequestException(
             "Chỉ chọn ảnh của phòng và khu trọ này.",
           );
+
         const renew = !old?.expiresAt || old.expiresAt <= now;
         const status = publish
           ? ("PUBLISHED" as const)
@@ -318,6 +335,8 @@ export class ListingsService {
                 createdById: owner,
               },
             });
+        if (old?.expiresAt && old.expiresAt <= now)
+          await closeViewings(tx, "EXPIRED", [old.id], now);
         if (old)
           await tx.listingMedia.deleteMany({ where: { listingId: saved.id } });
         if (input.photos.length)

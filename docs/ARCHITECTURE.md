@@ -128,6 +128,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - `GET /viewings/:id/address` kiểm tra người đặt, trạng thái lịch, trạng thái tin và chủ tài sản. Hai API đọc dùng `private, no-store`.
 - `PATCH /viewings/:id/result` nhận `action` (COMPLETED hoặc NO_SHOW) và `updatedAt`. Cập nhật có điều kiện và ghi nhật ký trong cùng giao dịch. Thời điểm hoàn thành chỉ lưu cho COMPLETED.
 
+## Thông báo lịch hẹn và vòng đời tin · 12E
+
+- `GET /viewings/notices?page=1` trả 10 thông báo mỗi trang, tổng số và số chưa đọc của người đăng nhập. `PATCH /viewings/notices/:id/read` đánh dấu đã đọc, giữ nguyên thời điểm đọc lần đầu. Web tải lại mỗi 30 giây.
+- Lưu `Notification` loại APPOINTMENT cùng giao dịch thay đổi lịch. Khóa chống trùng gồm lịch, sự kiện và phiên bản theo từng người nhận. Khi đóng tin hoặc xác lập hợp đồng, khóa lịch theo thứ tự ID trước khi xử lý đề xuất.
+- Mỗi 5 giây, tác vụ trong API dùng `SKIP LOCKED` để nhận tối đa 10 thư trong 120 giây. Chỉ gửi cho USER hoạt động có email xác minh. Trạng thái gửi lưu trong `Notification.data`, độc lập với trạng thái đọc. SMTP chạy ngoài giao dịch. Thử tối đa 5 lần, cách lần lượt 1, 2, 4, 8 phút. Sau lần cuối lưu `failedAt`. Có thể gửi trùng nếu tiến trình dừng sau khi SMTP nhận thư và trước khi lưu `sentAt`.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

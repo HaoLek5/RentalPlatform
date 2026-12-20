@@ -28,6 +28,8 @@ import { CalendarController } from "./calendar.controller";
 import { ChangeController } from "./change.controller";
 import { ExpiryWorker, expireProposals } from "./expiry";
 import { OwnerAppointments } from "./owner.controller";
+import { notifyViewing } from "./notices";
+import { ViewingInbox, DeliveryWorker } from "./delivery";
 import { Database, DatabaseModule } from "../database";
 import { AuthModule } from "../auth/auth.module";
 import { AccessGuard } from "../auth/access.guard";
@@ -231,6 +233,7 @@ class AppointmentsController {
           },
           "Appointment",
         );
+        await notifyViewing(tx, saved.id, "REQUEST", user.id);
         return { data: receipt(saved) };
       });
     } catch (e) {
@@ -250,7 +253,8 @@ class AppointmentsController {
     OwnerAppointments,
     ChangeController,
     CalendarController,
+    ViewingInbox,
   ],
-  providers: [ExpiryWorker],
+  providers: [ExpiryWorker, DeliveryWorker],
 })
 export class AppointmentsModule {}

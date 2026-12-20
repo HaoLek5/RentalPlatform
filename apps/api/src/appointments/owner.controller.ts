@@ -27,6 +27,7 @@ import {
   viewingDecision,
   responseWindow,
 } from "@rent/shared";
+import { notifyViewing } from "./notices";
 import { Database } from "../database";
 import { changeView, lastChange, lockPeople, ensureFree } from "./changes";
 import { AccessGuard } from "../auth/access.guard";
@@ -238,6 +239,7 @@ export class OwnerAppointments {
         { status, listingId: row.listingId },
         "Appointment",
       );
+      await notifyViewing(tx, id, input.action, user.id);
       return { data: { id, status } };
     });
   }

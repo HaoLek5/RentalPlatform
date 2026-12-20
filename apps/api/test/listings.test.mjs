@@ -279,7 +279,31 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       };
       await read(call(url, mine, "PATCH", block), 403);
       await read(call(url, admin, "PATCH", { ...block, reason: " " }), 400);
+      const visit = await db.appointment.create({
+        data: {
+          listingId: row.id,
+          requesterId: user.id,
+          landlordId: owner.id,
+          status: "CONFIRMED",
+          startAt: new Date(Date.now() + 86400000),
+          endAt: new Date(Date.now() + 88200000),
+        },
+      });
       await read(call(url, admin, "PATCH", block));
+      assert.equal(
+        (await db.appointment.findUniqueOrThrow({ where: { id: visit.id } }))
+          .status,
+        "CANCELLED",
+      );
+      assert.equal(
+        await db.notification.count({
+          where: {
+            type: "APPOINTMENT",
+            deduplicationKey: { startsWith: visit.id },
+          },
+        }),
+        2,
+      );
       await read(call(url, admin, "PATCH", block), 409);
       assert.equal((await market()).total, 0);
       for (const path of [

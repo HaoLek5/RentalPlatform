@@ -1,3 +1,5 @@
+import { SMTPServer } from "smtp-server";
+import { simpleParser } from "mailparser";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,8 +29,24 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
   await once(server, "listening");
   const port = server.address().port;
   server.close();
+  const letters = [];
+  const smtp = new SMTPServer({
+    disabledCommands: ["AUTH", "STARTTLS"],
+    authOptional: true,
+    onData(stream, session, done) {
+      simpleParser(stream).then((m) => {
+        letters.push(m.text);
+        done();
+      }, done);
+    },
+  });
+  await new Promise((r) => smtp.listen(0, "127.0.0.1", r));
+  t.after(() => smtp.close());
   const { db, api, origin, bootstrap, password, owner, user, pending } =
-    await adminFixture(t, port, { mediaDir });
+    await adminFixture(t, port, {
+      mediaDir,
+      smtpPort: smtp.server.address().port,
+    });
   const call = (path, token, method = "GET", data) =>
     fetch(api + path, {
       method,
@@ -624,6 +642,8 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
   await t.test(
     "No booking, confirmation or private read on a paused listing",
     async () => {
+      const yes = await additional("11:30");
+      await read(decide(yes));
       const waiting = await additional("11:00");
       await read(
         post({ action: "PAUSE", id: listing.id, updatedAt: listing.updatedAt }),
@@ -631,6 +651,73 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       await read(request(body), 404);
       await read(call(endpoint, other), 404);
       await read(decide(waiting), 409);
+      const state = async (id) =>
+        (await db.appointment.findUniqueOrThrow({ where: { id } })).status;
+      assert.equal(await state(yes.id), "CONFIRMED");
+      await db.listing.update({
+        where: { id: listing.id },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      const ref = async () => ({
+        id: listing.id,
+        updatedAt: (await room()).listings[0].updatedAt,
+      });
+      await read(post({ ...data, current: await ref() }));
+      assert.equal(await state(waiting.id), "EXPIRED");
+      assert.equal(await state(yes.id), "CONFIRMED");
+      const pending = await additional("12:30");
+      await read(
+        call("/viewings/" + pending.id, mine, "PATCH", {
+          action: "PROPOSE",
+          updatedAt: pending.updatedAt,
+          startAt: start(3, "16:30"),
+        }),
+      );
+      await read(post({ action: "CLOSE", ...(await ref()) }));
+      assert.equal(await state(yes.id), "CANCELLED");
+      assert.equal(await state(pending.id), "CANCELLED");
+      assert.equal(
+        (
+          await db.appointmentReschedule.findFirstOrThrow({
+            where: { appointmentId: pending.id },
+          })
+        ).status,
+        "CANCELLED",
+      );
+      assert.equal(
+        await db.auditLog.count({
+          where: { entityId: yes.id, action: "APPOINTMENT_AUTO_CANCEL" },
+        }),
+        1,
+      );
+    },
+  );
+  await t.test(
+    "12E private inbox, idempotent read and local email",
+    async () => {
+      const base = "/viewings/notices";
+      await read(call(base, admin), 403);
+      await read(call(base), 401);
+      const box = await read(call(base, mine));
+      assert.ok(box.unread > 0);
+      const first = box.items[0];
+      assert.equal(first.data, undefined);
+      const mark = (t) => call(base + "/" + first.id + "/read", t, "PATCH");
+      await read(mark(other), 404);
+      await read(mark(mine));
+      await read(mark(mine));
+      assert.equal((await read(call(base, mine))).unread, box.unread - 1);
+      for (
+        let i = 0;
+        i < 120 && !letters.some((s) => s?.includes("/my-viewings"));
+        i++
+      )
+        await new Promise((r) => setTimeout(r, 150));
+      assert.ok(letters.some((s) => s?.includes("/appointments")));
+      assert.ok(letters.some((s) => s?.includes("/my-viewings")));
+      assert.ok(
+        letters.every((s) => !s.includes("Test") && !s.includes("0911112222")),
+      );
     },
   );
 });

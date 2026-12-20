@@ -53,6 +53,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC27 | Hủy và hết hạn | Trước giờ bắt đầu, mỗi bên có thể hủy lịch kèm lý do. Hệ thống xử lý lịch và đề xuất quá hạn, giữ nguyên lịch đã xác nhận nếu chỉ đề xuất hết hạn. | 12C đã chốt |
 | UC28 | Lịch tuần và địa chỉ | Tài khoản xem lịch cả hai vai trò. Chỉ người đặt đã được xác nhận được mở địa chỉ của buổi hẹn. | 12D đã chốt |
 | UC29 | Kết quả xem phòng | Chủ trọ ghi nhận đã xem hoặc không đến một lần sau giờ kết thúc. Người đặt xem kết quả trong lịch cá nhân. | 12D đã chốt |
+| UC30 | Thông báo lịch hẹn | Hai vai trò cùng xem thông báo cá nhân trong trang lịch, đánh dấu đã đọc và nhận email khi bên kia cập nhật lịch. | 12E đã chốt |
+| UC31 | Đồng bộ lịch | Hệ thống xử lý lịch và đề xuất còn chờ khi tin thay đổi trạng thái hoặc phòng có hợp đồng mới. | 12E đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 20/12/2026 · Phase 12E
+
+- **12E · Đã chốt** — Thông báo lịch hẹn trong ứng dụng và qua email. Đồng bộ lịch và đề xuất đổi giờ với trạng thái tin đăng và hợp đồng.
+
 ## 20/12/2026 · Phase 12D
 
 - **12D · Đã chốt** — Lịch tuần cho cả hai vai trò, quyền xem địa chỉ của người đặt và ghi nhận kết quả sau buổi hẹn.
@@ -89,6 +93,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 12D | [9013f2b](https://github.com/HaoLek5/RentalPlatform/commit/9013f2ba6f735ce94d5959405a0c2b045704ddb1) | Lịch tuần, địa chỉ riêng và kết quả xem phòng |
 | 12C | [e63c129](https://github.com/HaoLek5/RentalPlatform/commit/e63c129ba3da75cc2d33e5c6f2df98ac61b33c1d) | Đổi giờ, hủy và hết hạn lịch xem phòng |
 | 12B | [234ba1d](https://github.com/HaoLek5/RentalPlatform/commit/234ba1d6b639a7dc80aaa2a2b791879669467404) | Chủ trọ xử lý lịch xem phòng |
 | 12A | [c79f585](https://github.com/HaoLek5/RentalPlatform/commit/c79f5856bc71ae8f229a13b79bd4d2179c7de970) | Đề xuất lịch xem phòng |

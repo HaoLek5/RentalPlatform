@@ -7,6 +7,7 @@ import { Prisma } from "@rent/database";
 import { validateDraft, type CarryInput } from "@rent/shared";
 import { previous, carryForward } from "./renewal";
 import { book } from "./deposits.service";
+import { closeViewings } from "../appointments/notices";
 import { Database } from "../database";
 import {
   unit,
@@ -254,6 +255,7 @@ export class LeaseService {
             },
             data: { status: "RENTED", closedAt: now, closureReason: "RENTED" },
           });
+          await closeViewings(tx, "RENTED", [c.unitId], now);
         }
         await log(
           tx,

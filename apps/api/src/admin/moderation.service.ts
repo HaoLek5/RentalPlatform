@@ -6,6 +6,7 @@ import {
 import type { z } from "zod";
 import type { moderationFilter, moderationInput } from "@rent/shared";
 import { Prisma } from "@rent/database";
+import { closeViewings } from "../appointments/notices";
 import { Database } from "../database";
 import { version, nextTime } from "../properties/unit-store";
 @Injectable()
@@ -100,6 +101,7 @@ export class ModerationService {
         },
       });
       if (!result.count) throw new ConflictException("Hãy tải lại tin.");
+      if (block) await closeViewings(tx, "BLOCKED", [id], now);
       await tx.auditLog.create({
         data: {
           actorId,

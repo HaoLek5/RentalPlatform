@@ -1,15 +1,16 @@
 "use client";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   calendarEvents,
   localDay,
   ownerStatuses,
   viewingAddress,
+  viewingNotices,
 } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { stamp } from "./viewing-actions";
-import { CalendarDays, MapPin } from "lucide-react";
+import { Bell, CalendarDays, MapPin } from "lucide-react";
 
 const btn =
   "rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold hover:bg-stone-50";
@@ -18,6 +19,109 @@ const weekStart = () => {
   const date = new Date(localDay());
   return +date - ((date.getUTCDay() + 6) % 7) * 86400000;
 };
+function Notices() {
+  const [open, toggle] = useState(false);
+  const [page, go] = useState(1);
+  const q = useQuery({
+    queryKey: ["viewing-notices", page],
+    queryFn: async () =>
+      viewingNotices.parse(
+        await authenticated("/viewings/notices?page=" + page),
+      ),
+    gcTime: 0,
+    retry: false,
+    refetchInterval: 30000,
+  });
+  const mark = useMutation({
+    mutationFn: (id: string) =>
+      authenticated("/viewings/notices/" + id + "/read", { method: "PATCH" }),
+    onSuccess: async () => {
+      await q.refetch();
+    },
+  });
+  const data = q.data;
+  return (
+    <div className="mt-3 min-w-0 border-t border-stone-200 pt-3 text-sm">
+      <button
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 font-semibold text-emerald-900"
+        onClick={() => {
+          toggle(!open);
+          if (!open) void q.refetch();
+        }}
+      >
+        <Bell size={18} />
+        Thông báo lịch hẹn
+        {!q.error && !!data?.unread && (
+          <span className="ml-auto rounded-lg bg-emerald-100 px-2 py-1">
+            {data.unread} chưa đọc
+          </span>
+        )}
+      </button>
+      {open &&
+        (q.error ? (
+          <p role="alert">{errorText(q.error)}</p>
+        ) : !data ? (
+          <p>Đang tải…</p>
+        ) : (
+          <>
+            {!data.total && <p className="mt-3">Chưa có thông báo.</p>}
+            {mark.error && <p role="alert">{errorText(mark.error)}</p>}
+            <ul className="mt-3 grid gap-2">
+              {data.items.map((item) => (
+                <li
+                  key={item.id}
+                  className={
+                    "grid gap-1 rounded-xl p-3 " +
+                    (item.readAt ? "bg-stone-50" : "bg-emerald-50")
+                  }
+                >
+                  <strong>{item.title}</strong>
+                  <p>{item.message}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <time
+                      className="text-xs text-stone-600"
+                      dateTime={item.createdAt}
+                    >
+                      {stamp(item.createdAt)}
+                    </time>
+                    {!item.readAt && (
+                      <button
+                        className="font-semibold text-emerald-900 underline"
+                        disabled={mark.isPending}
+                        onClick={() => mark.mutate(item.id)}
+                      >
+                        Đánh dấu đã đọc
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {data.total > data.limit && (
+              <div className="mt-2 flex flex-wrap justify-between gap-2">
+                <button
+                  className={btn}
+                  disabled={page === 1}
+                  onClick={() => go(page - 1)}
+                >
+                  Thông báo mới hơn
+                </button>
+                <button
+                  className={btn}
+                  disabled={page * data.limit >= data.total}
+                  onClick={() => go(page + 1)}
+                >
+                  Thông báo cũ hơn
+                </button>
+              </div>
+            )}
+          </>
+        ))}
+    </div>
+  );
+}
+
 export function ViewingCalendar() {
   const [open, toggle] = useState(false);
   const [start, set] = useState(weekStart);
@@ -93,6 +197,7 @@ export function ViewingCalendar() {
           )}
         </div>
       )}
+      <Notices />
     </section>
   );
 }

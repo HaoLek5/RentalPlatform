@@ -106,6 +106,20 @@ export const calendarEvents = z.array(
   }),
 );
 export const viewingAddress = z.object({ address: z.string() });
+export const viewingNotices = z.object({
+  unread: z.number(),
+  total: z.number(),
+  limit: z.number(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      message: z.string(),
+      createdAt: z.iso.datetime(),
+      readAt: z.iso.datetime().nullable(),
+    }),
+  ),
+});
 export const viewingResult = z.strictObject({
   ...rev,
   action: z.enum(["COMPLETED", "NO_SHOW"]),
