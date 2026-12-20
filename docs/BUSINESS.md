@@ -62,6 +62,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC36 | Gỡ và khôi phục | Tác giả gỡ bài khỏi danh sách và điểm công khai, sau đó có thể khôi phục khi vẫn đủ điều kiện. | 13D đã chốt |
 | UC37 | Báo cáo đánh giá | Người dùng đăng nhập báo cáo bài công khai của người khác. Admin xem xét và quyết định giữ hoặc ẩn, có ghi lý do. | 13E đã chốt |
 | UC38 | Thông báo đánh giá | Chủ trọ nhận tin về bài mới, tác giả nhận tin khi chủ trọ phản hồi hoặc Admin ẩn bài. Người báo cáo nhận kết quả xử lý. | 13E đã chốt |
+| UC39 | Trung tâm thông báo | Người dùng mở chuông, lọc thông báo theo phân hệ và trạng thái đọc, đánh dấu từng tin hoặc cả trang và mở màn hình nghiệp vụ tương ứng. | 14A đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

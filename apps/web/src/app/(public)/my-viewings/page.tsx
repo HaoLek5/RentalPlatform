@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { NoticeBell } from "@/components/notice-bell";
 import { Address, ViewingCalendar } from "@/components/viewing-calendar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { myViewings, ownerStatuses } from "@rent/shared";
@@ -23,6 +24,7 @@ export default function Viewings() {
     <main className="mx-auto grid max-w-3xl gap-5 px-4 py-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Lịch xem của tôi</h1>
+        {data && !q.error && <NoticeBell />}
         <Link href="/" className="underline">
           Tìm phòng
         </Link>

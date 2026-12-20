@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { NoticeBell } from "@/components/notice-bell";
 import { useQuery } from "@tanstack/react-query";
 import {
   House,
@@ -42,6 +43,7 @@ export default function Admin() {
             </span>
             Nhà thuê
           </div>
+          {profile.data && <NoticeBell />}
           <Link
             className="flex items-center gap-2 text-sm font-semibold hover:underline"
             href="/account"

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { reviewNotices } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 export function ReviewNotices() {
@@ -15,11 +16,15 @@ export function ReviewNotices() {
     retry: false,
     refetchInterval: 30000,
   });
+  const cache = useQueryClient();
   const mark = useMutation({
     mutationFn: (id: string) =>
       authenticated(path + "/" + id + "/read", { method: "PATCH" }),
     onSuccess: async () => {
-      await q.refetch();
+      await Promise.all([
+        q.refetch(),
+        cache.invalidateQueries({ queryKey: ["notice-count"] }),
+      ]);
     },
   });
   const data = q.data;

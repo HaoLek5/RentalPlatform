@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import "dotenv/config";
+import { NotificationsController } from "./notifications/notifications.controller";
 import { AdminModule } from "./admin/admin.module";
 import { ResidentsModule } from "./residents/residents.module";
 import { ContractsModule } from "./contracts/contracts.module";
@@ -96,7 +97,7 @@ class HealthController {
     AppointmentsModule,
     ReviewsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, NotificationsController],
 })
 class AppModule {}
 async function bootstrap() {

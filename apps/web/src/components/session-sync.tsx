@@ -22,6 +22,7 @@ export function SessionSync() {
       if (
         [
           "/account",
+          "/notifications",
           "/favorites",
           "/listings",
           "/appointments",

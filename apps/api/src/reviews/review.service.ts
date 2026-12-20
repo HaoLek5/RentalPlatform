@@ -96,6 +96,7 @@ export class ReviewService {
             property.ownerId,
             "Có đánh giá mới",
             property.name + " vừa nhận đánh giá của cư dân.",
+            "reviews",
           );
           return saved;
         },

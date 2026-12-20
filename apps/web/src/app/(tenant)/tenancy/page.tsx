@@ -9,6 +9,7 @@ import { Checkout } from "@/components/checkout";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { NoticeBell } from "@/components/notice-bell";
 import { tenantLease, invitationInput } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
@@ -170,6 +171,7 @@ export default function Tenancy() {
         <Link className="font-bold text-emerald-900" href="/account">
           Nhà thuê · Tài khoản
         </Link>
+        {!hash && hash !== undefined && <NoticeBell />}
         {hash === undefined ? null : !hash ? (
           <Home />
         ) : parsed.success ? (

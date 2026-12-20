@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 20/12/2026.** Đã chốt đến hết Phase 13. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 14A. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -67,13 +67,18 @@ Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Xem [quy 
 | 13D | Chủ trọ phản hồi, tác giả gỡ và khôi phục | Đã chốt |
 | 13E | Báo cáo, kiểm duyệt, thông báo và kiểm thử xuyên suốt | Đã chốt |
 
-## Phần còn lại của MVP
+## Phase 14 · Hoàn thiện MVP
 
-Phạm vi 14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Nếu cần thay đổi schema, trình duyệt riêng trước khi triển khai.
 
-| Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
+| Đợt | Phạm vi | Trạng thái |
 |---|---|---|
-| 14 | Hoàn thiện MVP | Hoàn thiện thông báo, báo cáo, quản trị và kiểm thử xuyên suốt từ tìm phòng đến trả phòng. |
+| 14A | Trung tâm thông báo thống nhất | Đã chốt |
+| 14B | Dashboard chủ trọ và báo cáo vận hành | Đã duyệt nghiệp vụ |
+| 14C | Báo cáo tài chính, xuất Excel và điều chỉnh giao dịch | Đã duyệt nghiệp vụ |
+| 14D | Ngoại lệ liên phân hệ, chuyển trách nhiệm bảo trì và trả phòng | Đã duyệt nghiệp vụ |
+| 14E | Dashboard Admin và dữ liệu mẫu nghiệm thu riêng | Đã duyệt nghiệp vụ |
+| 14F | Kiểm thử tổng thể, rà soát kiến trúc và tài liệu MVP | Đã duyệt nghiệp vụ |
 
 ## Các mốc kiểm tra
 

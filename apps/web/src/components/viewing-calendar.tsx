@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   calendarEvents,
   localDay,
@@ -32,11 +33,15 @@ function Notices() {
     retry: false,
     refetchInterval: 30000,
   });
+  const cache = useQueryClient();
   const mark = useMutation({
     mutationFn: (id: string) =>
       authenticated("/viewings/notices/" + id + "/read", { method: "PATCH" }),
     onSuccess: async () => {
-      await q.refetch();
+      await Promise.all([
+        q.refetch(),
+        cache.invalidateQueries({ queryKey: ["notice-count"] }),
+      ]);
     },
   });
   const data = q.data;

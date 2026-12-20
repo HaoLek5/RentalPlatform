@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14A · Nghiệm thu trung tâm thông báo
+
+1. Mở chuông tại [Tài khoản](http://localhost:3000/account) hoặc vào [Trung tâm thông báo](http://localhost:3000/notifications). Kiểm tra tổng chưa đọc và lọc theo phân hệ, trạng thái.
+2. Đánh dấu riêng một tin hoặc các tin trên trang đang xem. So sánh với hộp thông báo lịch hẹn hoặc đánh giá. Tin không nằm trên trang vẫn giữ nguyên trạng thái.
+3. Mở một thông báo để kiểm tra trang đích theo vai trò. Thử chuyển tài khoản để kiểm tra dữ liệu riêng biệt. Tài khoản chưa có thông báo sẽ thấy danh sách trống.
+
 ## Phase 13E · Nghiệm thu báo cáo và kiểm duyệt
 
 1. Dùng tài khoản khác tác giả, mở đánh giá trên tin công khai hoặc [trang chủ trọ](http://localhost:3000/reviews). Chọn **Báo cáo đánh giá**, chọn lý do và gửi. Tải lại rồi gửi lần nữa để kiểm tra chặn trùng.

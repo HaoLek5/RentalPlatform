@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { NoticeBell } from "@/components/notice-bell";
 import { useQuery } from "@tanstack/react-query";
 import { House, CircleUser } from "lucide-react";
 import { myProfile } from "@rent/shared";
@@ -27,6 +28,7 @@ export function OwnerPage({
               Chủ trọ
             </span>
           </div>
+          {profile.data && <NoticeBell />}
           <Link
             className="flex items-center gap-2 text-sm font-semibold hover:underline"
             href="/account"

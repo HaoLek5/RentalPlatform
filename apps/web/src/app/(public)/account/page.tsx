@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { NoticeBell } from "@/components/notice-bell";
 import {
   House,
   LogOut,
@@ -223,6 +224,7 @@ export default function Profile() {
             </span>
             Nhà thuê
           </div>
+          <NoticeBell />
           <button
             disabled={busy}
             onClick={() => signOut()}

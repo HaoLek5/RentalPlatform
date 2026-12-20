@@ -163,6 +163,13 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - `GET /api/admin/review-reports?page=1` lấy tối đa 10 báo cáo đang mở, cũ nhất trước. `PATCH /api/admin/review-reports/:id` kiểm tra quyền ADMIN, khóa bài và đối chiếu updatedAt của báo cáo cùng reviewVersion của bài trước khi cập nhật. Ghi quyết định, nhật ký và thông báo trong cùng giao dịch.
 - `GET /api/reviews/notices?page=1` và `PATCH /api/reviews/notices/:id/read` chỉ truy cập Notification loại REVIEW của người đăng nhập. Tài khoản tải lại sau 30 giây. Dữ liệu riêng tư dùng private, no-store.
 
+## Trung tâm thông báo · 14A
+
+- `GET /api/notifications/count` trả số chưa đọc toàn tài khoản. `GET /api/notifications` nhận type, state (ALL, UNREAD, READ) và page. Đọc số lượng, phân hệ, danh sách và quyền sở hữu hợp đồng trong giao dịch RepeatableRead. Chỉ dùng tài khoản xác thực từ JWT. Dữ liệu cá nhân trả private, no-store.
+- `PATCH /api/notifications/read` nhận ids của tối đa 10 thông báo. Kiểm tra cả nhóm trước khi ghi. Nếu có mã ngoài tài khoản, trả 404 và không cập nhật nhóm. Chỉ cập nhật dòng chưa đọc.
+- API trả đường dẫn nội bộ được xác định sẵn theo loại và vai trò, không chuyển tiếp JSON nội bộ. Với thông báo đánh giá cũ chưa có trường destination, dùng tiêu đề do hệ thống tạo. Trang đích vẫn tự kiểm tra quyền.
+- TanStack Query tải lại mỗi 30 giây và đồng bộ bộ nhớ đệm với các hộp lịch hẹn, đánh giá. Không thay đổi schema hay tác vụ gửi email.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

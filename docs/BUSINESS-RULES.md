@@ -257,6 +257,25 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Admin phải nhập lý do nội bộ. Giữ bài chỉ bác báo cáo đang xem và không khôi phục bài tác giả đã gỡ. Ẩn bài đóng tất cả báo cáo đang mở về bài đó, loại bài và phản hồi khỏi phần công khai, đồng thời loại điểm khỏi trung bình. Tác giả không thể tự khôi phục bài bị Admin ẩn.
 - Thông báo trong ứng dụng không chứa danh tính người báo cáo hoặc lý do nội bộ. Trạng thái đã đọc chỉ thuộc tài khoản nhận thông báo. Không tự động xử phạt tài khoản.
 
+## Phase 14 · Quyết định đã duyệt
+
+| Mã | Đợt | Quy tắc |
+|---|---|---|
+| BR64 | 14A | Tập trung thông báo từng tài khoản. Lọc phân hệ, trạng thái đọc và mở trang nghiệp vụ. Dùng chung trạng thái với các hộp hiện có. |
+| BR65 | 14B | Dashboard chủ trọ hiển thị doanh thu, công nợ, tỷ lệ lấp đầy, hợp đồng sắp hết hạn và bảo trì. |
+| BR66 | 14C | Tách doanh thu, thực thu, công nợ và tiền cọc. Lọc theo khu, tháng và xuất Excel. |
+| BR67 | 14C | Sửa sai bằng giao dịch đảo và điều chỉnh có lý do, giữ lịch sử. |
+| BR68 | 14D | Chủ trọ xử lý hoặc chuyển trách nhiệm yêu cầu bảo trì còn mở trước khi quyết toán. |
+| BR69 | 14E | Dashboard Admin tổng hợp người dùng, tin đăng, vi phạm và nhật ký. |
+| BR70 | 14E | Dữ liệu mẫu riêng gồm chủ trọ, cư dân, phòng, hợp đồng, hóa đơn và đánh giá. |
+| BR71 | 14F | Kiểm thử xuyên suốt từ tìm phòng đến trả phòng, phân quyền, thao tác đồng thời, thiết bị di động và hồi quy. |
+
+### Chi tiết nghiệm thu 14A
+
+- Gom thông báo đã phát sinh từ lịch hẹn, đánh giá, bảo trì và trả phòng hoặc quyết toán. Không tạo bản sao. Chuông hiện tổng chưa đọc, độc lập với bộ lọc. Mỗi trang tối đa 10 tin, mới nhất trước.
+- Mở nghiệp vụ đánh dấu tin đã đọc. Có thể đánh dấu riêng từng tin hoặc các tin chưa đọc trên trang đang xem. Tin ngoài trang, ngoài bộ lọc hoặc đến sau lần tải không bị đánh dấu. Giữ thời điểm đọc đầu tiên.
+- Các hướng xử lý ở BR67 và BR68 đã được chọn. Các chi tiết còn cần làm rõ theo từng đợt nằm dưới đây.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

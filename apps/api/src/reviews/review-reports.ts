@@ -20,9 +20,10 @@ export async function reviewNotice(
   userId: string,
   title: string,
   message: string,
+  destination: "reviews" | "tenancy" = "tenancy",
 ) {
   await tx.notification.create({
-    data: { userId, type: "REVIEW", title, message },
+    data: { userId, type: "REVIEW", title, message, data: { destination } },
   });
 }
 async function lock(tx: Tx, id: string) {
@@ -171,6 +172,7 @@ export class ReviewReports {
           userId: t.reporterId,
           type: "REVIEW" as const,
           title: "Đã xử lý báo cáo đánh giá",
+          data: { destination: "report" },
           message: hide
             ? "Quản trị viên đã ẩn đánh giá bạn báo cáo."
             : "Quản trị viên đã xem xét và không ẩn bài theo báo cáo của bạn.",
