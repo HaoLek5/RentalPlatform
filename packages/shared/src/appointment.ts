@@ -92,8 +92,27 @@ export const ownerStatuses = {
   REJECTED: "Đã từ chối",
   EXPIRED: "Hết hạn",
   CANCELLED: "Đã hủy",
+  COMPLETED: "Đã xem phòng",
+  NO_SHOW: "Không đến",
 } as const;
+export const calendarWeek = z.strictObject({
+  from: z.iso.date().regex(/^[1-9]/),
+});
+export const calendarEvents = z.array(
+  viewingReceipt.pick({ id: true, startAt: true, endAt: true }).extend({
+    role: z.enum(["LANDLORD", "REQUESTER"]),
+    title: z.string(),
+    status: z.enum(["PENDING", "CONFIRMED", "COMPLETED", "NO_SHOW"]),
+  }),
+);
+export const viewingAddress = z.object({ address: z.string() });
+export const viewingResult = z.strictObject({
+  ...rev,
+  action: z.enum(["COMPLETED", "NO_SHOW"]),
+});
 const status = z.enum([
+  "COMPLETED",
+  "NO_SHOW",
   "PENDING",
   "CONFIRMED",
   "REJECTED",
@@ -109,6 +128,7 @@ export const viewingDecision = z.strictObject({
   updatedAt: z.iso.datetime(),
 });
 export const ownerViewings = z.object({
+  serverTime: z.iso.datetime(),
   page: z.number(),
   limit: z.number(),
   total: z.number(),

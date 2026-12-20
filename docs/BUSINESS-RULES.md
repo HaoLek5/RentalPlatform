@@ -195,6 +195,12 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Hủy lịch phải nhập lý do. Hủy cả đề xuất đang chờ trong cùng giao dịch. Hai bên xem được lý do. Lịch hủy không chiếm khung giờ.
 - Người đặt quản lý lịch qua Lịch xem của tôi, kể cả khi tin tạm dừng. Lịch biểu, địa chỉ và ghi nhận kết quả thuộc 12D.
 
+### Chi tiết nghiệm thu 12D
+
+- Lịch tuần từ thứ Hai đến Chủ nhật gộp lịch đi xem và đón khách, gồm yêu cầu còn hạn, lịch đã xác nhận và kết quả. Đề xuất chưa được chấp thuận không thay giờ trên lịch tuần.
+- Địa chỉ chỉ được trả riêng cho người đặt khi lịch còn ở trạng thái CONFIRMED và tin đang đăng, tạm dừng hoặc hết hạn. Khi đã ghi nhận kết quả, địa chỉ không còn khả dụng.
+- Máy chủ kiểm tra giờ kết thúc và phiên bản lịch trước khi ghi nhận một kết quả duy nhất. Không tự động phạt khách vắng mặt.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

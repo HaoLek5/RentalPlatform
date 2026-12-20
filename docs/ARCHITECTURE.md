@@ -122,6 +122,12 @@ Trang `/my-viewings` gọi `GET /api/viewings?page=1` theo tài khoản người
 
 ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 lịch mỗi giao dịch bằng FOR UPDATE SKIP LOCKED. API kiểm tra hạn khi đọc và khi ghi để tránh phụ thuộc vào lần chạy kế tiếp.
 
+## Lịch tuần và kết quả · 12D
+
+- `GET /viewings/calendar?from=YYYY-MM-DD` trả bảy ngày theo UTC+7 từ đầu ngày được chọn, giới hạn theo người đặt và quyền sở hữu. Phản hồi chỉ gồm mã lịch, giờ, vai trò, trạng thái và tiêu đề đã lọc.
+- `GET /viewings/:id/address` kiểm tra người đặt, trạng thái lịch, trạng thái tin và chủ tài sản. Hai API đọc dùng `private, no-store`.
+- `PATCH /viewings/:id/result` nhận `action` (COMPLETED hoặc NO_SHOW) và `updatedAt`. Cập nhật có điều kiện và ghi nhật ký trong cùng giao dịch. Thời điểm hoàn thành chỉ lưu cho COMPLETED.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

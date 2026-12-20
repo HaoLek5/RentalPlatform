@@ -24,6 +24,7 @@ import {
   responseWindow,
 } from "@rent/shared";
 import { changeView, lastChange } from "./changes";
+import { CalendarController } from "./calendar.controller";
 import { ChangeController } from "./change.controller";
 import { ExpiryWorker, expireProposals } from "./expiry";
 import { OwnerAppointments } from "./owner.controller";
@@ -244,7 +245,12 @@ class AppointmentsController {
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [AppointmentsController, OwnerAppointments, ChangeController],
+  controllers: [
+    AppointmentsController,
+    OwnerAppointments,
+    ChangeController,
+    CalendarController,
+  ],
   providers: [ExpiryWorker],
 })
 export class AppointmentsModule {}

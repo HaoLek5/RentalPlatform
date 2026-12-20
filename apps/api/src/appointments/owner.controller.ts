@@ -52,7 +52,15 @@ export class OwnerAppointments {
   @ApiQuery({
     name: "status",
     required: false,
-    enum: ["PENDING", "CONFIRMED", "REJECTED", "EXPIRED", "CANCELLED"],
+    enum: [
+      "PENDING",
+      "CONFIRMED",
+      "REJECTED",
+      "EXPIRED",
+      "CANCELLED",
+      "COMPLETED",
+      "NO_SHOW",
+    ],
   })
   @ApiQuery({ name: "page", required: false, type: Number })
   async list(@Req() { user }: Actor, @Query() query: unknown) {
@@ -114,6 +122,7 @@ export class OwnerAppointments {
     );
     return {
       data: {
+        serverTime: now,
         total,
         page,
         limit,

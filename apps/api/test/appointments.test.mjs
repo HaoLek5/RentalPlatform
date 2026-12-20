@@ -283,10 +283,80 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
         }),
         2,
       );
-      await db.appointment.update({
-        where: { id: retry.id },
-        data: { status: "COMPLETED", completedAt: new Date() },
+    },
+  );
+  await t.test(
+    "12D private calendar, confirmed address and single outcome",
+    async () => {
+      const row = (await read(call(endpoint, other))).current;
+      const url = "/viewings/" + row.id;
+      const calendar = "/viewings/calendar?from=" + today;
+      await read(call(calendar), 401);
+      await read(call(calendar, admin), 403);
+      await read(call(calendar + "x", other), 400);
+      for (const [token, role] of [
+        [mine, "LANDLORD"],
+        [other, "REQUESTER"],
+      ]) {
+        const events = await read(call(calendar, token));
+        const event = events.find((e) => e.id === row.id);
+        assert.equal(event.role, role);
+        assert.deepEqual(Object.keys(event).sort(), [
+          "endAt",
+          "id",
+          "role",
+          "startAt",
+          "status",
+          "title",
+        ]);
+        assert.ok(
+          !(
+            await read(
+              call(
+                "/viewings/calendar?from=" + date(3).toISOString().slice(0, 10),
+                token,
+              ),
+            )
+          ).some((e) => e.id === row.id),
+        );
+      }
+      const address = url + "/address";
+      await read(call(address, mine), 404);
+      await read(call(address, admin), 403);
+      const response = await call(address, other);
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      assert.match((await read(response)).address, /^Test/);
+      const mark = (token, updatedAt) =>
+        call(url + "/result", token, "PATCH", {
+          action: "COMPLETED",
+          updatedAt,
+        });
+      await read(mark(other, row.updatedAt), 404);
+      await read(mark(mine, row.updatedAt), 409);
+      const old = await db.appointment.update({
+        where: { id: row.id },
+        data: {
+          startAt: new Date(start(-1, "09:00")),
+          endAt: new Date(start(-1, "09:30")),
+        },
       });
+      const results = await Promise.all([
+        mark(mine, old.updatedAt),
+        mark(mine, old.updatedAt),
+      ]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      await read(call(address, other), 404);
+      assert.equal((await list(mine, "COMPLETED")).items[0].id, row.id);
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            entityId: row.id,
+            action: "APPOINTMENT_COMPLETED",
+            actorId: owner.id,
+          },
+        }),
+        1,
+      );
     },
   );
   await t.test(
@@ -527,6 +597,30 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test("12D no-show stays final and audited", async () => {
+    const row = await additional("14:00");
+    await read(decide(row));
+    const old = await db.appointment.update({
+      where: { id: row.id },
+      data: {
+        startAt: new Date(start(-1, "10:00")),
+        endAt: new Date(start(-1, "10:30")),
+      },
+    });
+    const mark = (updatedAt) =>
+      call("/viewings/" + row.id + "/result", mine, "PATCH", {
+        action: "NO_SHOW",
+        updatedAt,
+      });
+    assert.equal((await read(mark(old.updatedAt))).status, "NO_SHOW");
+    await read(mark((await list(mine, "NO_SHOW")).items[0].updatedAt), 409);
+    assert.equal(
+      await db.auditLog.count({
+        where: { entityId: row.id, action: "APPOINTMENT_NO_SHOW" },
+      }),
+      1,
+    );
+  });
   await t.test(
     "No booking, confirmation or private read on a paused listing",
     async () => {

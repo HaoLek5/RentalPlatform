@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 12D · Nghiệm thu lịch tuần, địa chỉ và kết quả
+
+1. Mở **Lịch tuần** tại [/my-viewings](http://localhost:3000/my-viewings) hoặc [/appointments](http://localhost:3000/appointments). Chuyển tuần, đối chiếu nhãn **Đi xem** và **Đón khách** theo giờ Việt Nam.
+2. Người đặt chọn **Xem địa chỉ** sau khi được xác nhận. Thử ẩn địa chỉ và kiểm tra lại sau khi hủy hoặc ghi nhận kết quả.
+3. Chủ trọ chọn **Đã xác nhận**. Với lịch đã kết thúc, chọn **Ghi nhận đã xem** hoặc **Ghi nhận không đến**, kiểm tra tên khách rồi **Lưu kết quả**. Kiểm tra bộ lọc tương ứng và lịch cá nhân của người đặt.
+
 ## Phase 12C · Nghiệm thu đổi giờ và hủy lịch
 
 1. Dùng hai phiên riêng. Khách mở [Lịch xem của tôi](http://localhost:3000/my-viewings). Chủ trọ mở [Lịch xem phòng](http://localhost:3000/appointments).

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Phone, RefreshCw } from "lucide-react";
 import { ownerStatuses, ownerViewings, type OwnerViewing } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
+import { ViewingCalendar } from "@/components/viewing-calendar";
 import { ViewingActions } from "@/components/viewing-actions";
 import { OwnerPage } from "../properties/owner-page";
 
@@ -24,7 +25,10 @@ const date = (s: string) =>
   });
 const secondary =
   "rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50 disabled:opacity-50";
-type Choice = { row: OwnerViewing; action: "CONFIRM" | "REJECT" };
+type Choice = {
+  row: OwnerViewing;
+  action: "CONFIRM" | "REJECT" | "COMPLETED" | "NO_SHOW";
+};
 function Inbox({ owner }: { owner: string }) {
   const [status, filter] = useState<OwnerViewing["status"]>("PENDING");
   const [page, go] = useState(1);
@@ -43,13 +47,22 @@ function Inbox({ owner }: { owner: string }) {
   const data = list.data;
   const decision = useMutation({
     mutationFn: ({ row, action }: Choice) =>
-      authenticated(endpoint + "/" + row.id, {
-        method: "PATCH",
-        data: { action, updatedAt: row.updatedAt },
-      }),
+      authenticated(
+        action === "COMPLETED" || action === "NO_SHOW"
+          ? "/viewings/" + row.id + "/result"
+          : endpoint + "/" + row.id,
+        {
+          method: "PATCH",
+          data: { action, updatedAt: row.updatedAt },
+        },
+      ),
     onSuccess: (_, v) => {
       notify(
-        (v.action === "CONFIRM" ? "Đã xác nhận" : "Đã từ chối") +
+        (v.action === "CONFIRM"
+          ? "Đã xác nhận"
+          : v.action === "REJECT"
+            ? "Đã từ chối"
+            : "Đã ghi nhận “" + ownerStatuses[v.action] + "” cho") +
           " lịch của " +
           v.row.name +
           " lúc " +
@@ -62,6 +75,7 @@ function Inbox({ owner }: { owner: string }) {
     },
     onSettled: async () => {
       choose(null);
+      void client.invalidateQueries({ queryKey: ["viewing-calendar"] });
       await client.invalidateQueries({
         queryKey: ["owner-appointments", owner],
       });
@@ -87,6 +101,7 @@ function Inbox({ owner }: { owner: string }) {
           disabled={busy || list.isFetching}
           onClick={() => {
             reset();
+            void client.invalidateQueries({ queryKey: ["viewing-calendar"] });
             void list.refetch();
           }}
         >
@@ -94,6 +109,7 @@ function Inbox({ owner }: { owner: string }) {
           Tải lại
         </button>
       </header>
+      <ViewingCalendar />
       <div className="flex flex-wrap gap-2">
         {(Object.keys(ownerStatuses) as OwnerViewing["status"][]).map((key) => (
           <button
@@ -232,6 +248,59 @@ function Inbox({ owner }: { owner: string }) {
                 </div>
               )}
               <div className="lg:col-span-3 min-w-0">
+                {row.status === "CONFIRMED" &&
+                  Date.parse(row.endAt) <= Date.parse(data.serverTime) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {choice?.row.id === row.id ? (
+                        <>
+                          <p className="w-full">
+                            Ghi nhận “
+                            {choice.action === "COMPLETED"
+                              ? "Đã xem phòng"
+                              : "Không đến"}
+                            ” cho {row.name}? Kết quả chỉ ghi một lần.
+                          </p>
+                          <button
+                            className={secondary}
+                            disabled={busy}
+                            onClick={() => decision.mutate(choice)}
+                          >
+                            Lưu kết quả
+                          </button>
+                          <button
+                            className={secondary}
+                            disabled={busy}
+                            onClick={() => choose(null)}
+                          >
+                            Quay lại
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            className={secondary}
+                            disabled={busy}
+                            onClick={() => {
+                              reset();
+                              choose({ row, action: "COMPLETED" });
+                            }}
+                          >
+                            Ghi nhận đã xem
+                          </button>
+                          <button
+                            className={secondary}
+                            disabled={busy}
+                            onClick={() => {
+                              reset();
+                              choose({ row, action: "NO_SHOW" });
+                            }}
+                          >
+                            Ghi nhận không đến
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 <ViewingActions
                   key={row.updatedAt}
                   owner
@@ -239,6 +308,9 @@ function Inbox({ owner }: { owner: string }) {
                   refresh={async (m) => {
                     reset();
                     notify(m);
+                    void client.invalidateQueries({
+                      queryKey: ["viewing-calendar"],
+                    });
                     await list.refetch();
                   }}
                 />

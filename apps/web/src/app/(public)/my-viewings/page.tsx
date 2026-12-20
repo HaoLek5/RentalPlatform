@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { Address, ViewingCalendar } from "@/components/viewing-calendar";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { myViewings, ownerStatuses } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { stamp, ViewingActions } from "@/components/viewing-actions";
 export default function Viewings() {
+  const client = useQueryClient();
   const [page, go] = useState(1);
   const [notice, notify] = useState("");
   const q = useQuery({
@@ -25,9 +27,16 @@ export default function Viewings() {
           Tìm phòng
         </Link>
       </header>
+      {data && !q.error && <ViewingCalendar />}
       <div className="flex justify-between text-sm">
         <p>Giờ Việt Nam · 30 phút mỗi lượt</p>
-        <button className="underline" onClick={() => q.refetch()}>
+        <button
+          className="underline"
+          onClick={() => {
+            void client.invalidateQueries({ queryKey: ["viewing-calendar"] });
+            void q.refetch();
+          }}
+        >
           Tải lại
         </button>
       </div>
@@ -62,11 +71,17 @@ export default function Viewings() {
               {row.message && (
                 <p className="break-words text-sm">{row.message}</p>
               )}
+              {row.status === "CONFIRMED" && (
+                <Address key={"address" + row.updatedAt} id={row.id} />
+              )}
               <ViewingActions
                 key={row.updatedAt}
                 row={row}
                 refresh={async (m) => {
                   notify(m);
+                  void client.invalidateQueries({
+                    queryKey: ["viewing-calendar"],
+                  });
                   await q.refetch();
                 }}
               />
