@@ -407,6 +407,8 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
               assert.equal((await read(call(path))).total, 6);
               const a = await list();
               assert.equal(a.total, 2);
+              const overview = () => read(call("/admin/dashboard", admin));
+              assert.equal((await overview()).reports.pending, 2);
               assert.equal(a.items[0].review.author.fullName, "Tên bí mật");
               await read(resolve(a.items[0], "KEEP", { note: " " }), 400);
               await read(
@@ -428,6 +430,18 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
                 [200, 409],
               );
               assert.equal((await list()).total, 0);
+              const summary = await overview();
+              assert.deepEqual(summary.reports, {
+                pending: 0,
+                investigating: 0,
+                resolved: 2,
+                dismissed: 1,
+              });
+              assert.ok(
+                summary.logs.recent.some(
+                  (e) => e.action === "REVIEW_REPORT_HIDE",
+                ),
+              );
               assert.equal((await read(call(path))).total, 5);
               assert.equal((await market()).items[0].rating.count, 5);
               await read(report(other), 404);
@@ -556,6 +570,10 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
       ])
         await read(call(path, other), 404);
       assert.equal((await room()).listings[0].moderationReason, block.reason);
+      assert.equal(
+        (await read(call("/admin/dashboard", admin))).listings.blocked,
+        1,
+      );
       await read(post({ ...data, current: await current() }), 409);
       await read(call(fav, mine, "PUT"), 404);
       assert.deepEqual((await list(other)).items[0], {

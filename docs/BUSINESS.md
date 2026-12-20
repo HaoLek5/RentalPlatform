@@ -68,6 +68,8 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC42 | Điều chỉnh khoản thu | Chủ trọ đảo toàn bộ phiếu trực tiếp đủ điều kiện trước quyết toán, ghi lại khoản đúng. Sau ghi sổ chỉ thu trong phần nợ còn lại kèm lý do. | 14C đã chốt |
 | UC43 | Bảo trì khi trả phòng | Chủ trọ xử lý hoặc nhận trách nhiệm kèm lý do trước bàn giao. Tiếp tục sửa sau khi khách trả phòng và giữ lịch sử. | 14D đã chốt |
 | UC44 | Đại diện kế tiếp | Đại diện hiện tại đã xác nhận tiếp tục duyệt các khoản đang chờ theo lịch ở, giữ nguyên người báo và các khoản đã chốt. | 14D đã chốt |
+| UC45 | Tổng quan quản trị | Admin xem số tài khoản, tin còn hạn, tin bị khóa, báo cáo đánh giá và hoạt động gần nhất. Chọn thẻ để đi đến danh sách chi tiết. | 14E đã chốt |
+| UC46 | Nghiệm thu độc lập | Người kiểm thử đăng nhập bằng ba tài khoản mẫu và kiểm tra liên kết giữa dữ liệu chủ trọ, cư dân và quản trị. | 14E đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

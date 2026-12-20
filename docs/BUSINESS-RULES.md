@@ -299,3 +299,10 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Chủ trọ có thể nhận toàn bộ trách nhiệm kèm lý do. Giữ tiến độ sửa chữa, ghi lịch sử, thông báo cho người báo và đại diện hiện tại. Khóa phân bổ lại cho người thuê kể cả khi mở lại yêu cầu. Không tự đóng yêu cầu khi trả phòng.
 - Giữ các khoản đã xác nhận, đã lên hóa đơn hoặc đã trừ cọc. Nếu yêu cầu có khoản này được mở lại, phải hoàn thành sửa chữa trước khi bàn giao.
 - Quyền xác nhận hoặc phản đối chi phí theo đại diện đang ở, đã xác nhận và còn liên kết đúng tài khoản. Dùng lịch thành viên của hợp đồng. Đại diện cũ mất quyền duyệt khi hết vai trò. Giữ người báo, quyền riêng tư của ảnh và mô tả, người đã xác nhận và lịch sử.
+
+### Chi tiết nghiệm thu 14E
+
+- Chỉ ADMIN được xem Tổng quan quản trị. Tài khoản gồm USER và ADMIN chưa xóa, chia theo trạng thái. Tin đăng còn hạn tính PUBLISHED có thời hạn sau lúc xem. Tin BLOCKED đếm riêng theo màn hình Tin đăng.
+- Đếm theo từng báo cáo đánh giá. Tổng cần xử lý gồm PENDING và INVESTIGATING. Hiển thị RESOLVED và DISMISSED riêng. Một đánh giá có thể có nhiều báo cáo.
+- Nhật ký hiển thị năm thao tác quản trị gần nhất và tổng số theo cùng phạm vi với tab Nhật ký, bao gồm quyết định giữ và ẩn đánh giá. Tổng quan chỉ hiển thị loại thao tác và thời điểm.
+- Dữ liệu mẫu được khởi tạo một lần trong cụm PostgreSQL riêng. Giữ thay đổi qua các lần khởi động. Không sao chép tài khoản hoặc dữ liệu từ môi trường thông thường.

@@ -42,7 +42,10 @@ const userFields = {
   emailVerifiedAt: true,
   createdAt: true,
 } as const;
+import { adminDashboard } from "@rent/shared";
 const logActions = [
+  "REVIEW_REPORT_KEEP",
+  "REVIEW_REPORT_HIDE",
   "ADMIN_BOOTSTRAP",
   "USER_SUSPEND",
   "USER_RESTORE",
@@ -88,6 +91,81 @@ async function lockGroup(tx: Prisma.TransactionClient, group: OptionGroup) {
 @Injectable()
 export class AdminService {
   constructor(private db: Database) {}
+  dashboard() {
+    return this.db.$transaction(
+      async (tx) => {
+        const now = new Date();
+        const accounts = await tx.user.groupBy({
+          by: ["status"],
+          where: { deletedAt: null },
+          _count: true,
+        });
+        const users = { total: 0, active: 0, suspended: 0, deactivated: 0 };
+        for (const row of accounts) {
+          users.total += row._count;
+          users[
+            (
+              {
+                ACTIVE: "active",
+                SUSPENDED: "suspended",
+                DEACTIVATED: "deactivated",
+              } as const
+            )[row.status]
+          ] = row._count;
+        }
+        const published = await tx.listing.count({
+          where: { status: "PUBLISHED", expiresAt: { gt: now } },
+        });
+        const blocked = await tx.listing.count({
+          where: { status: "BLOCKED" },
+        });
+        const reportGroups = await tx.report.groupBy({
+          by: ["status"],
+          where: { reviewId: { not: null } },
+          _count: true,
+        });
+        const reports = {
+          pending: 0,
+          investigating: 0,
+          resolved: 0,
+          dismissed: 0,
+        };
+        for (const row of reportGroups)
+          reports[
+            (
+              {
+                PENDING: "pending",
+                INVESTIGATING: "investigating",
+                RESOLVED: "resolved",
+                DISMISSED: "dismissed",
+              } as const
+            )[row.status]
+          ] = row._count;
+        const where = { action: { in: logActions } };
+        const total = await tx.auditLog.count({ where });
+        const recent = await tx.auditLog.findMany({
+          where,
+          select: { id: true, action: true, createdAt: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: 5,
+        });
+        return adminDashboard.parse({
+          asOf: now.toISOString(),
+          users,
+          listings: { published, blocked },
+          reports,
+          logs: {
+            total,
+            recent: recent.map((r) => ({
+              ...r,
+              createdAt: r.createdAt.toISOString(),
+            })),
+          },
+        });
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
   publicOptions(group?: OptionGroup) {
     return this.db.masterOption.findMany({
       where: { group, isActive: true, isHidden: false },

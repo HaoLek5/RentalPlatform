@@ -81,6 +81,15 @@ class CatalogController {
 @Controller("admin")
 @UseGuards(AccessGuard, AdminGuard)
 class AdminController {
+  @Get("dashboard")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary:
+      "Thống kê tài khoản, tin đăng, báo cáo đánh giá và nhật ký quản trị",
+  })
+  async overview() {
+    return { data: await this.admin.dashboard() };
+  }
   @Get("review-reports")
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Danh sách báo cáo đánh giá chờ xử lý" })

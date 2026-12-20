@@ -1,4 +1,6 @@
 "use client";
+import { Overview } from "./overview";
+import { ChartColumn } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { NoticeBell } from "@/components/notice-bell";
@@ -19,6 +21,7 @@ import { Catalog } from "./catalog";
 import { Users, Logs } from "./users";
 
 const sections = [
+  { name: "Tổng quan", Icon: ChartColumn, Panel: Overview },
   { name: "Danh mục", Icon: LayoutGrid, Panel: Catalog },
   { name: "Người dùng", Icon: UsersRound, Panel: Users },
   { name: "Tin đăng", Icon: ShieldCheck, Panel: Moderation },
@@ -93,7 +96,12 @@ export default function Admin() {
               aria-label={sections[active].name}
               className="overflow-hidden rounded-2xl border border-stone-200 bg-white text-sm shadow-sm"
             >
-              <Panel />
+              <Panel
+                open={(name: string) => {
+                  const index = sections.findIndex((s) => s.name === name);
+                  if (index >= 0) choose(index);
+                }}
+              />
             </section>
           </>
         )}

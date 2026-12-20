@@ -2,6 +2,10 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
+## 20/12/2026 · Phase 14E
+
+- **14E · Đã chốt** — Tổng quan Admin, nhật ký kiểm duyệt đánh giá và dữ liệu nghiệm thu cục bộ độc lập.
+
 ## 20/12/2026 · Phase 14D
 
 - **14D · Đã chốt** — Kiểm tra bảo trì trước bàn giao, nhận trách nhiệm kèm lý do, khóa thu lại và kiểm tra quyền đại diện kế tiếp.
@@ -129,6 +133,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 14D | [fde8349](https://github.com/HaoLek5/RentalPlatform/commit/fde83490a0895d1f0ad7bce3c4c460146305a5d8) | Bàn giao và chuyển trách nhiệm bảo trì |
 | 14C | [145dfc6](https://github.com/HaoLek5/RentalPlatform/commit/145dfc6d602ad4a1b0f7f24efb54b6bb6ed4249c) | Báo cáo tài chính, Excel và điều chỉnh phiếu thu |
 | 14B | [520375f](https://github.com/HaoLek5/RentalPlatform/commit/520375f9c2b978e2dbdbb3e91961e0a288d451ca) | Dashboard chủ trọ |
 | 14A | [024d25d](https://github.com/HaoLek5/RentalPlatform/commit/024d25de9022d7c66db1a471519cab70a58868ba) | Trung tâm thông báo |

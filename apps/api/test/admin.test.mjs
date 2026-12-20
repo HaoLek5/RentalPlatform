@@ -66,13 +66,42 @@ test(
     const admin = await login(owner);
     const request = (path, method, data) => call(path, admin, method, data);
     await t.test("Admin routes reject anonymous and USER access", async () => {
-      for (const path of [users, catalog, logs]) {
+      for (const path of [users, catalog, logs, "/admin/dashboard"]) {
         await read(call(path), 401);
         await read(call(path, token), 403);
       }
       await read(call(catalog, token, "POST", {}), 403);
       await read(call("/master-options?state=HIDDEN"), 400);
     });
+    await t.test(
+      "14E · aggregate dashboard follows admin scope and excludes private fields",
+      async () => {
+        const response = await request("/admin/dashboard");
+        assert.match(response.headers.get("cache-control"), /no-store/);
+        const summary = await read(response);
+        assert.deepEqual(summary.users, {
+          total: 4,
+          active: 3,
+          suspended: 0,
+          deactivated: 1,
+        });
+        assert.deepEqual(summary.listings, { published: 0, blocked: 0 });
+        assert.deepEqual(summary.reports, {
+          pending: 0,
+          investigating: 0,
+          resolved: 0,
+          dismissed: 0,
+        });
+        assert.equal(summary.logs.total, 1);
+        assert.equal(summary.logs.recent[0].action, "ADMIN_BOOTSTRAP");
+        assert.deepEqual(Object.keys(summary.logs.recent[0]).sort(), [
+          "action",
+          "createdAt",
+          "id",
+        ]);
+        assert.ok(!JSON.stringify(summary).includes(owner.email));
+      },
+    );
     const entry = { group: "SPACE", name: "Ban công", code: "balcony" };
     const create = (data) => read(request(catalog, "POST", data), 201);
     const patch = (o, data) =>
@@ -169,7 +198,12 @@ test(
         await read(change(user.id, "ACTIVE"));
         await read(call("/users/me", second), 401);
         assert.ok(await login(user));
-        const entries = (await read(request(logs))).items;
+        const history = await read(request(logs));
+        const entries = history.items;
+        const summary = await read(request("/admin/dashboard"));
+        assert.equal(summary.logs.total, history.total);
+        assert.equal(summary.logs.recent.length, 5);
+        assert.equal(summary.users.suspended, 0);
         assert.equal(
           entries.filter((e) => e.action === "OPTION_ORDER").length,
           1,

@@ -141,7 +141,9 @@ export function Users() {
     </>
   );
 }
-const actions: Record<string, string> = {
+export const actions: Record<string, string> = {
+  REVIEW_REPORT_KEEP: "Giữ đánh giá",
+  REVIEW_REPORT_HIDE: "Ẩn đánh giá",
   ADMIN_BOOTSTRAP: "Cấp ADMIN đầu tiên",
   USER_SUSPEND: "Khóa tài khoản",
   USER_RESTORE: "Mở khóa tài khoản",

@@ -13,6 +13,19 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14E · Nghiệm thu Admin và dữ liệu mẫu
+
+Mở [Quản trị](http://localhost:3000/admin) bằng tài khoản ADMIN. Đối chiếu thẻ Tổng quan với các tab Người dùng, Tin đăng, Đánh giá và Nhật ký.
+
+### Chạy riêng với tài khoản mẫu
+
+Hai chế độ dùng chung cổng web và API. Từ thư mục gốc sau khi build, dừng máy chủ thường bằng `node scripts/review.mjs --stop`. Đợi máy chủ dừng rồi chạy `pnpm review:sample`.
+
+1. Mở `.local/sample/accounts.json` trong VS Code để lấy thông tin đăng nhập mẫu. Giữ tệp này trên máy. Dùng cửa sổ riêng tư mới khi chuyển môi trường.
+2. Tại [Đăng nhập](http://localhost:3000/login), dùng tài khoản admin. Lần đầu có 3 tài khoản, 1 tin còn hạn và 1 báo cáo đánh giá chờ xử lý. Thử giữ hoặc ẩn đánh giá và đối chiếu Nhật ký.
+3. Dùng landlord và tenant để kiểm tra phòng A01, hợp đồng, ba kỳ hóa đơn và báo hỏng. A02 là phòng trống có tin mẫu. Khởi động lại giữ nguyên các thay đổi.
+4. Để quay lại dữ liệu thường, dừng bằng `node scripts/review.mjs --sample --stop`, đợi máy chủ dừng rồi chạy `pnpm review:local`.
+
 ## Phase 14D · Nghiệm thu bảo trì khi trả phòng
 
 1. Chọn hợp đồng thử đã đến ngày trả phòng, còn báo hỏng mở. Kiểm tra thao tác bàn giao báo cần xử lý bảo trì.

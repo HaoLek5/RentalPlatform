@@ -17,7 +17,9 @@ if (process.env.NODE_ENV === "production")
 const pg =
   process.env.REVIEW_PG_BIN ??
   (process.platform === "win32" ? "C:/Program Files/PostgreSQL/16/bin" : "");
-const root = resolve(".local/review");
+const sample = process.argv.includes("--sample");
+const root = resolve(sample ? ".local/sample" : ".local/review");
+const databasePort = sample ? 55877 : 55875;
 const data = join(root, "data");
 const pw = join(root, "password");
 const signal = join(root, "stop");
@@ -30,7 +32,7 @@ const opts = { stdio: "inherit", windowsHide: true };
 for (const file of ["apps/api/dist/main.js", "apps/web/.next/BUILD_ID"]) {
   if (!existsSync(file)) throw Error("Build required: pnpm build:local");
 }
-for (const port of [55875, 1025, 8025, 3000, 3001]) {
+for (const port of [databasePort, 1025, 8025, 3000, 3001]) {
   const s = createServer().listen(port, "127.0.0.1");
   await once(s, "listening");
   await new Promise((done) => s.close(done));
@@ -62,7 +64,9 @@ if (!existsSync(join(data, "PG_VERSION"))) {
 const url =
   "postgresql://review:" +
   readFileSync(pw, "utf8").trim() +
-  "@127.0.0.1:55875/postgres";
+  "@127.0.0.1:" +
+  databasePort +
+  "/postgres";
 const env = {
   ...process.env,
   DATABASE_URL: url,
@@ -109,7 +113,7 @@ try {
       "-l",
       join(root, "postgres.log"),
       "-o",
-      "-h 127.0.0.1 -p 55875",
+      "-h 127.0.0.1 -p " + databasePort,
       "-w",
       "start",
     ],
@@ -133,6 +137,11 @@ try {
     ],
     { ...opts, env },
   );
+  if (sample)
+    execFileSync(process.execPath, ["scripts/seed-sample.mjs"], {
+      ...opts,
+      env,
+    });
   launch(["apps/api/scripts/inbox.mjs"], ".", env);
   launch(["apps/api/dist/main.js"], ".", env);
   launch(

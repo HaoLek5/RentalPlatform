@@ -186,6 +186,12 @@ Web `/finance` và hai API `GET /api/owner/finance`, `GET /api/owner/finance.xls
 
 Sự kiện `MAINTENANCE_TAKE_OVER` trong AuditLog phân biệt việc nhận trách nhiệm vĩnh viễn với đề xuất chi phí người thuê bằng 0 có thể sửa. Cần giữ sự kiện này khi lưu trữ dữ liệu. [Kiểm tra bảo trì](../apps/api/src/maintenance/responsibility.ts) dùng chung cho bàn giao, chuyển tiếp và quyết toán. Quyền duyệt chi phí được xác định lại trên máy chủ theo ngày Việt Nam khi đọc và ghi.
 
+## Tổng quan quản trị và dữ liệu mẫu · 14E
+
+`GET /api/admin/dashboard` dùng AccessGuard và AdminGuard. Giao dịch RepeatableRead tính số lượng và đọc tối đa năm sự kiện theo danh sách thao tác quản trị. API trả private, no-store. Tab Tổng quan tải lại mỗi phút khi đang xem.
+
+[Máy chủ mẫu](../scripts/review.mjs) dùng `.local/sample`, PostgreSQL 55877 và thư mục media riêng. [Script dữ liệu mẫu](../scripts/seed-sample.mjs) kiểm tra môi trường development, địa chỉ cơ sở dữ liệu và mật khẩu của cụm mẫu. Giao dịch ghi dữ liệu cùng dấu SAMPLE_INITIALIZED. Nếu đã khởi tạo, bỏ qua bước nạp. Nếu có tài khoản nhưng thiếu dấu, dừng để bảo vệ dữ liệu. Tài khoản và mật khẩu chỉ lưu ở máy cục bộ trong `.local/sample/accounts.json` đã được Git bỏ qua.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

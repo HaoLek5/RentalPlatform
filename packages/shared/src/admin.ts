@@ -1,4 +1,33 @@
 import { z } from "zod";
+const count = z.number().int().nonnegative();
+export const adminDashboard = z.object({
+  asOf: z.iso.datetime(),
+  users: z.object({
+    total: count,
+    active: count,
+    suspended: count,
+    deactivated: count,
+  }),
+  listings: z.object({ published: count, blocked: count }),
+  reports: z.object({
+    pending: count,
+    investigating: count,
+    resolved: count,
+    dismissed: count,
+  }),
+  logs: z.object({
+    total: count,
+    recent: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          action: z.string(),
+          createdAt: z.iso.datetime(),
+        }),
+      )
+      .max(5),
+  }),
+});
 
 export const optionGroups = z.enum([
   "SPACE",
