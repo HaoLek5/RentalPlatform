@@ -157,6 +157,7 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
         "maxOccupants",
         "point",
         "provinceName",
+        "rating",
         "rent",
         "slug",
         "title",
@@ -220,12 +221,150 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
           assert.deepEqual(await read(response), { phone: "0901234567" });
         },
       );
+      await marketTest.test(
+        "13C · rating totals, anonymity, exclusions and pagination",
+        async () => {
+          const path = detail + "/reviews";
+          const before = await read(call(path));
+          assert.equal(before.total, 0);
+          assert.equal(before.averages.overallRating, null);
+          assert.equal((await read(call(detail))).rating, null);
+          await read(call(path + "?page=0"), 400);
+          const lease = await db.contract.create({
+            data: {
+              unitId: unit.id,
+              code: "reviews",
+              createdById: owner.id,
+              status: "ENDED",
+              startDate: date(-70),
+              actualMoveInDate: date(-70),
+              actualMoveOutDate: date(-10),
+              depositRequired: 0,
+              rentTiming: "PREPAID",
+              paymentDueDay: 5,
+              rentProration: "ACTUAL_DAYS",
+              unitSnapshot: {},
+              landlordSnapshot: {},
+            },
+          });
+          const seed = async (i, status = "PUBLISHED") => {
+            const person = await db.user.create({
+              data: {
+                email: "review" + i + "@example.test",
+                fullName: i === 0 ? "Tên bí mật" : "Nguyễn An",
+                passwordHash: "unused",
+              },
+            });
+            const resident = await db.resident.create({
+              data: {
+                ownerId: owner.id,
+                userId: person.id,
+                fullName: "Test",
+                linkedAt: date(-70),
+              },
+            });
+            const member = await db.contractMember.create({
+              data: {
+                contractId: lease.id,
+                residentId: resident.id,
+                moveInDate: date(-70),
+                moveOutDate: date(-10),
+                confirmationStatus: "CONFIRMED",
+                confirmedAt: date(-70),
+                confirmedById: person.id,
+              },
+            });
+            return db.review.create({
+              data: {
+                propertyId: property.id,
+                authorId: person.id,
+                contractMemberId: member.id,
+                verifiedAt: date(-8),
+                verifiedStayDays: 60,
+                overallRating: i === 0 ? 5 : 3,
+                landlordRating: 4,
+                securityRating: i === 0 ? 2 : 3,
+                utilityTransparencyRating: 5,
+                wifiRating: i === 0 ? null : 4,
+                content:
+                  i === 0
+                    ? "Yên tĩnh Test 0901234567 abc@example.test"
+                    : i === 1
+                      ? null
+                      : "Nhận xét " + i,
+                isAnonymous: i === 0,
+                status,
+                createdAt: date(-8 + i),
+              },
+            });
+          };
+          const first = await seed(0);
+          const one = await read(call(path));
+          assert.equal(one.wifiCount, 0);
+          assert.equal(one.averages.wifiRating, null);
+          assert.equal(one.items[0].author, "Cư dân ẩn danh");
+          assert.doesNotMatch(
+            JSON.stringify(one),
+            /bí mật|Test|0901|example|authorId|contract|propertyId|verifiedStayDays|isAnonymous/i,
+          );
+          const second = await seed(1);
+          await seed(2, "HIDDEN");
+          await seed(3, "REMOVED");
+          await seed(4, "UNDER_REVIEW");
+          const response = await call(path);
+          assert.match(response.headers.get("cache-control"), /no-store/);
+          const result = await read(response);
+          assert.equal(result.total, 2);
+          assert.equal(result.items.length, 2);
+          assert.equal(result.items[0].author, "An");
+          assert.equal(result.wifiCount, 1);
+          assert.deepEqual(result.averages, {
+            overallRating: 4,
+            landlordRating: 4,
+            securityRating: 2.5,
+            utilityTransparencyRating: 5,
+            wifiRating: 4,
+          });
+          assert.deepEqual((await market()).items[0].rating, {
+            count: 2,
+            overall: 4,
+          });
+          assert.deepEqual((await read(call(detail))).rating, {
+            count: 2,
+            overall: 4,
+          });
+          await db.review.update({
+            where: { id: first.id },
+            data: { status: "HIDDEN" },
+          });
+          assert.deepEqual((await market()).items[0].rating, {
+            count: 1,
+            overall: 3,
+          });
+          await db.review.update({
+            where: { id: second.id },
+            data: { removedAt: new Date() },
+          });
+          assert.equal((await read(call(path))).total, 0);
+          await db.review.updateMany({
+            where: { propertyId: property.id },
+            data: { status: "PUBLISHED", removedAt: null },
+          });
+          await seed(5);
+          assert.equal((await read(call(path))).items.length, 5);
+          const page2 = await read(call(path + "?page=2"));
+          assert.equal(page2.items.length, 1);
+          assert.equal(page2.items[0].author, "Cư dân ẩn danh");
+          assert.equal(page2.total, 6);
+        },
+      );
       await db.listing.update({
         where: { id },
         data: { publishedAt: date(-31), expiresAt: date(-1) },
       });
       assert.equal((await market()).total, 0);
       await read(call(cover), 404);
+      await read(call(detail + "/reviews"), 404);
       await db.listing.update({
         where: { id },
         data: {
@@ -290,6 +429,7 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
         },
       });
       await read(call(url, admin, "PATCH", block));
+      await read(call(detail + "/reviews"), 404);
       assert.equal(
         (await db.appointment.findUniqueOrThrow({ where: { id: visit.id } }))
           .status,

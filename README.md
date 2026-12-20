@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 13C · Nghiệm thu đánh giá công khai
+
+1. Trên [trang tìm phòng](http://localhost:3000/), chọn tin của khu đã có đánh giá. Đối chiếu điểm và số bài trên thẻ tin với trang chi tiết. Bấm dòng điểm để tới **Đánh giá khu trọ**.
+2. Kiểm tra bài ẩn danh, bài chỉ chấm sao và số lượt chấm Wi-Fi. Từ sáu bài, chuyển trang và xác nhận điểm vẫn tính trên toàn khu.
+3. Thử mở đường dẫn đánh giá của một tin đã tạm dừng. Xác nhận API trả 404. Khu chưa có bài sẽ hiện **Chưa có đánh giá**.
+
 ## Phase 13B · Nghiệm thu đăng và sửa đánh giá
 
 1. Tại [Hợp đồng của tôi](http://localhost:3000/tenancy), chọn **Viết đánh giá** ở khu đủ điều kiện. Thử gửi thiếu điểm để kiểm tra cảnh báo.

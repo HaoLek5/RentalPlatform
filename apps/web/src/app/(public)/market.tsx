@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Rating } from "./property-reviews";
 import { universities, radii, universityById } from "@rent/shared";
 import { CampusMap, kmLabel } from "./area-map";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -321,6 +322,7 @@ function Card({
             {r.title}
           </Link>
         </h3>
+        <Rating rating={r.rating} />
         <p className="flex items-start gap-2 text-stone-600">
           <MapPin size={16} className="shrink-0" />
           {[r.wardName, r.provinceName].filter(Boolean).join(", ")}

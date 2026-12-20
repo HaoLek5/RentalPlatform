@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FavoriteButton } from "../../favorite-button";
+import { PropertyReviews, Rating } from "../../property-reviews";
 import { Booking } from "./booking";
 import { AreaMap } from "../../area-map";
 import { useQuery } from "@tanstack/react-query";
@@ -185,6 +186,9 @@ function Content({ item: r }: { item: ListingDetail }) {
           {types[r.type]}
         </span>
         <h1 className="text-2xl font-bold break-words">{r.title}</h1>
+        <a href="#danh-gia" className="justify-self-start hover:underline">
+          <Rating rating={r.rating} />
+        </a>
         <p className="flex gap-2 text-sm text-stone-600">
           <MapPin size={17} className="shrink-0" />
           {[r.wardName, r.provinceName].filter(Boolean).join(", ") ||
@@ -270,6 +274,7 @@ function Content({ item: r }: { item: ListingDetail }) {
           <p>Chưa có thông tin phí. Hãy hỏi chủ trọ trước khi thuê.</p>
         )}
       </section>
+      <PropertyReviews key={r.slug} slug={r.slug} />
     </div>
   );
 }

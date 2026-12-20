@@ -59,6 +59,12 @@ export const marketPage = z.object({
   items: z.array(
     z.object({
       slug: z.string(),
+      rating: z
+        .object({
+          count: z.number().int().positive(),
+          overall: z.number().min(1).max(5),
+        })
+        .nullable(),
       point: z.object({ lat: z.number(), lon: z.number() }).nullable(),
       distanceKm: z.number().nullable().optional(),
       title: z.string(),

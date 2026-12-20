@@ -38,3 +38,25 @@ export const myReviews = z.array(
   }),
 );
 export type MyReview = z.infer<typeof myReviews>[number];
+const average = z.number().min(1).max(5).nullable();
+export const publicReviewPage = z.object({
+  page: z.number().int().positive(),
+  limit: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  wifiCount: z.number().int().nonnegative(),
+  averages: z.object({
+    overallRating: average,
+    landlordRating: average,
+    securityRating: average,
+    wifiRating: average,
+    utilityTransparencyRating: average,
+  }),
+  items: z.array(
+    z.object({
+      author: z.string(),
+      overallRating: stars,
+      month: z.string(),
+      content: z.string().nullable(),
+    }),
+  ),
+});

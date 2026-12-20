@@ -73,6 +73,7 @@ function distance(q: MarketQuery) {
  ))) END`;
 }
 type Row = Coords & {
+  propertyId: string;
   km: number | null;
   slug: string;
   title: string;
@@ -180,12 +181,39 @@ export class MarketController {
         );
         const rows = await tx.$queryRaw<
           Row[]
-        >(sql`SELECT ${coordinates},${km} AS km,l.slug,l.title,p."addressLine" AS address,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
+        >(sql`SELECT ${coordinates},${km} AS km,p.id AS "propertyId",l.slug,l.title,p."addressLine" AS address,p.type::text,p."provinceCode" AS province,p."wardCode" AS ward,
  u.area::text,u."maxOccupants",l."askingRent"::text AS rent,l."availableFrom" AS available
  ${from} ORDER BY ${order} l."publishedAt" DESC,l.id LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
         const today = localDay();
+        const groups = await tx.review.groupBy({
+          by: ["propertyId"],
+          where: {
+            propertyId: { in: rows.map((r) => r.propertyId) },
+            status: "PUBLISHED",
+            removedAt: null,
+          },
+          _avg: { overallRating: true },
+          _count: { _all: true },
+        });
+        const ratings = new Map(
+          groups.map((g) => [
+            g.propertyId,
+            { overall: g._avg.overallRating, count: g._count._all },
+          ]),
+        );
         const items = rows.map(
-          ({ province, ward, available, address, lat, lon, km, ...r }) => ({
+          ({
+            propertyId,
+            province,
+            ward,
+            available,
+            address,
+            lat,
+            lon,
+            km,
+            ...r
+          }) => ({
+            rating: ratings.get(propertyId) ?? null,
             point: point({ lat, lon }),
             distanceKm: km,
             ...r,

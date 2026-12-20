@@ -145,6 +145,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - `POST /api/reviews/property/:propertyId` kiểm tra lại lịch sử cư trú trong giao dịch Serializable. Lưu tổng số ngày và liên kết một lần ở có đóng góp gần nhất. Ràng buộc duy nhất theo khu và tác giả ngăn tạo trùng. Xung đột trả HTTP 409.
 - `PATCH /api/reviews/:id` nhận đủ các điểm bắt buộc, lựa chọn ẩn danh và `updatedAt` gốc. Khóa bản ghi của tác giả, kiểm tra phiên bản, trạng thái và hạn sửa. Mỗi thay đổi lưu điểm, nhận xét và lựa chọn ẩn danh trước đó trong ReviewRevision cùng giao dịch cập nhật và ghi nhật ký. Gửi lại nội dung giống hệt không tạo phiên bản mới.
 
+## Đánh giá trên Marketplace · 13C
+
+- `GET /api/market` lấy điểm tổng thể và số bài theo nhóm khu trong một truy vấn cho trang kết quả. Thẻ tin và `GET /api/market/:slug` trả `rating` bằng null khi chưa có bài công khai.
+- `GET /api/market/:slug/reviews?page=1` áp dụng cùng bộ lọc hiển thị tin. Điểm và nhận xét đọc trong giao dịch RepeatableRead. Phản hồi không lưu cache, gồm trung bình năm tiêu chí, tổng số bài, số lượt chấm Wi-Fi và tối đa năm nhận xét mỗi trang.
+- Không trả mã người dùng, mã khu, phòng, hợp đồng hay lịch sử sửa. Chỉ trả tháng đăng, tên hiển thị, số sao tổng thể và nội dung đã lọc.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

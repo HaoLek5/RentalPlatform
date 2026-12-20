@@ -238,6 +238,13 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Biểu mẫu mặc định hiện tên và Wi-Fi không áp dụng. Nhận xét chỉ có khoảng trắng được lưu như bỏ trống. Bản nghiệm thu giới hạn 2.000 ký tự.
 - Nếu hai tab sửa cùng phiên bản, lần lưu sau báo xung đột. Hủy bản đang sửa và mở lại để đối chiếu phiên bản mới.
 
+### Chi tiết nghiệm thu 13C
+
+- Các tin cùng khu dùng chung điểm. Chỉ tính bài PUBLISHED chưa gỡ. Tính trên toàn bộ bài phù hợp, kể cả bài chỉ chấm sao. Hiển thị một chữ số thập phân. Điểm tổng thể độc lập với bốn mục còn lại.
+- Nếu chưa có người chấm Wi-Fi, hiển thị “Chưa có điểm”. Nếu có, ghi rõ số lượt chấm riêng. Xếp nhận xét mới nhất trước, năm bài mỗi trang.
+- Tên hiển thị là “Cư dân ẩn danh” hoặc phần cuối tên tài khoản. Chỉ hiện tháng và năm đăng. Bộ lọc che địa chỉ trùng địa chỉ đã lưu, số điện thoại và email thông dụng. Chi tiết nhận diện do người viết tự nêu vẫn có thể xuất hiện.
+- Tin không còn được phép hiển thị thì đường dẫn đánh giá của tin đó trả 404. Các tin khác đang đăng trong cùng khu vẫn có thể hiển thị đánh giá.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.

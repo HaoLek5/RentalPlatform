@@ -7,8 +7,17 @@ import {
   StreamableFile,
   UseGuards,
   ParseIntPipe,
+  Query,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { z } from "zod";
+import { parseInput } from "../parse-input";
+import { publicReviews } from "../reviews/public-reviews";
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiQuery,
+} from "@nestjs/swagger";
 import { listingDetail, listingFee, localDay } from "@rent/shared";
 import { Database } from "../database";
 import { AccessGuard } from "../auth/access.guard";
@@ -30,6 +39,25 @@ export class DetailController {
     private db: Database,
     private images: LocalImageStore,
   ) {}
+  @Get(":slug/reviews")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "Đánh giá công khai của khu trọ theo tin đang hiển thị",
+  })
+  @ApiQuery({ name: "page", required: false, type: Number })
+  async reviews(@Param("slug") slug: string, @Query() query: unknown) {
+    const { page } = parseInput(
+      z.strictObject({
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+      }),
+      query,
+    );
+    return {
+      data: await this.db.$transaction((tx) => publicReviews(tx, slug, page), {
+        isolationLevel: "RepeatableRead",
+      }),
+    };
+  }
   @Get(":slug/contact")
   @UseGuards(AccessGuard)
   @ApiBearerAuth()
@@ -115,9 +143,24 @@ export class DetailController {
         const fees = listingFee.array().safeParse(l.feeSnapshot);
         const date = l.availableFrom.toISOString().slice(0, 10);
         const clean = (value: string) => publicText(value, p.addressLine);
+        const reviews = await tx.review.aggregate({
+          where: {
+            propertyId: u.propertyId,
+            status: "PUBLISHED",
+            removedAt: null,
+          },
+          _avg: { overallRating: true },
+          _count: { _all: true },
+        });
         return {
           data: listingDetail.parse({
             slug,
+            rating: reviews._count._all
+              ? {
+                  count: reviews._count._all,
+                  overall: reviews._avg.overallRating,
+                }
+              : null,
             title: clean(l.title),
             description: clean(l.description),
             type: p.type,
