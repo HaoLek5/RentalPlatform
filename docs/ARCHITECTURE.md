@@ -134,6 +134,12 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 - Lưu `Notification` loại APPOINTMENT cùng giao dịch thay đổi lịch. Khóa chống trùng gồm lịch, sự kiện và phiên bản theo từng người nhận. Khi đóng tin hoặc xác lập hợp đồng, khóa lịch theo thứ tự ID trước khi xử lý đề xuất.
 - Mỗi 5 giây, tác vụ trong API dùng `SKIP LOCKED` để nhận tối đa 10 thư trong 120 giây. Chỉ gửi cho USER hoạt động có email xác minh. Trạng thái gửi lưu trong `Notification.data`, độc lập với trạng thái đọc. SMTP chạy ngoài giao dịch. Thử tối đa 5 lần, cách lần lượt 1, 2, 4, 8 phút. Sau lần cuối lưu `failedAt`. Có thể gửi trùng nếu tiến trình dừng sau khi SMTP nhận thư và trước khi lưu `sentAt`.
 
+## Điều kiện đánh giá · 13A
+
+- `GET /api/reviews/eligibility` chỉ cho USER đã đăng nhập, đọc theo tài khoản trong JWT và trả `private, no-store`. Dữ liệu gồm mã khu, tên khu, số ngày, hạn và trạng thái ELIGIBLE, INSUFFICIENT, EXPIRED hoặc EXISTING. Các khu không có khoảng cư trú hợp lệ được loại khỏi danh sách.
+- [ReviewsModule](../apps/api/src/reviews/reviews.module.ts) đọc trong giao dịch RepeatableRead. [Hàm tính ngày](../apps/api/src/reviews/eligibility.ts) gộp các khoảng nửa mở theo khu. Không trả mã hợp đồng hoặc thông tin người ở cùng.
+- Khi triển khai ghi đánh giá, tính lại quyền trong giao dịch ghi. Kết quả trên giao diện chỉ phản ánh thời điểm kiểm tra.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

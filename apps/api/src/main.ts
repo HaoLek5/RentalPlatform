@@ -9,6 +9,7 @@ import { BillingModule } from "./billing/billing.module";
 import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { ListingsModule } from "./listings/listings.module";
 import { AppointmentsModule } from "./appointments/appointments.module";
+import { ReviewsModule } from "./reviews/reviews.module";
 import { PropertiesModule } from "./properties/properties.module";
 import { UsersModule } from "./users/users.module";
 import {
@@ -93,6 +94,7 @@ class HealthController {
     MaintenanceModule,
     ListingsModule,
     AppointmentsModule,
+    ReviewsModule,
   ],
   controllers: [HealthController],
 })

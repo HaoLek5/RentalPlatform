@@ -55,6 +55,7 @@ Một USER có thể vừa đi thuê vừa sở hữu khu trọ. Chuyển chế 
 | UC29 | Kết quả xem phòng | Chủ trọ ghi nhận đã xem hoặc không đến một lần sau giờ kết thúc. Người đặt xem kết quả trong lịch cá nhân. | 12D đã chốt |
 | UC30 | Thông báo lịch hẹn | Hai vai trò cùng xem thông báo cá nhân trong trang lịch, đánh dấu đã đọc và nhận email khi bên kia cập nhật lịch. | 12E đã chốt |
 | UC31 | Đồng bộ lịch | Hệ thống xử lý lịch và đề xuất còn chờ khi tin thay đổi trạng thái hoặc phòng có hợp đồng mới. | 12E đã chốt |
+| UC32 | Điều kiện đánh giá | Cư dân hiện tại hoặc đã chuyển đi xem số ngày cư trú xác nhận, trạng thái và hạn đánh giá tại từng khu trong Hợp đồng của tôi. | 13A đã chốt |
 
 ### Ví dụ nghiệm thu xuyên suốt
 

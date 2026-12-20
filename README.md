@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 13A · Nghiệm thu điều kiện đánh giá
+
+1. Đăng nhập tài khoản cư dân và mở [Hợp đồng của tôi](http://localhost:3000/tenancy). Tìm **Điều kiện đánh giá**. Cư dân đã chuyển đi vẫn có thể xem mục này.
+2. Đối chiếu số ngày từng khu theo [BR52–BR55](docs/BUSINESS-RULES.md). Kiểm tra ngày xác nhận muộn, ở ghép và đổi phòng. Tại 29 ngày hiển thị còn thiếu một ngày, tại 30 ngày đủ điều kiện nếu còn hạn.
+3. Kiểm tra hạn đến hết ngày thứ 180 sau khi rời khu và trạng thái hết hạn từ ngày thứ 181. Nhấn nút cập nhật để tải lại. Biểu mẫu gửi đánh giá thuộc 13B.
+
 ## Phase 12E · Nghiệm thu thông báo và vòng đời lịch hẹn
 
 1. Đặt lịch bằng tài khoản người thuê. Chủ trọ mở **Thông báo lịch hẹn** trên [/appointments](http://localhost:3000/appointments), kiểm tra số chưa đọc và đánh dấu đã đọc. Danh sách tự làm mới sau tối đa 30 giây khi trang đang mở.

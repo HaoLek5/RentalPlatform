@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 20/12/2026.** Đã chốt đến hết Phase 12. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 13A. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -55,13 +55,24 @@
 | 12D | Lịch biểu hai vai trò, địa chỉ, hoàn thành và không đến | Đã chốt |
 | 12E | Thông báo trong ứng dụng và email, liên kết hợp đồng và tin, kiểm thử xuyên suốt | Đã chốt |
 
+## Phase 13 · Đánh giá xác thực
+
+Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Xem [quy tắc BR52–BR63](BUSINESS-RULES.md).
+
+| Đợt | Phạm vi | Trạng thái |
+|---|---|---|
+| 13A | Xác minh cư trú và tính số ngày theo khu | Đã chốt |
+| 13B | Viết, chấm điểm, ẩn danh và sửa có lịch sử | Đã duyệt nghiệp vụ |
+| 13C | Hiển thị đánh giá và tổng hợp điểm trên Marketplace | Đã duyệt nghiệp vụ |
+| 13D | Chủ trọ phản hồi, tác giả gỡ và khôi phục | Đã duyệt nghiệp vụ |
+| 13E | Báo cáo, kiểm duyệt, thông báo và kiểm thử xuyên suốt | Đã duyệt nghiệp vụ |
+
 ## Phần còn lại của MVP
 
-Phạm vi 13–14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
+Phạm vi 14 là đề xuất để Product Owner xem xét. Các tiêu chí dưới đây là mục tiêu nghiệm thu.
 
 | Phase | Phạm vi | Điều kiện hoàn thành đề xuất |
 |---|---|---|
-| 13 | Đánh giá xác thực | Kiểm tra lịch sử cư trú, chấm năm tiêu chí, sửa có lịch sử, báo cáo và kiểm duyệt. |
 | 14 | Hoàn thiện MVP | Hoàn thiện thông báo, báo cáo, quản trị và kiểm thử xuyên suốt từ tìm phòng đến trả phòng. |
 
 ## Các mốc kiểm tra

@@ -207,6 +207,31 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Tin tạm dừng vẫn giữ lịch xác nhận. Hết hạn tin chỉ làm hết hạn yêu cầu đang chờ và đề xuất gắn với các yêu cầu này. Đăng lại không khôi phục yêu cầu quá hạn.
 - Khi đóng hoặc khóa tin, hủy các lịch tương lai chưa hết hạn của tin. Khi xác lập hợp đồng mới, áp dụng cho toàn phòng kể cả tin cũ. Hủy luôn đề xuất còn chờ, ghi nhật ký và báo cả hai bên. Lịch xác nhận đã bắt đầu và lịch đã có kết quả được giữ nguyên.
 
+## Phase 13 · Đánh giá xác thực
+
+Đã duyệt phương án A ngày 20/12/2026. Trạng thái triển khai từng đợt nằm ở [lộ trình](ROADMAP.md).
+
+| Mã | Đợt | Quy tắc đã duyệt |
+|---|---|---|
+| BR52 | 13A | Đủ 30 ngày cư trú xác nhận cộng dồn tại cùng khu. Gộp khoảng trùng khi chuyển phòng. Chủ trọ không tự đánh giá khu của mình. |
+| BR53 | 13A | Đại diện và người ở ghép đều được tính khi hồ sơ liên kết đúng tài khoản và chính tài khoản đã xác nhận. Bỏ qua thành viên chưa xác nhận, đang tranh chấp, hợp đồng nháp, hủy hoặc chưa nhận phòng. Nợ tiền không tước quyền đánh giá. |
+| BR54 | 13A–B | Mỗi người có một bản ghi tại mỗi khu kể cả sau khi gỡ. Các lần thuê tiếp theo không tạo thêm bản ghi. |
+| BR55 | 13A–B | Được viết khi đang ở hoặc đến hết ngày thứ 180 sau khi chuyển đi nếu đủ ngày. |
+| BR56 | 13B | Bắt buộc điểm tổng thể, chủ trọ, an ninh, minh bạch điện nước. Wi-Fi cho phép không áp dụng. Nhận xét tùy chọn. |
+| BR57 | 13B | Từng điểm từ 1 đến 5 sao. Người thuê chấm điểm tổng thể độc lập. |
+| BR58 | 13B–C | Có thể ẩn danh với công chúng và chủ trọ. Admin truy được tác giả. Không công khai phòng, hợp đồng hay dữ liệu cá nhân. Cảnh báo khả năng nhận diện từ nội dung. |
+| BR59 | 13B | Cho sửa trong 30 ngày kể từ khi đăng, lưu lịch sử mỗi lần sửa. |
+| BR60 | 13D | Gỡ mềm, giữ lịch sử. Khi khôi phục phải xét lại điều kiện và tôn trọng quyết định kiểm duyệt. |
+| BR61 | 13D | Chủ trọ được phản hồi công khai một lần mỗi đánh giá và sửa có nhật ký. Chủ trọ không có quyền gỡ hay ẩn đánh giá. |
+| BR62 | 13E | Mỗi tài khoản chỉ có một báo cáo đang xử lý trên mỗi đánh giá. Admin quyết định ẩn hoặc giữ. Số lượt báo cáo không tự động ẩn đánh giá. |
+| BR63 | 13C | Hiển thị số đánh giá và trung bình từng tiêu chí từ các đánh giá công khai. Bỏ qua Wi-Fi không áp dụng khi tính trung bình Wi-Fi. Loại đánh giá ẩn, đã gỡ khỏi số liệu. |
+
+### Cách tính ngày trong 13A
+
+- Dùng ngày Việt Nam. Bắt đầu từ ngày muộn nhất giữa ngày nhận phòng thực tế, ngày thành viên vào ở và ngày xác nhận. Tính đến trước ngày kết thúc sớm nhất của thành viên hoặc hợp đồng, tối đa đến hết hôm qua.
+- Ví dụ, nhận phòng ngày 01/01 và xác nhận ngày 05/01 thì đủ 30 ngày vào 04/02 nếu ở liên tục. Nếu trả phòng ngày 04/02, ngày trả không cộng vào số ngày ở.
+- Không cộng thời gian giữa hai lần thuê. Nếu không còn ở tại khu, tính hạn theo lần rời khu gần nhất trong các khoảng hợp lệ.
+
 ## Phần cần chốt trước khi phát triển tiếp
 
 Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
@@ -215,4 +240,3 @@ Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng
 |---|---|
 | Thanh toán | Đảo phiếu thanh toán ghi sai và xử lý điều chỉnh sau khi đã ghi sổ quyết toán. |
 | Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |
-| Đánh giá | Đối chiếu ngưỡng 30 ngày trong thiết kế Phase 2, thời hạn sửa và xử lý khi gỡ hoặc khôi phục. |
