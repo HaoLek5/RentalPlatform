@@ -3,6 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import {
+  takeoverAllowed,
+  takeOver,
+  takenOver,
+  pendingRepair,
+  transferable,
+} from "./responsibility";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
 import {
@@ -129,42 +136,72 @@ export class MaintenanceService {
     );
   }
   async inbox(owner: string): Promise<OwnerRepair[]> {
-    const rows = await this.db.maintenanceRequest.findMany({
-      where: owned(owner),
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      select: {
-        ...fields,
-        contractId: true,
-        resolvedAt: true,
-        reportedBy: { select: { fullName: true } },
-        contract: {
+    return this.db.$transaction(
+      async (tx) => {
+        const rows = await tx.maintenanceRequest.findMany({
+          where: owned(owner),
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           select: {
-            code: true,
-            unit: {
+            ...fields,
+            contractId: true,
+            costStatus: true,
+            resolvedAt: true,
+            reportedBy: { select: { fullName: true } },
+            contract: {
               select: {
                 code: true,
-                property: { select: { id: true, name: true } },
+                status: true,
+                contractSettlementAsContract: {
+                  select: { settlementSnapshot: true, finalizedAt: true },
+                },
+                unit: {
+                  select: {
+                    code: true,
+                    property: { select: { id: true, name: true } },
+                  },
+                },
               },
             },
           },
-        },
+        });
+        const transferred = await takenOver(
+          tx,
+          rows.map((r) => r.id),
+        );
+        return rows.map(
+          ({
+            contract,
+            contractId,
+            reportedBy,
+            resolvedAt,
+            costStatus,
+            ...r
+          }) => ({
+            ...present(r),
+            takenOver: transferred.has(r.id),
+            blocksHandover:
+              !transferred.has(r.id) && pendingRepair({ ...r, costStatus }),
+            canTakeOver:
+              !transferred.has(r.id) &&
+              transferable({ ...r, costStatus }) &&
+              takeoverAllowed(contract),
+            contractId,
+            contractCode: contract.code,
+            room: contract.unit.code,
+            property: contract.unit.property.name,
+            propertyId: contract.unit.property.id,
+            reporter: reportedBy.fullName,
+            resolvedAt: resolvedAt?.toISOString() ?? null,
+          }),
+        );
       },
-    });
-    return rows.map(
-      ({ contract, contractId, reportedBy, resolvedAt, ...r }) => ({
-        ...present(r),
-        contractId,
-        contractCode: contract.code,
-        room: contract.unit.code,
-        property: contract.unit.property.name,
-        propertyId: contract.unit.property.id,
-        reporter: reportedBy.fullName,
-        resolvedAt: resolvedAt?.toISOString() ?? null,
-      }),
+      { isolationLevel: "RepeatableRead" },
     );
   }
   async change(owner: string, id: string, input: RepairChange) {
     return this.db.$transaction(async (tx) => {
+      if (input.action === "TAKE_OVER")
+        return takeOver(tx, owner, id, input.updatedAt, input.reason);
       const current = await tx.maintenanceRequest.findFirst({
         where: { ...owned(owner), id },
         select: {

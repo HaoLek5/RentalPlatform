@@ -894,7 +894,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   );
   await t.test(
     "9C notice permissions, cancellation, versioning, meter checks and physical return",
-    async () => {
+    async (checkout) => {
       const path = url + "/checkout";
       const current = async () =>
         (await read(call("/leases", mine))).find((x) => x.id === d.id);
@@ -994,6 +994,95 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       });
       const stamp = (await current()).updatedAt;
       const finish = () => submit("HANDOVER", report, mine, stamp);
+      await checkout.test(
+        "14D · open repair blocks handover until owner takes responsibility",
+        async () => {
+          // Hold the same lock as a resident submitting a repair while handover starts.
+          const { ticket, concurrent } = await db.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "Contract" WHERE id=${d.id}::uuid FOR UPDATE`;
+            const concurrent = finish();
+            const ticket = await tx.maintenanceRequest.create({
+              data: {
+                contractId: d.id,
+                reportedById: user.id,
+                title: "Sửa khóa",
+                description: "Kẹt",
+                category: "OTHER",
+                location: "UNIT",
+              },
+            });
+            return { ticket, concurrent };
+          });
+          await read(concurrent, 409);
+          const url = "/maintenance/" + ticket.id;
+          const input = {
+            action: "TAKE_OVER",
+            reason: "Chủ trọ xử lý sau khi nhận lại phòng",
+            updatedAt: ticket.updatedAt.toISOString(),
+          };
+          const take = (token = mine, data = input) =>
+            call(url, token, "PATCH", data);
+          await read(take(other), 404);
+          await read(take(mine, { ...input, reason: " " }), 400);
+          const results = await Promise.all([take(), take()]);
+          assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+          const after = (await read(call("/maintenance", mine))).find(
+            (r) => r.id === ticket.id,
+          );
+          assert.equal(after.status, "OPEN");
+          assert.equal(after.takenOver, true);
+          assert.equal(after.blocksHandover, false);
+          assert.equal(after.canTakeOver, false);
+          const log = await db.auditLog.findFirstOrThrow({
+            where: { entityId: ticket.id, action: "MAINTENANCE_TAKE_OVER" },
+          });
+          assert.equal(log.reason, input.reason);
+          const disputed = await db.maintenanceRequest.create({
+            data: {
+              contractId: d.id,
+              reportedById: user.id,
+              title: "Trần nhà",
+              description: "Nứt",
+              category: "OTHER",
+              location: "UNIT",
+              status: "RESOLVED",
+              resolvedAt: new Date(),
+              totalCost: 90000,
+              tenantCost: 20000,
+              costStatus: "DISPUTED",
+              responsibility: "DISPUTED",
+            },
+          });
+          await read(finish(), 409);
+          const accepted = await read(
+            call("/maintenance/" + disputed.id, mine, "PATCH", {
+              ...input,
+              updatedAt: disputed.updatedAt.toISOString(),
+            }),
+          );
+          await read(
+            call(
+              "/leases/" + d.id + "/maintenance/" + disputed.id + "/cost",
+              mine,
+              "PATCH",
+              {
+                action: "PROPOSE",
+                updatedAt: accepted.updatedAt,
+                totalCost: "90000",
+                tenantCost: "20000",
+                reason: "Thu lại",
+              },
+            ),
+            409,
+          );
+          const cleared = await db.maintenanceRequest.findUniqueOrThrow({
+            where: { id: disputed.id },
+          });
+          assert.equal(cleared.tenantCost.toFixed(), "0");
+          assert.equal(cleared.costStatus, "NOT_REQUIRED");
+          assert.equal(cleared.responsibility, "LANDLORD");
+        },
+      );
       const results = await Promise.all([finish(), finish()]);
       assert.equal(results.filter((r) => r.ok).length, 1);
       assert.ok(results.every((r) => [200, 404, 409].includes(r.status)));
@@ -1001,6 +1090,28 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       assert.equal(record.inspection, report.inspection);
       assert.equal(record.deposit, "3000000");
       assert.equal(record.status, "DRAFT");
+      const ongoing = (await read(call("/maintenance", mine))).find(
+        (r) => r.contractId === d.id && r.status === "OPEN",
+      );
+      let version = ongoing.updatedAt;
+      for (const action of ["ACKNOWLEDGE", "START", "RESOLVE"]) {
+        const result = await read(
+          call("/maintenance/" + ongoing.id, mine, "PATCH", {
+            action,
+            updatedAt: version,
+            ...(action === "RESOLVE" ? { note: "Đã sửa xong" } : {}),
+          }),
+        );
+        version = result.updatedAt;
+      }
+      assert.equal(
+        (
+          await db.maintenanceRequest.findUniqueOrThrow({
+            where: { id: ongoing.id },
+          })
+        ).status,
+        "RESOLVED",
+      );
       assert.equal(record.date, today);
       assert.deepEqual(await read(call("/handovers", other)), []);
       assert.deepEqual(await read(call("/tenancy", other)), []);

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { field, secondary } from "@/app/(landlord)/properties/labels";
 const labels: Record<string, string> = {
   OPEN: "Đã báo hỏng",
+  TAKE_OVER: "Chủ trọ đã nhận toàn bộ trách nhiệm",
   ACKNOWLEDGE: "Đã tiếp nhận",
   START: "Bắt đầu xử lý",
   UPDATE: "Cập nhật tiến độ",

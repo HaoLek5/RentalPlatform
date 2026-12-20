@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 14C. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 14D. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -76,7 +76,7 @@ Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Nếu c�
 | 14A | Trung tâm thông báo thống nhất | Đã chốt |
 | 14B | Dashboard chủ trọ và báo cáo vận hành | Đã chốt |
 | 14C | Báo cáo tài chính, xuất Excel và điều chỉnh giao dịch | Đã chốt |
-| 14D | Ngoại lệ liên phân hệ, chuyển trách nhiệm bảo trì và trả phòng | Đã duyệt nghiệp vụ |
+| 14D | Ngoại lệ liên phân hệ, chuyển trách nhiệm bảo trì và trả phòng | Đã chốt |
 | 14E | Dashboard Admin và dữ liệu mẫu nghiệm thu riêng | Đã duyệt nghiệp vụ |
 | 14F | Kiểm thử tổng thể, rà soát kiến trúc và tài liệu MVP | Đã duyệt nghiệp vụ |
 

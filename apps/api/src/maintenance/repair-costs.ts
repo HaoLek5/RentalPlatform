@@ -7,6 +7,7 @@ import {
 import type { Prisma } from "@rent/database";
 import type { CostDecision, RepairCost } from "@rent/shared";
 import { Database } from "../database";
+import { takenOver } from "./responsibility";
 import { today } from "../contracts/lease-view";
 import { version, nextTime, type Tx } from "../properties/unit-store";
 
@@ -87,6 +88,10 @@ export class RepairCosts {
           },
           orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
         });
+        const transferred = await takenOver(
+          tx,
+          rows.map((r) => r.id),
+        );
         const notes = await tx.auditLog.findMany({
           where: {
             entityType: "MaintenanceRequest",
@@ -113,7 +118,9 @@ export class RepairCosts {
             tenantCost: r.tenantCost?.toFixed() ?? null,
             costStatus: r.costStatus,
             confirmedAt: r.costConfirmedAt?.toISOString() ?? null,
-            reason: reasons.get(r.id + "COST_PROPOSE") ?? null,
+            reason: transferred.has(r.id)
+              ? "Chủ trọ đã nhận toàn bộ trách nhiệm."
+              : (reasons.get(r.id + "COST_PROPOSE") ?? null),
             dispute:
               r.costStatus === "DISPUTED"
                 ? (reasons.get(r.id + "COST_DISPUTE") ?? null)
@@ -143,6 +150,10 @@ export class RepairCosts {
       });
       if (!row) throw missing();
       version(row.updatedAt, input.updatedAt);
+      if ((await takenOver(tx, [requestId])).has(requestId))
+        throw new ConflictException(
+          "Chủ trọ đã nhận trách nhiệm, không thể phân bổ lại chi phí.",
+        );
       if (row.status !== "RESOLVED" || invoiceLock.includes(row.costStatus))
         throw conflict();
       const updatedAt = nextTime(row.updatedAt);

@@ -30,15 +30,19 @@ const options = (items: Record<string, string>) =>
 
 function Actions({ r }: { r: OwnerRepair }) {
   const cache = useQueryClient();
+  const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const change = useMutation({
     mutationFn: (input: RepairChange) =>
       authenticated("/maintenance/" + r.id, { method: "PATCH", data: input }),
     onSuccess: async () => {
       await Promise.all(
-        ["owner-maintenance", "maintenance"].map((name) =>
-          cache.invalidateQueries({ queryKey: [name] }),
-        ),
+        [
+          "owner-maintenance",
+          "maintenance",
+          "repair-costs",
+          "owner-dashboard",
+        ].map((name) => cache.invalidateQueries({ queryKey: [name] })),
       );
     },
   });
@@ -46,6 +50,46 @@ function Actions({ r }: { r: OwnerRepair }) {
   const note = message.trim();
   return (
     <fieldset className="grid min-w-0 gap-3" disabled={change.isPending}>
+      {r.canTakeOver && (
+        <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <summary className="cursor-pointer font-semibold text-amber-950">
+            Nhận trách nhiệm trước bàn giao
+          </summary>
+          <p className="my-2">
+            Bạn chịu toàn bộ chi phí. Người thuê sẽ không bị thu thêm cho yêu
+            cầu này. Tiến độ sửa chữa được giữ nguyên.
+          </p>
+          <label>
+            Lý do nhận trách nhiệm
+            <textarea
+              className={field}
+              maxLength={1000}
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <Button
+            disabled={!reason.trim()}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Nhận toàn bộ trách nhiệm cho “" +
+                    r.title +
+                    "”? Bạn sẽ không thể chuyển lại chi phí cho người thuê.",
+                )
+              )
+                change.mutate({
+                  action: "TAKE_OVER",
+                  updatedAt,
+                  reason: reason.trim(),
+                });
+            }}
+          >
+            Xác nhận nhận trách nhiệm
+          </Button>
+        </details>
+      )}
       {r.status === "OPEN" && (
         <Button
           onClick={() => change.mutate({ updatedAt, action: "ACKNOWLEDGE" })}
@@ -127,6 +171,19 @@ function Request({ r }: { r: OwnerRepair }) {
           <span>
             {repairCategories[r.category]} · {repairLocations[r.location]}
           </span>
+          <span
+            className={
+              r.takenOver
+                ? "font-semibold text-emerald-800"
+                : "font-semibold text-amber-900"
+            }
+          >
+            {r.takenOver
+              ? "Chủ trọ chịu toàn bộ chi phí"
+              : r.blocksHandover
+                ? "Cần xử lý trước bàn giao"
+                : ""}
+          </span>
         </span>
       </summary>
       <div className="mt-4 grid min-w-0 gap-3 break-words border-t pt-3">
@@ -166,7 +223,7 @@ function Request({ r }: { r: OwnerRepair }) {
           <RepairCosts
             contractId={r.contractId}
             requestId={r.id}
-            closed={r.status === "CLOSED"}
+            closed={r.takenOver || r.status === "CLOSED"}
           />
         )}
       </div>
@@ -174,6 +231,7 @@ function Request({ r }: { r: OwnerRepair }) {
   );
 }
 function Inbox({ owner }: { owner: string }) {
+  const [blocking, setBlocking] = useState(false);
   const [property, setProperty] = useState("");
   const [status, setStatus] = useState("");
   const [level, setLevel] = useState("");
@@ -191,6 +249,7 @@ function Inbox({ owner }: { owner: string }) {
   const filtered = rows
     .filter(
       (r) =>
+        (!blocking || r.blocksHandover) &&
         (!property || property === r.propertyId) &&
         (!status || status === r.status) &&
         (!level || level === r.priority) &&
@@ -203,6 +262,15 @@ function Inbox({ owner }: { owner: string }) {
     <section className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Yêu cầu bảo trì</h1>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={blocking}
+            onChange={(e) => setBlocking(e.target.checked)}
+          />
+          Cần xử lý trước bàn giao (
+          {rows.filter((r) => r.blocksHandover).length})
+        </label>
         <button
           className={secondary}
           disabled={q.isFetching}

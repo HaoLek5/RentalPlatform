@@ -70,12 +70,20 @@ export const ownerRepair = repairView.extend({
   property: z.string(),
   room: z.string(),
   reporter: z.string(),
+  takenOver: z.boolean(),
+  blocksHandover: z.boolean(),
+  canTakeOver: z.boolean(),
   resolvedAt: z.iso.datetime().nullable(),
 });
 export type OwnerRepair = z.infer<typeof ownerRepair>;
 const changeVersion = { updatedAt: z.iso.datetime() };
 const message = z.string().trim().min(1).max(1000);
 export const repairChange = z.discriminatedUnion("action", [
+  z.strictObject({
+    ...changeVersion,
+    action: z.literal("TAKE_OVER"),
+    reason: message,
+  }),
   z.strictObject({ ...changeVersion, action: z.literal("ACKNOWLEDGE") }),
   z.strictObject({ ...changeVersion, action: z.literal("START") }),
   z.strictObject({

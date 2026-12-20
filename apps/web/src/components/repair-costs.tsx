@@ -29,7 +29,7 @@ export function RepairCosts({
     queryFn: async () => costList.parse(await authenticated(path + "/costs")),
     gcTime: 0,
     retry: false,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   });
   const rows = q.data?.rows.filter((r) => tenant || r.id === requestId);
   return (
@@ -44,6 +44,12 @@ export function RepairCosts({
           Cập nhật chi phí
         </button>
       </div>
+      {tenant && rows?.some((r) => r.costStatus === "PENDING_CONFIRMATION") && (
+        <p className="rounded-lg bg-amber-50 p-3 text-amber-950">
+          Bạn là đại diện hiện tại. Hãy kiểm tra cả những khoản đang chờ từ
+          trước khi bạn làm đại diện.
+        </p>
+      )}
       {q.isLoading && <p>Đang đối chiếu…</p>}
       {q.error && <p role="alert">{errorText(q.error)}</p>}
       {!q.error && rows?.length === 0 && <p>Chưa có khoản chi phí nào.</p>}

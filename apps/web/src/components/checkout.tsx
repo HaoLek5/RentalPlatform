@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Settlement } from "./settlement";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { handoverRecord, localDay, type LeaseTerms } from "@rent/shared";
@@ -141,7 +142,12 @@ export function Checkout({
           >
             <p>
               Chốt chỉ số trả phòng cho từng đồng hồ đúng ngày trước khi bàn
-              giao. Kiểm tra chìa khóa, tài sản và tình trạng phòng.
+              giao. Kiểm tra chìa khóa, tài sản và tình trạng phòng.{" "}
+              <Link className="font-medium underline" href="/maintenance">
+                Kiểm tra bảo trì
+              </Link>{" "}
+              và xử lý hoặc nhận trách nhiệm cho các yêu cầu còn mở hay chưa
+              thống nhất chi phí.
             </p>
             <label>
               Lý do kết thúc

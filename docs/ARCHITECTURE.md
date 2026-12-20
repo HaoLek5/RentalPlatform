@@ -180,6 +180,12 @@ Web `/finance` và hai API `GET /api/owner/finance`, `GET /api/owner/finance.xls
 
 `POST /api/payments/:id/reverse` nhận `reason`. Sau khi khóa hóa đơn, kiểm tra lại quyền và trạng thái. Giao dịch cập nhật phiếu gốc thành REVERSED, tạo REVERSAL liên kết qua reversalOfId, ghi phân bổ và AuditLog. Dư nợ dùng cùng hàm balances với sổ thu. API thu trực tiếp và duyệt báo chuyển yêu cầu reason sau khi có appliedAt.
 
+## Bảo trì và bàn giao · 14D
+
+`PATCH /api/maintenance/:id` nhận hành động `TAKE_OVER` kèm `updatedAt` và `reason`. Khóa hợp đồng trong giao dịch, đọc lại quyền, kiểm tra phiên bản và ghi trạng thái LANDLORD, NOT_REQUIRED, nhật ký, thông báo. Nếu chưa có tổng chi phí, hai trường tiền tiếp tục để trống.
+
+Sự kiện `MAINTENANCE_TAKE_OVER` trong AuditLog phân biệt việc nhận trách nhiệm vĩnh viễn với đề xuất chi phí người thuê bằng 0 có thể sửa. Cần giữ sự kiện này khi lưu trữ dữ liệu. [Kiểm tra bảo trì](../apps/api/src/maintenance/responsibility.ts) dùng chung cho bàn giao, chuyển tiếp và quyết toán. Quyền duyệt chi phí được xác định lại trên máy chủ theo ngày Việt Nam khi đọc và ghi.
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.

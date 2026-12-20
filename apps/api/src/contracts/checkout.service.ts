@@ -7,6 +7,7 @@ import { Prisma } from "@rent/database";
 import type { CheckoutInput } from "@rent/shared";
 import { Database } from "../database";
 import { nextTime, version, type Tx } from "../properties/unit-store";
+import { repairBlocker } from "../maintenance/responsibility";
 import { locked } from "./lease.service";
 import { today } from "./lease-view";
 import { book } from "./deposits.service";
@@ -186,6 +187,8 @@ export class CheckoutService {
             date > day
           )
             throw conflict("Cần lịch đã xác nhận và đã đến ngày bàn giao.");
+          const blocker = await repairBlocker(tx, id);
+          if (blocker) throw conflict(blocker);
           await checkReadings(tx, id, date);
           const { balance } = await book(tx, owner, id);
           await tx.contractSettlement.update({

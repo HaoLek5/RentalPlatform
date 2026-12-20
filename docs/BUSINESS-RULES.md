@@ -112,7 +112,7 @@ Giới hạn của bản 9A là chỉ thu cho hợp đồng chờ bàn giao ho�
 - Với yêu cầu đã xử lý của hợp đồng đang thuê, chủ trọ nhập tổng tiền, phần người thuê trả và căn cứ. Tính bằng đồng nguyên không âm. Phần người thuê không vượt tổng. Phần còn lại do chủ trọ chịu.
 - Nếu người thuê không phải trả, không cần xác nhận. Nếu người thuê phải trả, cần đại diện đang ở đã xác nhận và còn liên kết tài khoản. Đại diện chỉ xem chi phí, hạng mục, loại vị trí và căn cứ của yêu cầu do người khác gửi.
 - Khi phản đối phải ghi lý do. Muốn thu tiền sau phản đối phải gửi lại đề xuất và được xác nhận. Mọi xác nhận dùng phiên bản mới nhất. Khoản đã xác nhận bị khóa. Việc thu qua hóa đơn hoặc cọc thuộc 10D.
-- Bản nghiệm thu giới hạn thay đổi chi phí trong thời gian hợp đồng đang thuê. Xử lý chuyển tiếp khi trả phòng hoặc đổi đại diện còn cần chốt.
+- Bản nghiệm thu giới hạn thay đổi chi phí trong thời gian hợp đồng đang thuê. Khi trả phòng hoặc đổi đại diện, áp dụng BR68.
 
 ### Phạm vi đã chốt 10D
 
@@ -274,7 +274,7 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 
 - Gom thông báo đã phát sinh từ lịch hẹn, đánh giá, bảo trì và trả phòng hoặc quyết toán. Không tạo bản sao. Chuông hiện tổng chưa đọc, độc lập với bộ lọc. Mỗi trang tối đa 10 tin, mới nhất trước.
 - Mở nghiệp vụ đánh dấu tin đã đọc. Có thể đánh dấu riêng từng tin hoặc các tin chưa đọc trên trang đang xem. Tin ngoài trang, ngoài bộ lọc hoặc đến sau lần tải không bị đánh dấu. Giữ thời điểm đọc đầu tiên.
-- Hướng xử lý ở BR68 đã được chọn. Các chi tiết còn cần làm rõ theo từng đợt nằm dưới đây.
+- Xử lý khi trả phòng và thay đại diện được mô tả tại mục 14D.
 
 ### Chi tiết nghiệm thu 14B
 
@@ -292,10 +292,10 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 - Trước ghi sổ, chỉ đảo toàn bộ một lần với phiếu thu trực tiếp cho một hóa đơn đã phát hành, chưa hoàn tiền. Giữ mã tham chiếu ngân hàng trên phiếu gốc. Khóa phiếu từ báo chuyển của cư dân và bù cọc. Bắt buộc lý do, ghi lịch sử, cho lập phiếu mới theo dư nợ. Đảo chỉ sửa sổ, không chuyển tiền.
 - Sau ghi sổ, khóa đảo và giữ nguyên quyết toán. Thu bổ sung hoặc duyệt báo chuyển phải có lý do và không vượt dư nợ. Sau thanh lý, khóa thanh toán như trước.
 
-## Phần cần chốt trước khi phát triển tiếp
+### Chi tiết nghiệm thu 14D
 
-Các nguyên tắc trong [thiết kế dữ liệu](phase-2.md) định hướng việc triển khai. Những câu hỏi sau vẫn cần đối chiếu khi duyệt từng luồng.
+- Khi bàn giao hoặc chuyển tiếp kỳ thuê, kiểm tra OPEN, ACKNOWLEDGED, IN_PROGRESS, REOPENED và chi phí PENDING_CONFIRMATION hoặc DISPUTED. Nếu chưa nhận trách nhiệm, chủ trọ phải xử lý trước khi tiếp tục. Kiểm tra lại khi lập quyết toán cho hồ sơ đã bàn giao trước đây.
 
-| Phân hệ | Điểm cần quyết định |
-|---|---|
-| Bảo trì | Cách xử lý yêu cầu còn mở khi trả phòng và khi đổi người đại diện. |
+- Chủ trọ có thể nhận toàn bộ trách nhiệm kèm lý do. Giữ tiến độ sửa chữa, ghi lịch sử, thông báo cho người báo và đại diện hiện tại. Khóa phân bổ lại cho người thuê kể cả khi mở lại yêu cầu. Không tự đóng yêu cầu khi trả phòng.
+- Giữ các khoản đã xác nhận, đã lên hóa đơn hoặc đã trừ cọc. Nếu yêu cầu có khoản này được mở lại, phải hoàn thành sửa chữa trước khi bàn giao.
+- Quyền xác nhận hoặc phản đối chi phí theo đại diện đang ở, đã xác nhận và còn liên kết đúng tài khoản. Dùng lịch thành viên của hợp đồng. Đại diện cũ mất quyền duyệt khi hết vai trò. Giữ người báo, quyền riêng tư của ảnh và mô tả, người đã xác nhận và lịch sử.

@@ -2,6 +2,7 @@ import { ConflictException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { CarryInput } from "@rent/shared";
 import type { Tx } from "../properties/unit-store";
+import { repairBlocker } from "../maintenance/responsibility";
 import { book } from "./deposits.service";
 
 type Link = {
@@ -64,6 +65,8 @@ export async function carryForward(
   input?: CarryInput,
 ) {
   const old = await previous(tx, owner, c);
+  const blocker = await repairBlocker(tx, old.id);
+  if (blocker) throw new ConflictException(blocker);
   const metered = await tx.contractService.findMany({
     where: {
       contractId: old.id,

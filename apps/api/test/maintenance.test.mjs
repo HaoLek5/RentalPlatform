@@ -495,6 +495,81 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       );
     },
   );
+  await t.test(
+    "14D · current confirmed representative inherits pending costs only",
+    async () => {
+      const existing = await db.maintenanceRequest.findFirstOrThrow({
+        where: { contractId: c.id, costStatus: "CONFIRMED" },
+      });
+      const row = await db.maintenanceRequest.findFirstOrThrow({
+        where: { contractId: c.id, costStatus: "PENDING_CONFIRMATION" },
+      });
+      const ticket = await db.maintenanceRequest.update({
+        where: { id: row.id },
+        data: {
+          totalCost: 50000,
+          tenantCost: 30000,
+          reportedById: closed.id,
+          responsibility: "SHARED",
+        },
+      });
+      const old = await db.contractMember.findFirstOrThrow({
+        where: { contractId: c.id, role: "PRIMARY" },
+      });
+      const decide = (token) =>
+        call(path + "/" + row.id + "/cost", token, "PATCH", {
+          action: "CONFIRM",
+          updatedAt: ticket.updatedAt.toISOString(),
+        });
+      await read(decide(other), 404);
+      await db.contractMember.update({
+        where: { id: old.id },
+        data: { role: "MEMBER" },
+      });
+      await db.contractMember.update({
+        where: { id: m.id },
+        data: { role: "PRIMARY" },
+      });
+      await read(decide(rep), 404);
+      await read(call(path + "/costs", rep), 404);
+      const visible = (await read(call(path + "/costs", other))).rows.find(
+        (r) => r.id === row.id,
+      );
+      assert.equal(visible.tenantCost, "30000");
+      assert.equal("description" in visible, false);
+      await read(call(path + "/" + row.id + "/history", other), 404);
+      await read(decide(other));
+      const confirmed = await db.maintenanceRequest.findUniqueOrThrow({
+        where: { id: ticket.id },
+      });
+      assert.equal(confirmed.reportedById, closed.id);
+      assert.equal(confirmed.costConfirmedById, user.id);
+      assert.equal(
+        (
+          await db.maintenanceRequest.findUniqueOrThrow({
+            where: { id: existing.id },
+          })
+        ).costConfirmedById,
+        existing.costConfirmedById,
+      );
+      await read(
+        call("/maintenance/" + ticket.id, mine, "PATCH", {
+          action: "TAKE_OVER",
+          reason: "Thử",
+          updatedAt: confirmed.updatedAt.toISOString(),
+        }),
+        409,
+      );
+      await db.contractMember.update({
+        where: { id: m.id },
+        data: { role: "MEMBER" },
+      });
+      await db.contractMember.update({
+        where: { id: old.id },
+        data: { role: "PRIMARY" },
+      });
+    },
+  );
   await t.test("Membership and actual handover end tenant access", async () => {
     await db.contractMember.update({
       where: { id: m.id },

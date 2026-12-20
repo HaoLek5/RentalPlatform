@@ -208,7 +208,8 @@ class OwnerMaintenanceController {
   }
   @Patch(":id")
   @ApiOperation({
-    summary: "Tiếp nhận, bắt đầu, báo tiến độ hoặc ghi kết quả sửa chữa",
+    summary:
+      "Nhận trách nhiệm, tiếp nhận, cập nhật tiến độ hoặc ghi kết quả sửa chữa",
   })
   @ApiBody({
     schema: z.toJSONSchema(repairChange, {

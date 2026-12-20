@@ -13,6 +13,12 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14D · Nghiệm thu bảo trì khi trả phòng
+
+1. Chọn hợp đồng thử đã đến ngày trả phòng, còn báo hỏng mở. Kiểm tra thao tác bàn giao báo cần xử lý bảo trì.
+2. Trong [Bảo trì](http://localhost:3000/maintenance), lọc **Cần xử lý trước bàn giao**. Mở yêu cầu, chọn **Nhận trách nhiệm trước bàn giao**, ghi lý do và xác nhận. Thao tác này khóa việc thu chi phí từ người thuê.
+3. Kiểm tra lịch sử, bàn giao khi đã hết vướng mắc và tiếp tục cập nhật sửa chữa. Kiểm tra đại diện đã xác nhận của kỳ ở hiện tại có thể duyệt khoản đang chờ, người hết vai trò không còn quyền duyệt.
+
 ## Phase 14C · Nghiệm thu tài chính
 
 1. Trong chế độ Chủ trọ, mở [Tài chính](http://localhost:3000/finance), chọn tháng và khu. So sánh doanh thu với Tổng quan, phần còn nợ với hóa đơn cùng kỳ và thực thu với các giao dịch trong tháng.

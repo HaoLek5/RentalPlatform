@@ -6,6 +6,7 @@ import { ledger, balances } from "../billing/ledger";
 import { shift } from "../meters/usage-calculation";
 import type { Tx } from "../properties/unit-store";
 import { book } from "./deposits.service";
+import { repairBlocker } from "../maintenance/responsibility";
 import { availableRepairs } from "../maintenance/collection";
 type Plan = SettlementView["plan"];
 const month = (date: Date) => date.toISOString().slice(0, 7);
@@ -40,6 +41,8 @@ export async function planFor(tx: Tx, owner: string, id: string) {
     orderBy: [{ billingPeriod: "asc" }, { id: "asc" }],
   });
   const blockers: string[] = [];
+  const maintenance = await repairBlocker(tx, id);
+  if (maintenance) blockers.push(maintenance);
   const deposit = (await book(tx, owner, id, true)).balance;
   let held = BigInt(deposit),
     outstanding = 0n,
