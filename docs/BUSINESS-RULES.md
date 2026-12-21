@@ -268,7 +268,7 @@ Trong 12A, yêu cầu quá hạn không cản lần đặt mới. Hệ thống c
 | BR68 | 14D | Chủ trọ xử lý hoặc chuyển trách nhiệm yêu cầu bảo trì còn mở trước khi quyết toán. |
 | BR69 | 14E | Dashboard Admin tổng hợp người dùng, tin đăng, vi phạm và nhật ký. |
 | BR70 | 14E | Dữ liệu mẫu riêng gồm chủ trọ, cư dân, phòng, hợp đồng, hóa đơn và đánh giá. |
-| BR71 | 14F | Kiểm thử xuyên suốt từ tìm phòng đến trả phòng, phân quyền, thao tác đồng thời, thiết bị di động và hồi quy. |
+| BR71 | 14F | [Kiểm thử xuyên suốt](MVP-CHECKLIST.md) từ tìm phòng đến trả phòng, phân quyền, thao tác đồng thời, thiết bị di động và hồi quy. |
 
 ### Chi tiết nghiệm thu 14A
 

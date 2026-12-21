@@ -55,11 +55,13 @@ export class LeaseController {
     private settlement: SettlementService,
   ) {}
   @Get("tenancy/settlements")
+  @ApiOperation({ summary: "Danh sách quyết toán của đại diện người thuê" })
   @Header("Cache-Control", "private, no-store")
   async settlementList(@Req() { user }: Actor) {
     return { data: await this.settlement.mine(user.id) };
   }
   @Get("leases/:id/settlement")
+  @ApiOperation({ summary: "Xem bảng đối chiếu và trạng thái quyết toán" })
   @Header("Cache-Control", "private, no-store")
   async settlementView(
     @Req() { user }: Actor,
@@ -68,6 +70,9 @@ export class LeaseController {
     return { data: await this.settlement.get(user.id, id) };
   }
   @Post("leases/:id/settlement")
+  @ApiOperation({
+    summary: "Đề xuất, phản hồi, ghi sổ quyết toán hoặc thanh lý hợp đồng",
+  })
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
   @body(settlementInput)
@@ -162,11 +167,15 @@ export class LeaseController {
     };
   }
   @Get("leases")
+  @ApiOperation({
+    summary: "Hợp đồng đã xác lập hoặc đang thuê do chủ trọ quản lý",
+  })
   @Header("Cache-Control", "no-store")
   async list(@Req() { user }: Actor) {
     return { data: await this.service.list(user.id) };
   }
   @Get("tenancy")
+  @ApiOperation({ summary: "Danh sách hợp đồng đang ở đã xác nhận của cư dân" })
   @Header("Cache-Control", "no-store")
   async mine(@Req() { user }: Actor) {
     return { data: await this.service.tenancy(user.id) };

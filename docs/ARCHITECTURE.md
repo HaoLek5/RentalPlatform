@@ -192,6 +192,12 @@ Sự kiện `MAINTENANCE_TAKE_OVER` trong AuditLog phân biệt việc nhận tr
 
 [Máy chủ mẫu](../scripts/review.mjs) dùng `.local/sample`, PostgreSQL 55877 và thư mục media riêng. [Script dữ liệu mẫu](../scripts/seed-sample.mjs) kiểm tra môi trường development, địa chỉ cơ sở dữ liệu và mật khẩu của cụm mẫu. Giao dịch ghi dữ liệu cùng dấu SAMPLE_INITIALIZED. Nếu đã khởi tạo, bỏ qua bước nạp. Nếu có tài khoản nhưng thiếu dấu, dừng để bảo vệ dữ liệu. Tài khoản và mật khẩu chỉ lưu ở máy cục bộ trong `.local/sample/accounts.json` đã được Git bỏ qua.
 
+## Kiểm tra kiến trúc · 14F
+
+[Bài thử import](../tests/architecture.test.mjs) đọc các tệp TypeScript trong bốn thư mục src. Web dùng thư viện shared và gọi API. Chỉ lớp database nhập trực tiếp Prisma Client. API dùng database và shared. Shared không phụ thuộc NestJS, Next.js hoặc React. Bài thử kiểm tra đường dẫn import trực tiếp, không phát hiện mọi phụ thuộc động hay vòng phụ thuộc giữa module NestJS.
+
+[Kiểm tra Swagger](../apps/api/test/auth.test.mjs) yêu cầu mô tả ngắn cho từng thao tác. Phản hồi ảnh và Excel dùng dữ liệu nhị phân. Đối chiếu luồng người dùng và các giới hạn kiểm thử tại [bảng kiểm MVP](MVP-CHECKLIST.md).
+
 ## Chạy và kiểm tra
 
 Trong bản 8E, `GET /api/debts` đọc các hóa đơn định kỳ đã phát hành của chủ trọ trong một giao dịch RepeatableRead. API lấy ngày Việt Nam và tính số dư từ các phân bổ. Web dùng lại hàm tổng hợp trong [debts.ts](../packages/shared/src/debts.ts) sau khi lọc. Báo cáo hiện tải toàn bộ các dòng của chủ trọ. `GET /api/tenancy/invoice-history` kiểm tra người đại diện, liên kết tài khoản và người trả đã lưu trên từng hóa đơn.
@@ -202,6 +208,8 @@ Xem [README](../README.md) để chuẩn bị môi trường. Chạy các lệnh
 |---|---|
 | Tạo Prisma Client và build các workspace | `pnpm build:local` |
 | Kiểm tra kiểu | `pnpm typecheck:local` |
+| Hồi quy với PostgreSQL thử nghiệm | `pnpm test:mvp` |
+| Chrome trên môi trường mẫu | `pnpm test:browser` |
 | Phát triển | `pnpm dev:local` |
 | Máy chủ nghiệm thu cục bộ | `pnpm review:local` |
 | Kiểm tra API | [Swagger](http://localhost:3001/api/docs) · [Readiness](http://localhost:3001/api/health/ready) |

@@ -95,6 +95,9 @@ export class MarketController {
     private images: LocalImageStore,
   ) {}
   @Get("options")
+  @ApiOperation({
+    summary: "Danh mục bộ lọc đang hiển thị cho người tìm phòng",
+  })
   @Header("Cache-Control", "no-store")
   async options() {
     return {
@@ -106,6 +109,7 @@ export class MarketController {
     };
   }
   @Get(":slug/cover")
+  @ApiOperation({ summary: "Tải ảnh bìa của tin còn hiển thị" })
   @Header("Cache-Control", "no-store")
   async cover(@Param("slug") slug: string) {
     const [row] = await this.db.$queryRaw<{ key: string }[]>(

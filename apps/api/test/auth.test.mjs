@@ -111,6 +111,26 @@ test("Phase 4A · HTTP, SMTP and PostgreSQL", { timeout: 60000 }, async (t) => {
   await t.test("Swagger, strict input and registration", async () => {
     const { paths } = await (await fetch(api + "/docs-json")).json();
     assert.ok(paths["/api/auth/register"]);
+    for (const [path, entry] of Object.entries(paths)) {
+      for (const [method, operation] of Object.entries(entry)) {
+        if (
+          [
+            "get",
+            "post",
+            "patch",
+            "put",
+            "delete",
+            "head",
+            "options",
+            "trace",
+          ].includes(method)
+        )
+          assert.ok(
+            operation.summary?.trim(),
+            "Missing Swagger summary for " + method + " " + path,
+          );
+      }
+    }
     assert.equal(
       (await post("register", { ...user, role: "ADMIN" })).status,
       400,

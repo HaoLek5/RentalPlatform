@@ -80,10 +80,10 @@ Phòng 3.000.000 đồng/tháng, trả trước theo ngày thực tế. Khách n
 3. Trong 8D, đại diện báo chuyển 1.000.000 đồng. Số còn thu vẫn là 3.437.500 đồng cho đến khi chủ trọ xác nhận. Sau xác nhận còn 2.437.500 đồng.
 4. Nếu khách trả phòng ngày 01/05, tháng 5 chỉ còn khoản điện tháng 4 khi đã có mốc trả phòng hợp lệ. Phát hành hóa đơn này trước khi quyết toán. Thanh lý thuộc 9E.
 
-## Các luồng liên phân hệ cần kiểm thử tổng thể
+## Các luồng liên phân hệ trong bộ kiểm thử MVP
 
 - **Vận hành** — Xử lý cọc, gia hạn hoặc thanh lý. Cư dân báo hỏng, chủ trọ xác nhận chi phí và chọn cách thu.
 - **Tìm thuê** — Chủ trọ bật Listing từ Unit trống hoặc sắp hết hợp đồng. Người tìm thuê lọc theo giá, tiện ích và khoảng cách tới trường, hẹn xem rồi đổi hoặc hủy lịch nếu cần. Hợp đồng mới làm ẩn tin.
 - **Đánh giá** — Xác minh lịch sử thuê tại khu trước khi cho chấm tổng thể, chủ trọ, an ninh, Wi-Fi và minh bạch điện nước. Lưu lịch sử sửa và hỗ trợ báo cáo vi phạm.
 
-Xem [lộ trình](ROADMAP.md) để xác định các mốc. Chi tiết cần Product Owner quyết định được ghi ở cuối [quy tắc nghiệp vụ](BUSINESS-RULES.md).
+Xem [bảng kiểm nghiệm thu](MVP-CHECKLIST.md) để tìm các bài thử, [quy tắc nghiệp vụ](BUSINESS-RULES.md) để đối chiếu kết quả và [lộ trình](ROADMAP.md) để tra trạng thái từng mốc.

@@ -6,6 +6,10 @@ import { once } from "node:events";
 import { adminFixture } from "./admin-fixture.mjs";
 import { SMTPServer } from "smtp-server";
 import { simpleParser } from "mailparser";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { samplePhotos } from "../../../scripts/sample-photos.mjs";
 
 test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   const mail = [];
@@ -25,8 +29,13 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
   await once(server, "listening");
   const port = server.address().port;
   server.close();
+  const mediaDir = await mkdtemp(join(tmpdir(), "rental-journey-"));
+  t.after(() => rm(mediaDir, { recursive: true, force: true }));
   const { db, api, origin, bootstrap, password, owner, user, pending, closed } =
-    await adminFixture(t, port, { smtpPort: smtp.server.address().port });
+    await adminFixture(t, port, {
+      mediaDir,
+      smtpPort: smtp.server.address().port,
+    });
   const call = (path, token, method = "GET", data) =>
     fetch(api + path, {
       method,
@@ -323,38 +332,62 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
   let lease;
   await t.test(
-    "Owner-only, two tabs, immutable snapshots and overlapping leases",
+    "14F · search, viewing, concurrent signing, automatic delisting and immutable lease",
     async () => {
       await read(establish(d, other), 404);
       await read(call(url + "/deposits", mine), 404);
       await read(establish(d, admin), 403);
-      const ad = await db.listing.create({
-        data: {
-          unitId: unit.id,
-          title: "Test",
-          description: "Test",
-          slug: "test",
-          askingRent: 1,
-          status: "PUBLISHED",
-          availableFrom: new Date(day),
-          createdById: owner.id,
-        },
+      const photos = await samplePhotos(db, unit.id, owner.id, mediaDir);
+      await read(
+        post("/owner/listings/" + unit.id, {
+          action: "PUBLISH",
+          current: null,
+          title: "Phòng A01",
+          description: "Gần trường",
+          askingRent: "3000000",
+          askingDeposit: "3000000",
+          availableFrom: today,
+          photos,
+        }),
+      );
+      const search = () =>
+        read(call("/market?province=01&ward=00004&maxRent=3000000&people=2"));
+      const page = await search();
+      assert.equal(page.total, 1);
+      const { slug } = page.items[0];
+      const detail = "/market/" + slug;
+      assert.deepEqual((await read(call(detail))).photos, [0, 1, 2]);
+      const cover = await call(detail + "/cover");
+      assert.equal(cover.headers.get("content-type"), "image/webp");
+      assert.ok((await cover.arrayBuffer()).byteLength > 0);
+      await db.user.update({
+        where: { id: user.id },
+        data: { phone: "0901234567" },
       });
-      const visit = await db.appointment.create({
-        data: {
-          listingId: ad.id,
-          requesterId: user.id,
-          landlordId: owner.id,
-          status: "CONFIRMED",
-          startAt: new Date(Date.now() + 86400000),
-          endAt: new Date(Date.now() + 88200000),
-        },
-      });
+      const viewing = "/appointments/" + slug;
+      const appointment = {
+        startAt: new Date(tomorrow + "T15:00:00+07:00").toISOString(),
+      };
+      await read(post(viewing, appointment, other), 201);
+      const [visit] = (
+        await read(call("/owner/appointments?status=PENDING", mine))
+      ).items;
+      const confirm = (token) =>
+        call("/owner/appointments/" + visit.id, token, "PATCH", {
+          action: "CONFIRM",
+          updatedAt: visit.updatedAt,
+        });
+      await read(confirm(other), 404);
+      assert.equal((await read(confirm(mine))).status, "CONFIRMED");
       const res = await Promise.all([establish(d), establish(d)]);
       assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
       lease = await read(res.find((r) => r.ok));
       assert.equal(lease.status, "SCHEDULED");
       assert.equal((await db.listing.findFirst()).status, "RENTED");
+      assert.equal((await search()).total, 0);
+      await read(call(detail), 404);
+      assert.equal((await call(detail + "/cover")).status, 404);
+      assert.equal((await post(viewing, appointment, other)).status, 404);
       assert.equal(
         (await db.appointment.findUniqueOrThrow({ where: { id: visit.id } }))
           .status,
@@ -364,7 +397,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         await db.notification.count({
           where: {
             type: "APPOINTMENT",
-            deduplicationKey: { startsWith: visit.id },
+            deduplicationKey: { startsWith: visit.id + ":RENTED:" },
           },
         }),
         2,

@@ -59,6 +59,7 @@ export class DetailController {
     };
   }
   @Get(":slug/contact")
+  @ApiOperation({ summary: "Xem số điện thoại liên hệ sau khi đăng nhập" })
   @UseGuards(AccessGuard)
   @ApiBearerAuth()
   @Header("Cache-Control", "private, no-store")
@@ -70,6 +71,7 @@ export class DetailController {
     return { data: contact };
   }
   @Get(":slug/photos/:position")
+  @ApiOperation({ summary: "Tải ảnh tin đăng theo vị trí trong bộ ảnh" })
   @Header("Cache-Control", "no-store")
   async photo(
     @Param("slug") slug: string,
@@ -89,6 +91,7 @@ export class DetailController {
     });
   }
   @Get(":slug")
+  @ApiOperation({ summary: "Xem chi tiết tin cho thuê công khai" })
   @Header("Cache-Control", "no-store")
   async detail(@Param("slug") slug: string) {
     return this.db.$transaction(

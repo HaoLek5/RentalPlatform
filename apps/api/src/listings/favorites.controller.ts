@@ -63,6 +63,7 @@ export class FavoritesController {
     );
   }
   @Get(":slug")
+  @ApiOperation({ summary: "Kiểm tra tài khoản hiện tại đã lưu tin hay chưa" })
   @Header("Cache-Control", "private, no-store")
   async status(@Req() { user }: Actor, @Param("slug") slug: string) {
     const found = await this.db.favorite.findFirst({

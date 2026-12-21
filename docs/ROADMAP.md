@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 20/12/2026.** Đã chốt đến Phase 14E. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Cập nhật ngày 21/12/2026.** Đã chốt Phase 14F, hoàn thành xương sống MVP theo phạm vi đã duyệt. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
 
 ## Trạng thái hiện tại
 
@@ -78,7 +78,7 @@ Product Owner đã duyệt toàn bộ phương án A ngày 20/12/2026. Nếu c�
 | 14C | Báo cáo tài chính, xuất Excel và điều chỉnh giao dịch | Đã chốt |
 | 14D | Ngoại lệ liên phân hệ, chuyển trách nhiệm bảo trì và trả phòng | Đã chốt |
 | 14E | Dashboard Admin và dữ liệu mẫu nghiệm thu riêng | Đã chốt |
-| 14F | Kiểm thử tổng thể, rà soát kiến trúc và tài liệu MVP | Đã duyệt nghiệp vụ |
+| 14F | [Kiểm thử tổng thể và rà soát MVP](MVP-CHECKLIST.md) | Đã chốt |
 
 ## Các mốc kiểm tra
 

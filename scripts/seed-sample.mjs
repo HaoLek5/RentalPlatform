@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { argon2id } from "hash-wasm";
 import { localDay } from "@rent/shared";
+import { samplePhotos } from "./sample-photos.mjs";
 
 if (process.env.NODE_ENV !== "development") throw Error("Local sample only");
 const root = ".local/sample/";
@@ -14,6 +15,7 @@ const url =
 if (process.env.DATABASE_URL !== url) throw Error("Use pnpm review:sample");
 const db = new PrismaClient({ datasourceUrl: url });
 const file = root + "accounts.json";
+
 const marker = "SAMPLE_INITIALIZED";
 const now = new Date(),
   day = new Date(localDay());
@@ -290,6 +292,32 @@ async function seed() {
 }
 try {
   await seed();
+  // Backfill the original 14E sample only when it has no media of its own.
+  const ad = await db.listing.findFirst({
+    where: {
+      slug: "phong-mau-vuon-xanh-a02",
+      createdBy: { email: "landlord@sample.test" },
+      listingMediaAsListing: { none: {} },
+      unit: { unitMediaAsUnit: { none: {} } },
+    },
+  });
+  if (ad)
+    await db.$transaction(async (tx) => {
+      const ids = await samplePhotos(
+        tx,
+        ad.unitId,
+        ad.createdById,
+        root + "media",
+      );
+      await tx.listingMedia.createMany({
+        data: ids.map((mediaId, sortOrder) => ({
+          listingId: ad.id,
+          mediaId,
+          sortOrder,
+          isCover: sortOrder === 0,
+        })),
+      });
+    });
   console.log("Sample accounts: .local/sample/accounts.json");
 } finally {
   await db.$disconnect();

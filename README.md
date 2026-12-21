@@ -13,6 +13,13 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
 
+## Phase 14F · Nghiệm thu MVP
+
+Xem [bảng kiểm MVP](docs/MVP-CHECKLIST.md) để đối chiếu các luồng, dữ liệu và giới hạn kiểm thử.
+
+- Sau `pnpm build:local`, chạy `pnpm typecheck:local`. Đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL thử nghiệm đã áp dụng migration, có quyền tạo database tạm rồi chạy `pnpm test:mvp`.
+- Chạy `pnpm review:sample` theo hướng dẫn bên dưới. Khi môi trường mẫu hoạt động, dùng terminal thứ hai chạy `pnpm test:browser` với Chrome đã cài. Thử trước khi thay đổi bộ mẫu. Tin A02 phải còn hiển thị.
+
 ## Phase 14E · Nghiệm thu Admin và dữ liệu mẫu
 
 Mở [Quản trị](http://localhost:3000/admin) bằng tài khoản ADMIN. Đối chiếu thẻ Tổng quan với các tab Người dùng, Tin đăng, Đánh giá và Nhật ký.
