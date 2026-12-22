@@ -186,7 +186,7 @@ export class MediaService {
         })
       )
         throw new ConflictException(
-          "Ảnh đang dùng trong tin công khai. Hãy đổi ảnh hoặc tạm dừng tin trước khi gỡ.",
+          "Ảnh đang dùng trên trang phòng. Hãy đổi ảnh hoặc thu hồi liên kết trước khi gỡ.",
         );
       if (a.child)
         await tx.unitMedia.delete({

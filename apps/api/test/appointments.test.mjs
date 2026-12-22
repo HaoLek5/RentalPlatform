@@ -141,7 +141,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
 
   await read(post(data));
   const listing = (await room()).listings[0];
-  const endpoint = "/appointments/" + listing.slug;
+  let endpoint = "/appointments/" + listing.slug;
   const request = (body, token = other) => call(endpoint, token, "POST", body);
   const start = (n, time) =>
     new Date(
@@ -640,6 +640,55 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
     );
   });
   await t.test(
+    "15B · phone deduplication, address privacy and guest confirmation",
+    async () => {
+      const path = "/guest-viewings/" + listing.slug;
+      const payload = {
+        guestName: "Nguyễn An",
+        guestPhone: "+84 912 345 678",
+        startAt: start(12, "13:30"),
+      };
+      const responses = await Promise.all([
+        call(path, null, "POST", payload),
+        call(path, null, "POST", {
+          ...payload,
+          guestName: "Khách khác",
+          guestPhone: "0912345678",
+        }),
+      ]);
+      assert.deepEqual(responses.map((r) => r.status).sort(), [201, 409]);
+      const row = await read(
+        responses.find((r) => r.ok),
+        201,
+      );
+      const lookup = (guestPhone = payload.guestPhone) =>
+        call("/guest-viewings/receipt/" + row.id, null, "POST", { guestPhone });
+      await read(lookup("0900000000"), 404);
+      assert.equal((await read(lookup(), 201)).address, null);
+      const saved = await db.appointment.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      assert.equal(saved.requesterId, null);
+      assert.equal(saved.guestPhone, "0912345678");
+      await assert.rejects(
+        db.appointment.update({
+          where: { id: row.id },
+          data: { requesterId: user.id },
+        }),
+      );
+      await assert.rejects(
+        db.appointment.update({
+          where: { id: row.id },
+          data: { guestPhone: null },
+        }),
+      );
+      await read(decide(row));
+      assert.equal((await read(lookup(), 201)).address, "Test");
+      for (let i = 0; i < 5; i++) await read(lookup(), 201);
+      await read(lookup(), 429);
+    },
+  );
+  await t.test(
     "No booking, confirmation or private read on a paused listing",
     async () => {
       const yes = await additional("11:30");
@@ -663,6 +712,11 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
         updatedAt: (await room()).listings[0].updatedAt,
       });
       await read(post({ ...data, current: await ref() }));
+      await read(request(body), 404);
+      endpoint = "/appointments/" + (await room()).listings[0].slug;
+      const history = await read(call("/viewings", other));
+      assert.ok(history.items.length > 0);
+      assert.ok(history.items.every((r) => !("slug" in r)));
       assert.equal(await state(waiting.id), "EXPIRED");
       assert.equal(await state(yes.id), "CONFIRMED");
       const pending = await additional("12:30");

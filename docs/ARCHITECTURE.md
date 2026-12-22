@@ -2,6 +2,26 @@
 
 RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo. NestJS cung cấp REST API dùng chung. Next.js là ứng dụng khách hiện tại. React Native và Expo thuộc định hướng sau MVP. Không triển khai microservices, Kafka, RabbitMQ hoặc WebSocket trong phạm vi này.
 
+## Phạm vi kỹ thuật từ 15A
+
+Giữ kiến trúc và schema 14F làm cơ sở. Các mục sau mô tả hệ thống đã triển khai. Khi tách Marketplace, đối chiếu [phạm vi nghiệp vụ](BUSINESS.md) và các phụ thuộc sau.
+
+| Thành phần | Điểm cần kiểm tra ở 15B–15C |
+|---|---|
+| Listings, ảnh và phòng | Tách truy cập một phòng qua đường dẫn khỏi tìm kiếm toàn hệ thống. Kiểm tra quyền tải từng ảnh. |
+| Lịch hẹn và hợp đồng | Lịch đang liên kết với tin. Giữ cơ chế đồng bộ trạng thái khi ký hợp đồng và tránh đặt trùng. |
+| Đánh giá, Admin và thông báo | Rà API, liên kết cũ, chỉ số, nhật ký và kiểu dữ liệu dùng chung trước khi gỡ. |
+| Web và kiểm thử | Thay điểm vào trang chủ. Cập nhật bộ mẫu A02 và hành trình Chrome, giữ các kiểm tra quyền và thao tác đồng thời. |
+
+Trình Product Owner duyệt riêng thay đổi `schema.prisma` và migration. Dùng [bảng kiểm 14F](MVP-CHECKLIST.md) để đối chiếu luồng cũ.
+
+### Thay đổi triển khai 15B
+
+- Migration `003_guest_appointments` cho phép `requesterId` trống, bổ sung `guestName` và `guestPhone`. CHECK bảo đảm đúng một loại người đặt. Chỉ mục duy nhất có điều kiện và ràng buộc loại trừ GiST bảo vệ lịch khách. Khóa giao dịch theo số khi tạo và xác nhận.
+- `GET /api/market/:slug` và ảnh kiểm tra trạng thái, phòng, hợp đồng, tiền tố `share-` và thời hạn trống. Trang phòng đặt noindex và no-referrer. Không cung cấp API liệt kê công khai. Lịch sử người đặt không trả liên kết mới.
+- `POST /api/guest-viewings/:slug` tạo lịch. `POST /api/guest-viewings/receipt/:id` nhận số điện thoại trong body. Không ghi số điện thoại vào nhật ký nghiệp vụ. Mã lịch nằm trong fragment của liên kết tra cứu phía trình duyệt.
+- Các controller tìm kiếm, yêu thích, đánh giá và kiểm duyệt đã ngừng phục vụ. Dữ liệu cùng một số mã nguồn cũ được giữ để rà soát ở 15C. Trước khi triển khai ngoài môi trường thử nghiệm, sao lưu và kiểm tra khôi phục. Bản 14F giả định mọi lịch có tài khoản nên cần xử lý lịch khách trước khi quay lại phiên bản đó.
+
 ## Luồng một yêu cầu
 
 1. Trang Next.js gọi API qua [lớp phiên Axios](../apps/web/src/lib/session.ts). TanStack Query quản lý dữ liệu phía trình duyệt. Tailwind CSS và các thành phần giao diện dùng chung phục vụ hiển thị.

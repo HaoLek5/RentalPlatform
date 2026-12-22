@@ -82,7 +82,7 @@ export class NotificationsController {
     return {
       data: {
         unread: await this.db.notification.count({
-          where: { userId: user.id, readAt: null },
+          where: { userId: user.id, type: { not: "REVIEW" }, readAt: null },
         }),
       },
     };
@@ -100,6 +100,7 @@ export class NotificationsController {
     const where = {
       userId,
       type,
+      NOT: { type: "REVIEW" as const },
       ...(state === "ALL"
         ? {}
         : { readAt: state === "UNREAD" ? null : { not: null } }),
@@ -108,11 +109,11 @@ export class NotificationsController {
       async (tx) => {
         const total = await tx.notification.count({ where });
         const unread = await tx.notification.count({
-          where: { userId, readAt: null },
+          where: { userId, type: { not: "REVIEW" }, readAt: null },
         });
         const types = await tx.notification.groupBy({
           by: ["type"],
-          where: { userId },
+          where: { userId, type: { not: "REVIEW" } },
           orderBy: { type: "asc" },
         });
         const rows = await tx.notification.findMany({

@@ -72,7 +72,6 @@ export class ChangeController {
             appointmentRescheduleAsAppointment: lastChange,
             listing: {
               select: {
-                slug: true,
                 title: true,
                 status: true,
                 unit: {
@@ -110,7 +109,7 @@ export class ChangeController {
               user.id,
               r,
             ),
-            slug: r.listing.slug,
+
             title:
               r.listing.status === "BLOCKED"
                 ? "Tin không còn hiển thị"
@@ -139,12 +138,14 @@ export class ChangeController {
     const input = parseInput(viewingAction, raw);
     return this.db.$transaction(async (tx) => {
       const [target] = await tx.$queryRaw<
-        { listingId: string; requesterId: string; landlordId: string }[]
+        { listingId: string; requesterId: string | null; landlordId: string }[]
       >`
  SELECT a."listingId",a."requesterId",a."landlordId" FROM "Appointment" a JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
  WHERE a.id=${id}::uuid AND (a."requesterId"=${user.id}::uuid OR a."landlordId"=${user.id}::uuid) FOR UPDATE OF u`;
       if (!target) throw new NotFoundException("Không tìm thấy lịch.");
       const moving = input.action === "PROPOSE" || input.action === "ACCEPT";
+      if (moving && !target.requesterId)
+        throw new ConflictException("Hãy liên hệ khách để hủy và đặt lại giờ.");
       if (moving) {
         await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
         await lockPeople(tx, target.landlordId, target.requesterId);
@@ -178,7 +179,7 @@ export class ChangeController {
           const [live] = await tx.$queryRaw<
             { expiresAt: Date }[]
           >`SELECT l."expiresAt" ${visible()} AND l.id=${row.listingId}::uuid`;
-          if (!live || live.expiresAt <= now) throw stale();
+          if (!live) throw stale();
         }
       }
       let proposal = row.appointmentRescheduleAsAppointment.at(0);
@@ -187,7 +188,13 @@ export class ChangeController {
         proposal = undefined;
       }
       const free = (start: Date, end: Date) =>
-        ensureFree(tx, [row.landlordId, row.requesterId], start, end, id);
+        ensureFree(
+          tx,
+          [row.landlordId, row.requesterId ?? row.landlordId],
+          start,
+          end,
+          id,
+        );
       let status: typeof row.status = row.status,
         startAt = row.startAt,
         endAt = row.endAt;

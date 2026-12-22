@@ -113,34 +113,15 @@ export class AdminService {
             )[row.status]
           ] = row._count;
         }
-        const published = await tx.listing.count({
-          where: { status: "PUBLISHED", expiresAt: { gt: now } },
+        const properties = await tx.property.count({
+          where: { archivedAt: null },
         });
-        const blocked = await tx.listing.count({
-          where: { status: "BLOCKED" },
+        const units = await tx.unit.count({
+          where: { archivedAt: null, property: { archivedAt: null } },
         });
-        const reportGroups = await tx.report.groupBy({
-          by: ["status"],
-          where: { reviewId: { not: null } },
-          _count: true,
+        const contracts = await tx.contract.count({
+          where: { status: "ACTIVE" },
         });
-        const reports = {
-          pending: 0,
-          investigating: 0,
-          resolved: 0,
-          dismissed: 0,
-        };
-        for (const row of reportGroups)
-          reports[
-            (
-              {
-                PENDING: "pending",
-                INVESTIGATING: "investigating",
-                RESOLVED: "resolved",
-                DISMISSED: "dismissed",
-              } as const
-            )[row.status]
-          ] = row._count;
         const where = { action: { in: logActions } };
         const total = await tx.auditLog.count({ where });
         const recent = await tx.auditLog.findMany({
@@ -152,8 +133,9 @@ export class AdminService {
         return adminDashboard.parse({
           asOf: now.toISOString(),
           users,
-          listings: { published, blocked },
-          reports,
+          properties,
+          units,
+          contracts,
           logs: {
             total,
             recent: recent.map((r) => ({

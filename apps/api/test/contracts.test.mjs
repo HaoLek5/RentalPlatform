@@ -350,14 +350,11 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           photos,
         }),
       );
-      const search = () =>
-        read(call("/market?province=01&ward=00004&maxRent=3000000&people=2"));
-      const page = await search();
-      assert.equal(page.total, 1);
-      const { slug } = page.items[0];
+      await read(call("/market"), 404);
+      const { slug } = await db.listing.findFirstOrThrow();
       const detail = "/market/" + slug;
       assert.deepEqual((await read(call(detail))).photos, [0, 1, 2]);
-      const cover = await call(detail + "/cover");
+      const cover = await call(detail + "/photos/0");
       assert.equal(cover.headers.get("content-type"), "image/webp");
       assert.ok((await cover.arrayBuffer()).byteLength > 0);
       await db.user.update({
@@ -384,9 +381,9 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       lease = await read(res.find((r) => r.ok));
       assert.equal(lease.status, "SCHEDULED");
       assert.equal((await db.listing.findFirst()).status, "RENTED");
-      assert.equal((await search()).total, 0);
+
       await read(call(detail), 404);
-      assert.equal((await call(detail + "/cover")).status, 404);
+      assert.equal((await call(detail + "/photos/0")).status, 404);
       assert.equal((await post(viewing, appointment, other)).status, 404);
       assert.equal(
         (await db.appointment.findUniqueOrThrow({ where: { id: visit.id } }))

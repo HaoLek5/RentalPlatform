@@ -1,3 +1,4 @@
+import { lockGuest } from "./changes";
 import {
   ConflictException,
   Controller,
@@ -106,6 +107,8 @@ export class OwnerAppointments {
             message: true,
             cancellationReason: true,
             appointmentRescheduleAsAppointment: lastChange,
+            guestName: true,
+            guestPhone: true,
             requester: { select: { fullName: true, phone: true } },
             listing: {
               select: {
@@ -131,6 +134,8 @@ export class OwnerAppointments {
           ({
             listing,
             requester,
+            guestName,
+            guestPhone,
             createdAt,
             appointmentRescheduleAsAppointment,
             ...r
@@ -145,9 +150,10 @@ export class OwnerAppointments {
               status === "PENDING"
                 ? viewingDeadline(createdAt, r.startAt)
                 : null,
-            name: requester.fullName,
+            guest: !requester,
+            name: requester?.fullName ?? guestName,
             phone: ["PENDING", "CONFIRMED"].includes(status)
-              ? requester.phone
+              ? (requester?.phone ?? guestPhone)
               : null,
             title: listing.title,
             slug: listing.slug,
@@ -176,7 +182,7 @@ export class OwnerAppointments {
     const confirm = input.action === "CONFIRM";
     return this.db.$transaction(async (tx) => {
       const [target] = await tx.$queryRaw<
-        { listingId: string; requesterId: string }[]
+        { listingId: string; requesterId: string | null }[]
       >`
  SELECT a."listingId",a."requesterId" FROM "Appointment" a
  JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
@@ -185,14 +191,16 @@ export class OwnerAppointments {
  FOR UPDATE OF u`;
       if (!target)
         throw new NotFoundException("Không tìm thấy yêu cầu xem phòng.");
-      const ids = [user.id, target.requesterId];
+      const ids = target.requesterId
+        ? [user.id, target.requesterId]
+        : [user.id];
       if (confirm) {
         await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
         await lockPeople(tx, user.id, target.requesterId);
         const [live] = await tx.$queryRaw<
           { expiresAt: Date }[]
         >`SELECT l."expiresAt" ${visible()} AND l.id=${target.listingId}::uuid`;
-        if (!live || live.expiresAt <= new Date())
+        if (!live)
           throw new ConflictException("Tin không còn nhận lịch xem phòng.");
       }
       const row = await tx.appointment.findUniqueOrThrow({
@@ -211,6 +219,20 @@ export class OwnerAppointments {
       )
         throw stale();
       if (confirm) {
+        if (row.guestPhone) {
+          await lockGuest(tx, row.guestPhone);
+          if (
+            await tx.appointment.findFirst({
+              where: {
+                guestPhone: row.guestPhone,
+                status: "CONFIRMED",
+                startAt: { lt: row.endAt },
+                endAt: { gt: row.startAt },
+              },
+            })
+          )
+            throw new ConflictException("Khách đã có lịch trùng giờ.");
+        }
         await ensureFree(tx, ids, row.startAt, row.endAt);
       }
       const now = new Date(),

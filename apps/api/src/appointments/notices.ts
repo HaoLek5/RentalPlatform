@@ -20,7 +20,7 @@ type Event = keyof typeof titles;
 type Row = {
   id: string;
   landlordId: string;
-  requesterId: string;
+  requesterId: string | null;
   startAt: Date;
   updatedAt: Date;
 };
@@ -36,7 +36,7 @@ function entries(row: Row, action: Event, actor?: string, proposed?: Date) {
     });
   const cancelled = ["CLOSED", "BLOCKED", "RENTED"].includes(action);
   return [row.landlordId, row.requesterId]
-    .filter((id) => id !== actor)
+    .filter((id): id is string => !!id && id !== actor)
     .map((userId) => ({
       userId,
       type: "APPOINTMENT" as const,
@@ -62,7 +62,7 @@ export async function notifyViewing(
   tx: Tx,
   id: string,
   action: Event,
-  actor: string,
+  actor: string | undefined,
   proposed?: Date,
 ) {
   const row = await tx.appointment.findUniqueOrThrow({ where: { id } });

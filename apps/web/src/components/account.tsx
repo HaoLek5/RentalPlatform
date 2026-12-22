@@ -106,13 +106,11 @@ export default function Account({ action }: { action: Action }) {
         const user = accept(response.data.data);
         const listing = new URLSearchParams(location.search).get("listing");
         router.replace(
-          listing && /^thue-[a-f0-9-]{36}$/.test(listing)
+          listing && /^share-[a-f0-9-]{36}$/.test(listing)
             ? "/tin/" + listing
-            : new URLSearchParams(location.search).get("favorites") === "1"
-              ? "/favorites"
-              : user.role === "ADMIN"
-                ? "/admin"
-                : "/account",
+            : user.role === "ADMIN"
+              ? "/admin"
+              : "/account",
         );
       } else if (reset) {
         forget();

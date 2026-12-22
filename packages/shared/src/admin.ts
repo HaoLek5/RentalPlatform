@@ -8,13 +8,9 @@ export const adminDashboard = z.object({
     suspended: count,
     deactivated: count,
   }),
-  listings: z.object({ published: count, blocked: count }),
-  reports: z.object({
-    pending: count,
-    investigating: count,
-    resolved: count,
-    dismissed: count,
-  }),
+  properties: count,
+  units: count,
+  contracts: count,
   logs: z.object({
     total: count,
     recent: z

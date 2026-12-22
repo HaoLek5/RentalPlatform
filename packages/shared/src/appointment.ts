@@ -152,6 +152,7 @@ export const ownerViewings = z.object({
       updatedAt: z.iso.datetime(),
       property: z.string(),
       unit: z.string(),
+      guest: z.boolean().optional(),
       name: z.string(),
       phone: z.string().nullable(),
       title: z.string(),
@@ -161,11 +162,18 @@ export const ownerViewings = z.object({
 });
 export type OwnerViewing = z.infer<typeof ownerViewings>["items"][number];
 export const myViewings = z.object({
-  items: z.array(
-    viewingReceipt.extend({ status, slug: z.string(), title: z.string() }),
-  ),
+  items: z.array(viewingReceipt.extend({ status, title: z.string() })),
   page: z.number(),
   total: z.number(),
   limit: z.number(),
 });
 export type ViewingSummary = z.infer<typeof myViewings>["items"][number];
+
+export const guestViewingInput = viewingInput.extend({
+  guestName: z.string().trim().min(2).max(100),
+  guestPhone: z
+    .string()
+    .max(25)
+    .transform((v) => v.replace(/[ .()-]/g, "").replace(/^\+84/, "0"))
+    .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại không hợp lệ.")),
+});

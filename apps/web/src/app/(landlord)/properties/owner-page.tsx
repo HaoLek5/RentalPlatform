@@ -52,11 +52,9 @@ export function OwnerPage({
           <Link href="/appointments" className="hover:underline">
             Lịch xem phòng
           </Link>
-          <Link href="/reviews" className="hover:underline">
-            Đánh giá
-          </Link>
+
           <Link href="/listings" className="hover:underline">
-            Tin cho thuê
+            Chia sẻ phòng
           </Link>
           <Link href="/residents" className="hover:underline">
             Cư dân

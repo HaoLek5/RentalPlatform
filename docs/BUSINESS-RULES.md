@@ -2,6 +2,32 @@
 
 Đối chiếu với [đặc tả](BUSINESS.md), [phiếu thiết kế Phase 2](phase-2.md) và [hướng dẫn nghiệm thu](../README.md). Các mã dưới đây là điểm tham chiếu khi mô tả lỗi hoặc viết kiểm thử.
 
+## Phase 15A · Quy tắc chuyển đổi
+
+[Phạm vi đã duyệt](BUSINESS.md) áp dụng cho các đợt mới. BR01–BR71 bên dưới là mốc kiểm thử 14F.
+
+- Giữ điều kiện phòng đủ khả năng cho thuê và kiểm tra lại khi khách mở đường dẫn, xem ảnh hoặc gửi lịch. Khi ký hợp đồng mới, ngừng nhận lịch và xử lý lịch liên quan theo quy tắc hiện có.
+- Gỡ tìm kiếm toàn sàn và đánh giá khỏi các luồng mới. Giữ thông báo vận hành, bảo trì, lịch hẹn và trả phòng. Kiểm tra các liên kết cũ trong thông báo trước khi gỡ màn hình.
+- Giữ hồ sơ cư dân độc lập với tài khoản đăng nhập. Phải kiểm tra quyền của đại diện khi duyệt khoản phải trả. Bảo toàn lịch sử hợp đồng, cọc, hóa đơn, giao dịch và quyết toán.
+
+### 15B · Quy tắc đã duyệt
+
+- Liên kết ngẫu nhiên cho một phòng. Tin cũ không còn truy cập được qua đường dẫn cũ. Chủ trọ chủ động cấp liên kết mới. Cập nhật nội dung giữ nguyên đường dẫn. Thu hồi rồi bật lại tạo đường dẫn khác. Không đặt hạn 30 ngày. Khi ký hợp đồng, xử lý lịch và đóng chia sẻ theo luồng hiện có.
+- Lịch có tài khoản hoặc có cả họ tên và số điện thoại khách. Chuẩn hóa đầu +84 về 0. Một số khách chỉ được có một lịch chờ hoặc đã xác nhận trên cùng tin. Hai lịch đã xác nhận của cùng số khách không được chồng giờ.
+- Chỉ hiển thị khu vực trước xác nhận. Tra cứu cần mã lịch và số điện thoại. Giới hạn tần suất gửi yêu cầu. Giữ khung giờ và thời hạn trả lời theo BR43 và các quy tắc lịch hẹn 14F.
+- Giữ dữ liệu đánh giá và báo cáo cũ. Chỉ xem xét xóa sau khi lưu trữ và duyệt migration riêng.
+
+**Thiết lập thử nghiệm để nghiệm thu** · 10 yêu cầu đặt và tra cứu gộp mỗi phút mỗi IP trên từng tiến trình API, tối đa 5 lịch mới mỗi giờ mỗi số khách. Số khách chưa xác minh bằng OTP. Khi đổi giờ khách vãng lai, chủ trọ liên hệ, hủy lịch và khách gửi lại. Lịch có tài khoản tiếp tục dùng đề xuất đổi giờ.
+
+### Chi tiết cần chốt trước khi triển khai từng luồng
+
+| Đợt | Quyết định còn mở | Hành vi cần đối chiếu |
+|---|---|---|
+| 15C | Chọn định dạng lưu trữ đánh giá và cách xác minh bản sao. | Giữ nguyên bản gốc trước khi có phương án được duyệt. |
+| 15C | Xử lý dữ liệu tin, ảnh, lịch, báo cáo và đánh giá cũ như thế nào? | Kiểm tra liên kết đến hợp đồng, lịch hẹn và nhật ký trước khi đề xuất migration. |
+| 15D | Cách ghi nhận đồng ý hoặc phản đối khi cư dân chưa có tài khoản? | Đối chiếu thủ tục duyệt chi phí bảo trì, trả phòng và quyết toán. |
+| 18–19 | Quy tắc ghi chi, tiền trả trước, lợi nhuận và quyền nhân viên với tiền, hồ sơ, báo cáo? | Tách tiền cọc khỏi doanh thu. Kiểm tra quyền theo từng khu và từng thao tác. |
+
 ## Đã triển khai đến 8C
 
 | Mã | Quy tắc | Trường hợp cần thử |

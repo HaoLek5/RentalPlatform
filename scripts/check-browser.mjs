@@ -37,21 +37,9 @@ async function check(role) {
   try {
     if (role === "public") {
       await page.goto(base);
-      const link = page
-        .locator('a[href^="/tin/phong-mau-vuon-xanh-a02"]')
-        .first();
-      await link.waitFor();
+      await page.getByRole("link", { name: "Tạo tài khoản" }).waitFor();
       await widths(page);
-      await link.click();
-      await page.waitForURL("**/tin/phong-mau-vuon-xanh-a02*");
-      await page
-        .getByRole("heading", { name: /Phòng mẫu A02/ })
-        .first()
-        .waitFor();
-      await page.waitForFunction(() =>
-        Array.from(document.images).some((i) => i.naturalWidth === 960),
-      );
-      await widths(page);
+      assert.equal(await page.locator('a[href^="/tin/"]').count(), 0);
       return;
     }
     const { email, password } = accounts[role];
@@ -66,8 +54,6 @@ async function check(role) {
       await heading.waitFor();
       await widths(page);
       for (const [target, url] of [
-        [/Tin đăng còn hạn/, "listings"],
-        [/Xem báo cáo/, "review-reports"],
         [/Xem nhật ký/, "audit-logs"],
         [/hoạt động ·/, "users"],
       ]) {
@@ -82,6 +68,37 @@ async function check(role) {
         await heading.waitFor();
       }
     } else {
+      if (role === "landlord") {
+        await page.goto(base + "/listings");
+        await page.getByRole("button", { name: /A02/ }).first().click();
+        const link = page
+          .getByRole("link", { name: "Xem trang phòng" })
+          .first();
+        const activate = page.getByRole("button", {
+          name: "Tạo liên kết riêng",
+        });
+        await link.or(activate).first().waitFor();
+        if (await activate.isVisible()) {
+          console.log(
+            "A02 chưa bật liên kết. Kiểm tra quyền riêng tư của mẫu cũ.",
+          );
+          assert.equal(await link.count(), 0);
+        } else {
+          const guest = await browser.newPage({
+            viewport: { width: 375, height: 840 },
+          });
+          try {
+            await guest.goto(base + (await link.getAttribute("href")));
+            await guest
+              .getByRole("heading", { name: /Phòng mẫu A02/ })
+              .first()
+              .waitFor();
+            await widths(guest);
+          } finally {
+            await guest.close();
+          }
+        }
+      }
       for (const [path, match] of role === "landlord"
         ? [
             ["dashboard", "Sửa vòi nước"],

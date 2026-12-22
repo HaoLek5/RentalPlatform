@@ -77,7 +77,7 @@ export function UnitDialog({ initial, parent, close, refresh, saved }: Props) {
             className="mx-5 inline-flex rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white"
             href={"/listings?unit=" + panel.room.id}
           >
-            Quản lý tin cho thuê
+            Chia sẻ phòng
           </Link>
           <AssetPanel
             endpoint={"/units/" + panel.room.id}

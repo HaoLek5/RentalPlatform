@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 // Standalone fixtures for the dedicated sample cluster only.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -103,7 +104,7 @@ async function seed() {
           unitId: free.id,
           status: "PUBLISHED",
           title: "Phòng mẫu A02 có cửa sổ và chỗ để xe",
-          slug: "phong-mau-vuon-xanh-a02",
+          slug: "share-" + randomUUID(),
           description:
             "Phòng mẫu diện tích 24 m², có cửa sổ, chỗ để xe và lối đi riêng. Dữ liệu chỉ dùng để nghiệm thu.",
           askingRent: rent,
@@ -111,7 +112,7 @@ async function seed() {
           availableFrom: day,
           feeSnapshot: [],
           publishedAt: now,
-          expiresAt: new Date(+now + 30 * 86400000),
+          expiresAt: null,
         },
       });
       const resident = await tx.resident.create({
@@ -240,31 +241,7 @@ async function seed() {
             },
           });
       }
-      const review = await tx.review.create({
-        data: {
-          authorId: tenant.id,
-          propertyId: property.id,
-          contractMemberId: member.id,
-          status: "PUBLISHED",
-          verifiedAt: now,
-          verifiedStayDays: Math.floor((day - month(-2)) / 86400000),
-          content:
-            "Phòng thoáng, có chỗ để xe. Wi-Fi đôi lúc chậm vào buổi tối.",
-          overallRating: 4,
-          landlordRating: 5,
-          securityRating: 4,
-          wifiRating: 3,
-          utilityTransparencyRating: 5,
-        },
-      });
-      await tx.report.create({
-        data: {
-          reporterId: owner.id,
-          reviewId: review.id,
-          reason: "OTHER",
-          description: "Báo cáo mẫu để thử luồng kiểm duyệt đánh giá.",
-        },
-      });
+
       await tx.maintenanceRequest.create({
         data: {
           reportedById: tenant.id,
@@ -295,10 +272,9 @@ try {
   // Backfill the original 14E sample only when it has no media of its own.
   const ad = await db.listing.findFirst({
     where: {
-      slug: "phong-mau-vuon-xanh-a02",
       createdBy: { email: "landlord@sample.test" },
       listingMediaAsListing: { none: {} },
-      unit: { unitMediaAsUnit: { none: {} } },
+      unit: { code: "A02", unitMediaAsUnit: { none: {} } },
     },
   });
   if (ad)

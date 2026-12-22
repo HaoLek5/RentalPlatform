@@ -38,7 +38,7 @@ export function ViewingActions({
   owner = false,
   refresh,
 }: {
-  row: Item;
+  row: Item & { guest?: boolean };
   owner?: boolean;
   refresh: (message: string) => Promise<void>;
 }) {
@@ -144,7 +144,9 @@ export function ViewingActions({
               </>
             )
           ) : (
-            (owner || row.status === "CONFIRMED") && option("PROPOSE")
+            !row.guest &&
+            (owner || row.status === "CONFIRMED") &&
+            option("PROPOSE")
           )}
           {option("CANCEL")}
         </div>

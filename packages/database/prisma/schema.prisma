@@ -805,8 +805,10 @@ model Appointment {
   id                                 String                  @id @default(uuid()) @db.Uuid
   listingId                          String                  @db.Uuid
   listing                            Listing                 @relation("Appointment_listing", fields: [listingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  requesterId                        String                  @db.Uuid
-  requester                          User                    @relation("Appointment_requester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  requesterId                        String?                 @db.Uuid
+  requester                          User?                   @relation("Appointment_requester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  guestName                          String?
+  guestPhone                         String?
   landlordId                         String                  @db.Uuid
   landlord                           User                    @relation("Appointment_landlord", fields: [landlordId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   startAt                            DateTime                @db.Timestamptz(3)

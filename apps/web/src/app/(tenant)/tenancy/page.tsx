@@ -1,7 +1,7 @@
 "use client";
 import { RepairCosts } from "@/components/repair-costs";
 import { TenantReadings } from "./tenant-readings";
-import { ReviewEligibilityPanel } from "./review-eligibility";
+
 import { Maintenance } from "./maintenance";
 import { TenantInvoices } from "@/components/payments";
 import { FormerSettlements } from "@/components/settlement";
@@ -148,7 +148,7 @@ function Home() {
           </section>
         ))
       )}
-      {query.data && !query.error && <ReviewEligibilityPanel />}
+
       <FormerSettlements />
       <TenantInvoices />
     </>

@@ -40,11 +40,7 @@ import { AuthModule } from "../auth/auth.module";
 import { AccessGuard } from "../auth/access.guard";
 import type { Principal } from "../auth/session.service";
 import { parseInput } from "../parse-input";
-import { ModerationService } from "./moderation.service";
-import { moderationFilter, moderationInput } from "@rent/shared";
-import { ReviewReports } from "../reviews/review-reports";
-import { ReviewsModule } from "../reviews/reviews.module";
-import { reportPage, reportDecision } from "@rent/shared";
+
 import { AdminService } from "./admin.service";
 
 type Authorized = { user: Principal };
@@ -90,59 +86,8 @@ class AdminController {
   async overview() {
     return { data: await this.admin.dashboard() };
   }
-  @Get("review-reports")
-  @Header("Cache-Control", "private, no-store")
-  @ApiOperation({ summary: "Danh sách báo cáo đánh giá chờ xử lý" })
-  async reportsList(@Query() query: unknown) {
-    return {
-      data: await this.reports.list(parseInput(reportPage, query).page),
-    };
-  }
-  @Patch("review-reports/:id")
-  @bodySchema(reportDecision)
-  @ApiOperation({ summary: "Giữ hoặc ẩn đánh giá bị báo cáo" })
-  async decision(
-    @Req() { user }: Authorized,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-  ) {
-    return {
-      data: await this.reports.decide(
-        user.id,
-        id,
-        parseInput(reportDecision, body),
-      ),
-    };
-  }
-  @Get("listings")
-  @ApiOperation({ summary: "Tin đang đăng và tin đã khóa" })
-  @Header("Cache-Control", "private, no-store")
-  async listings(@Query() query: unknown) {
-    return {
-      data: await this.moderation.list(parseInput(moderationFilter, query)),
-    };
-  }
-  @Patch("listings/:id")
-  @bodySchema(moderationInput)
-  @ApiOperation({ summary: "Khóa hoặc gỡ khóa tin, ghi lý do vào nhật ký" })
-  async moderate(
-    @Req() { user }: Authorized,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() input: unknown,
-  ) {
-    return {
-      data: await this.moderation.change(
-        user.id,
-        id,
-        parseInput(moderationInput, input),
-      ),
-    };
-  }
-  constructor(
-    private admin: AdminService,
-    private moderation: ModerationService,
-    private reports: ReviewReports,
-  ) {}
+
+  constructor(private admin: AdminService) {}
   @Get("master-options")
   @ApiOperation({ summary: "Danh mục theo nhóm và trạng thái" })
   @ApiQuery({ name: "group", enum: optionGroups.options, required: false })
@@ -225,8 +170,8 @@ class AdminController {
   }
 }
 @Module({
-  imports: [ReviewsModule, DatabaseModule, AuthModule],
+  imports: [DatabaseModule, AuthModule],
   controllers: [AdminController, CatalogController],
-  providers: [AdminGuard, AdminService, ModerationService],
+  providers: [AdminGuard, AdminService],
 })
 export class AdminModule {}

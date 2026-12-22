@@ -23,7 +23,14 @@ export const unitSelect = {
     where: { status: { in: ["ACTIVE", "SCHEDULED"] } },
     select: { status: true },
   },
-  listingAsUnit: { where: { status: "PUBLISHED" }, select: { id: true } },
+  listingAsUnit: {
+    where: {
+      status: "PUBLISHED",
+      slug: { startsWith: "share-" },
+      expiresAt: null,
+    },
+    select: { id: true },
+  },
 } satisfies Prisma.UnitSelect;
 
 type Row = Prisma.UnitGetPayload<{ select: typeof unitSelect }>;
@@ -109,7 +116,7 @@ export async function touch(tx: Tx, parent: { id: string; updatedAt: Date }) {
 }
 export async function log(
   tx: Tx,
-  actorId: string,
+  actorId: string | null,
   entityId: string,
   action: string,
   afterData: Prisma.InputJsonObject,

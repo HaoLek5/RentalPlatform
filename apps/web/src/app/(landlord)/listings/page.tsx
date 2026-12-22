@@ -23,8 +23,7 @@ const current = (r: ListingUnit) =>
     ["DRAFT", "PAUSED", "PUBLISHED", "BLOCKED"].includes(l.status),
   ) ?? r.listings.find((l) => l.status === "EXPIRED");
 const date = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
-const stamp = (s: string) =>
-  new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+
 function Photo({
   room,
   photo,
@@ -76,13 +75,21 @@ function Status({ item }: { item?: ListingRow }) {
           : "bg-stone-100 text-stone-700")
       }
     >
-      {item ? listingStatuses[item.status] : "Chưa đăng"}
+      {!item
+        ? "Chưa chia sẻ"
+        : item.status === "PUBLISHED"
+          ? item.slug.startsWith("share-") && !item.expiresAt
+            ? "Đang chia sẻ"
+            : "Liên kết cũ đã tắt"
+          : listingStatuses[item.status]}
     </span>
   );
 }
 function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
   const listing = current(r);
   const live = listing?.status === "PUBLISHED";
+  const shared =
+    live && !listing.expiresAt && listing.slug.startsWith("share-");
   const [images, select] = useState(
     (listing?.photos ?? []).filter((id) => r.photos.some((m) => m.id === id)),
   );
@@ -101,8 +108,8 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
         ["listing-feedback", owner, r.id],
         {
           SAVE: "Đã lưu nội dung.",
-          PUBLISH: "Đã cập nhật tin đăng.",
-          PAUSE: "Đã tạm dừng tin.",
+          PUBLISH: "Đã cập nhật trang phòng.",
+          PAUSE: "Đã thu hồi liên kết.",
           CLOSE: "Đã đóng tin và lưu lịch sử.",
         }[data.action],
       );
@@ -143,7 +150,35 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
           Lý do khóa · {listing.moderationReason}
         </p>
       )}
-      {listing?.expiresAt && <p>Hạn tin · {stamp(listing.expiresAt)}</p>}
+      {shared ? (
+        <div className="flex flex-wrap gap-4">
+          <Link className="underline" href={"/tin/" + listing.slug}>
+            Xem trang phòng
+          </Link>
+          <button
+            type="button"
+            className={secondary}
+            onClick={async () => {
+              const url = location.origin + "/tin/" + listing.slug;
+              try {
+                await navigator.clipboard.writeText(url);
+                cache.setQueryData(
+                  ["listing-feedback", owner, r.id],
+                  "Đã sao chép liên kết.",
+                );
+              } catch {
+                window.prompt("Sao chép liên kết", url);
+              }
+            }}
+          >
+            Sao chép liên kết
+          </button>
+        </div>
+      ) : (
+        live && (
+          <p>Liên kết cũ đã tắt. Hãy tạo liên kết riêng để gửi cho khách.</p>
+        )
+      )}
       <form
         className="grid min-w-0 gap-4"
         onChange={reset}
@@ -174,7 +209,7 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
             return;
           }
           if (action === "PUBLISH" && images.length < 3) {
-            warn("Chọn ít nhất 3 ảnh để đăng tin.");
+            warn("Chọn ít nhất 3 ảnh để chia sẻ.");
             return;
           }
           change.mutate(parsed.data);
@@ -186,7 +221,7 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
             disabled={change.isPending}
           >
             <label>
-              Tiêu đề tin
+              Tiêu đề trang phòng
               <input
                 className={field}
                 name="title"
@@ -252,11 +287,11 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
               />
             </label>
             <p className="text-xs text-stone-600">
-              Nội dung và ảnh đã chọn sẽ được công khai. Tránh ghi số điện
+              Ai có liên kết cũng xem được nội dung và ảnh. Tránh ghi số điện
               thoại, địa chỉ chính xác hoặc thông tin cư dân.
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>Ảnh tin đăng · Đã chọn {images.length}</strong>
+              <strong>Ảnh chia sẻ · Đã chọn {images.length}</strong>
               <Link
                 className="underline"
                 href={"/properties/" + r.propertyId + "/units"}
@@ -320,7 +355,7 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
                 <div className="min-w-0">
                   <small>Xem trước</small>
                   <p className="break-words font-semibold">
-                    {title || "Tiêu đề tin"}
+                    {title || "Tiêu đề trang phòng"}
                   </p>
                   <p className="break-all font-bold text-emerald-800">
                     {/^\d{1,18}$/.test(price) ? vnd(price) : "—"} / tháng
@@ -329,8 +364,8 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
               </div>
             )}
             <p className="text-stone-600">
-              Tin có hiệu lực 30 ngày. Chỉnh sửa và tạm dừng không làm tăng thời
-              hạn.
+              Liên kết có hiệu lực đến khi bạn thu hồi hoặc phòng được thuê. Bật
+              lại sẽ tạo liên kết mới.
             </p>
             <div className="flex flex-wrap gap-2">
               {!live && (
@@ -339,13 +374,7 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
                 </button>
               )}
               <Button value="PUBLISH">
-                {live
-                  ? "Cập nhật tin"
-                  : listing?.status === "EXPIRED"
-                    ? "Gia hạn và đăng lại"
-                    : listing?.status === "PAUSED"
-                      ? "Đăng lại"
-                      : "Đăng tin"}
+                {shared ? "Cập nhật trang phòng" : "Tạo liên kết riêng"}
               </Button>
             </div>
           </fieldset>
@@ -373,7 +402,7 @@ function Edit({ room: r, owner }: { room: ListingUnit; owner: string }) {
                   })
                 }
               >
-                Tạm dừng tin
+                Thu hồi liên kết
               </button>
             )}
             {closing ? (
@@ -461,7 +490,7 @@ function Dashboard({ owner }: { owner: string }) {
   return (
     <section className="grid min-w-0 gap-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Tin cho thuê</h1>
+        <h1 className="text-2xl font-bold">Chia sẻ phòng</h1>
         <button
           className={secondary}
           disabled={q.isFetching}

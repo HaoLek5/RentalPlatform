@@ -10,6 +10,7 @@ import {
   type ViewingState,
 } from "@rent/shared";
 import {
+  api,
   authenticated,
   errorText,
   SessionExpired,
@@ -161,12 +162,7 @@ export function Booking({ slug, title }: { slug: string; title: string }) {
           {busy && !data ? (
             <p role="status">Đang kiểm tra lịch…</p>
           ) : login ? (
-            <Link
-              className={button}
-              href={"/login?listing=" + encodeURIComponent(slug)}
-            >
-              Đăng nhập để đặt lịch
-            </Link>
+            <GuestBooking slug={slug} />
           ) : !data ? (
             <button
               type="button"
@@ -299,5 +295,120 @@ export function Booking({ slug, title }: { slug: string; title: string }) {
         </div>
       </dialog>
     </>
+  );
+}
+
+function GuestBooking({ slug }: { slug: string }) {
+  const [slots] = useState(() => viewingSlots(Date.now()));
+  const [date, pick] = useState(slots[0].day);
+  const [id, save] = useState("");
+  const [error, warn] = useState("");
+  const [busy, wait] = useState(false);
+  if (id)
+    return (
+      <div role="status" className="grid gap-3 rounded-xl bg-emerald-50 p-4">
+        <strong>Đang chờ chủ trọ xác nhận</strong>
+        <p>Lưu mã lịch để tra cứu cùng số điện thoại của bạn.</p>
+        <code className="select-all break-all">{id}</code>
+        <Link className={button} href={"/tra-lich#" + id}>
+          Tra lịch xem phòng
+        </Link>
+      </div>
+    );
+  return (
+    <form
+      className="grid min-w-0 gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const data = Object.fromEntries(new FormData(e.currentTarget));
+        wait(true);
+        warn("");
+        try {
+          const result = await api.post(
+            "/guest-viewings/" + encodeURIComponent(slug),
+            data,
+          );
+          save(viewingReceipt.parse(result.data.data).id);
+        } catch (e) {
+          warn(errorText(e));
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      <label>
+        Họ và tên
+        <input
+          autoComplete="name"
+          className={field}
+          name="guestName"
+          required
+          minLength={2}
+          maxLength={100}
+        />
+      </label>
+      <label>
+        Số điện thoại
+        <input
+          type="tel"
+          autoComplete="tel"
+          className={field}
+          name="guestPhone"
+          required
+          maxLength={25}
+        />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          Ngày xem
+          <select
+            className={field}
+            value={date}
+            onChange={(e) => pick(e.target.value)}
+          >
+            {[...new Set(slots.map((s) => s.day))].map((d) => (
+              <option key={d} value={d}>
+                {d.split("-").reverse().join("/")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Giờ Việt Nam
+          <select className={field} key={date} name="startAt">
+            {slots
+              .filter((s) => s.day === date)
+              .map((s) => (
+                <option key={s.startAt} value={s.startAt}>
+                  {s.time}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <label>
+        Lời nhắn (tùy chọn)
+        <textarea name="message" maxLength={500} className={field} />
+      </label>
+      <p>
+        Chủ trọ sẽ nhận thông tin liên hệ của bạn. Địa chỉ cụ thể hiện khi chủ
+        trọ xác nhận.
+      </p>
+      {error && (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      )}
+      <button className={button} disabled={busy}>
+        Gửi yêu cầu xem phòng
+      </button>
+      <Link
+        className="text-center underline"
+        href={"/login?listing=" + encodeURIComponent(slug)}
+      >
+        Đặt bằng tài khoản
+      </Link>
+    </form>
   );
 }

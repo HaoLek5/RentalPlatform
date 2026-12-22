@@ -41,8 +41,7 @@ export function Overview({ open }: { open: (section: string) => void }) {
         Đang tổng hợp…
       </p>
     );
-  const { users, listings, reports, logs, asOf } = q.data;
-  const queue = reports.pending + reports.investigating;
+  const { users, properties, units, contracts, logs, asOf } = q.data;
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -77,25 +76,22 @@ export function Overview({ open }: { open: (section: string) => void }) {
           },
           {
             icon: Newspaper,
-            title: "Tin đăng còn hạn",
-            value: listings.published,
-            note: number(listings.blocked) + " tin bị khóa",
-            section: "Tin đăng",
+            title: "Khu trọ",
+            value: properties,
+            note: number(units) + " phòng đang quản lý",
+            section: "properties",
           },
           {
             icon: Flag,
-            title: "Báo cáo đánh giá cần xử lý",
-            value: queue,
-            note:
-              number(reports.pending) +
-              " chờ xử lý · " +
-              number(reports.investigating) +
-              " đang xem xét",
-            section: "Đánh giá",
+            title: "Hợp đồng đang hiệu lực",
+            value: contracts,
+            note: "Toàn hệ thống",
+            section: "contracts",
           },
         ].map(({ icon: Icon, title, value, note, section }) => (
           <button
             key={section}
+            disabled={section !== "Người dùng"}
             onClick={() => open(section)}
             className="flex min-w-0 flex-col gap-2 rounded-xl border p-4 text-left hover:border-emerald-700"
           >
@@ -106,32 +102,16 @@ export function Overview({ open }: { open: (section: string) => void }) {
                 aria-hidden
               />
               {title}
-              <ArrowUpRight
-                className="ml-auto shrink-0"
-                size={16}
-                aria-hidden
-              />
+              {section === "Người dùng" && (
+                <ArrowUpRight size={16} aria-hidden />
+              )}
             </span>
             <strong className="text-3xl tabular-nums">{number(value)}</strong>
             <span className="text-xs text-stone-600">{note}</span>
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-950 p-5 text-white">
-        <div>
-          <h3 className="font-semibold">Kiểm duyệt đánh giá</h3>
-          <p className="mt-1 text-sm text-emerald-100">
-            {number(reports.resolved)} báo cáo đã xử lý ·{" "}
-            {number(reports.dismissed)} đã bác bỏ
-          </p>
-        </div>
-        <button
-          className="rounded-lg bg-white px-3 py-2 font-semibold text-emerald-950"
-          onClick={() => open("Đánh giá")}
-        >
-          Xem báo cáo ({queue})
-        </button>
-      </div>
+
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-bold">

@@ -2,13 +2,54 @@
 
 [Tiến độ](ROADMAP.md) · [Quy tắc và ngoại lệ](BUSINESS-RULES.md) · [Kiến trúc](ARCHITECTURE.md)
 
-## Mục tiêu và ranh giới
+## Phạm vi SaaS đã duyệt ngày 22/12/2026
 
-RentalPlatform kết nối trực tiếp chủ nhà với người đi thuê, ưu tiên sinh viên và người đi làm. Sản phẩm hỗ trợ phòng trọ, chung cư mini, căn hộ và nhà nguyên căn cho thuê. Một phòng thực tế là đầu mối để quản lý người ở, chi phí và khả năng cho thuê. Mua bán bất động sản nằm ngoài MVP.
+RentalPlatform giúp chủ trọ quản lý từng khu từ lúc nhận khách đến khi trả phòng. Trong kỳ thu tiền, chủ trọ chọn khu, nhập chỉ số, kiểm tra hóa đơn, ghi nhận khoản đã thu và đối chiếu số còn nợ. Cư dân có thể sử dụng cổng tự phục vụ. Mua bán bất động sản nằm ngoài phạm vi.
 
-Chủ trọ cần biết phòng nào còn trống, ai đang ở, đã thu bao nhiêu và còn thiếu bao nhiêu. Cư dân cần kiểm tra giá, chỉ số, kỳ tính tiền và kết quả đối chiếu. Người tìm thuê cần tin còn hiệu lực và đánh giá từ người từng ở.
+### 14 lựa chọn A
 
-## Ai được làm gì?
+| Mã | Quyết định | Tác động đến sản phẩm |
+|---|---|---|
+| 01 | Bỏ Marketplace | Gỡ danh sách tìm phòng toàn hệ thống, tìm gần trường, yêu thích và kiểm duyệt tin toàn sàn. |
+| 02 | Chia sẻ từng phòng | Chủ trọ chọn phòng đủ điều kiện và gửi đường dẫn riêng có thông tin, ảnh và giá của phòng đó. |
+| 03 | Giữ lịch hẹn | Khách đề nghị lịch từ đường dẫn. Chủ trọ quản lý lịch theo phòng. |
+| 04 | Bỏ đánh giá | Gỡ chấm điểm, bình luận đánh giá, phản hồi, báo cáo vi phạm đánh giá và các thống kê liên quan. |
+| 05 | Cổng cư dân tùy chọn | Chủ trọ tạo hồ sơ khách và quản lý việc thuê kể cả khi khách chưa đăng ký. Cư dân có tài khoản liên kết được tự phục vụ theo quyền. |
+| 06 | Nhân viên theo khu | Chủ trọ phân công nhân viên theo khu. Phạm vi thao tác cần được kiểm tra tại API. |
+| 07 | Bốn loại hình cho thuê | Phòng trọ, chung cư mini, căn hộ và nhà nguyên căn. |
+| 08 | Thu chi vận hành | Theo dõi cả chi phí vận hành. Tách doanh thu, tiền thực thu, công nợ và cọc khi tính kết quả kinh doanh. |
+| 09 | Trang chủ giới thiệu SaaS | Giới thiệu tính năng quản lý, dẫn đến đăng nhập và đăng ký. |
+| 10 | Khả năng mở rộng thuê bao | Dự trù quản lý gói. Giá, hạn mức và cách thu phí sẽ được duyệt riêng. |
+| 11 | Kế thừa dữ liệu | Dùng lại PostgreSQL và Prisma. Trình duyệt thay đổi schema, kế hoạch chuyển dữ liệu và khôi phục trước khi áp dụng migration. |
+| 12 | Giữ kiến trúc | Modular Monolith, monorepo pnpm và Turborepo, NestJS REST API, Next.js và thư viện dùng chung. |
+| 13 | Ưu tiên điện thoại | Tối ưu thao tác ghi chỉ số, thu tiền và tra cứu phòng trên màn hình nhỏ. Dùng thanh điều hướng bên trên desktop. |
+| 14 | Nhánh tái cấu trúc | Phát triển trên `refactor/saas-management`, lấy [14F](https://github.com/HaoLek5/RentalPlatform/commit/1649c18afb2e5cc11e41db37e9e5d0f20861e530) làm mốc đối chiếu. |
+
+### Chia sẻ và xem phòng · 15B
+
+Chủ trọ mở chi tiết phòng, chọn **Chia sẻ phòng**, kiểm tra ảnh, giá, ngày nhận và tạo liên kết riêng. Ai có liên kết đều xem được nội dung nên chủ trọ cần tránh đưa địa chỉ cụ thể, số điện thoại và giấy tờ vào ảnh hoặc mô tả. Khách xem khu vực, chọn giờ và gửi họ tên, số điện thoại. Tài khoản đã đăng nhập vẫn có thể dùng lịch cá nhân.
+
+Khách lưu mã lịch, vào **Tra lịch xem phòng** và nhập mã cùng số điện thoại. Chủ trọ xác nhận hoặc từ chối trong **Lịch hẹn**. Khách chỉ thấy địa chỉ cụ thể khi lịch được xác nhận và chưa kết thúc. Chủ trọ liên hệ trực tiếp với khách nếu cần thay đổi. Xem [quy tắc 15B](BUSINESS-RULES.md).
+
+### Phạm vi giao diện mới
+
+- Chủ trọ vào Tổng quan, Nhà và phòng, Khách thuê, Hợp đồng, Điện nước và dịch vụ, Tài chính, Bảo trì, Lịch hẹn và Cài đặt. Đặt thao tác chia sẻ tại chi tiết phòng.
+- Cư dân đã liên kết xem phòng, hợp đồng, chỉ số, hóa đơn, lịch sử thanh toán, bảo trì và trả phòng theo quyền hiện có.
+- Nhân viên chỉ thao tác trong khu được phân công. Admin quản trị nền tảng, tài khoản, danh mục và nhật ký.
+- Khách nhận đường dẫn xem một phòng và đề nghị lịch. Xem [các quyết định chi tiết còn mở](BUSINESS-RULES.md) trước khi thay đổi xác thực.
+
+## Đối chiếu với phiên bản 14F
+
+| Luồng 14F | Hướng xử lý |
+|---|---|
+| UC01–UC17, UC40–UC44 | Giữ nghiệp vụ vận hành. Rà soát các bước cần cư dân xác nhận. |
+| UC18, UC20, UC24–UC31 | Chuyển điểm bắt đầu sang đường dẫn riêng của từng phòng. |
+| UC19, UC21–UC23, UC32–UC38 | Loại khỏi sản phẩm mới. |
+| UC39, UC45–UC46 | Tinh gọn thông báo, quản trị và dữ liệu nghiệm thu theo phạm vi mới. |
+
+Các bảng và ví dụ bên dưới ghi lại hành vi đã triển khai đến 14F. Dùng 14 quyết định phía trên khi xác định phạm vi phát triển tiếp.
+
+### Quyền tại mốc 14F
 
 | Người dùng | Tác vụ | Giới hạn |
 |---|---|---|

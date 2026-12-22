@@ -357,7 +357,7 @@ function RoomCard({
         >
           {o.occupied ? "Đang thuê" : "Đang trống"}
           {o.scheduled && " · Sắp nhận phòng"}
-          {o.published && " · Đang đăng tin"}
+          {o.published && " · Đang chia sẻ"}
         </span>
         <span className="mt-auto flex w-full items-center justify-between gap-1 border-t border-stone-100 pt-4 font-semibold">
           <span className="wrap-anywhere">{vnd(o.suggestedRent)} / tháng</span>

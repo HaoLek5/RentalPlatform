@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Body,
   ConflictException,
   Controller,
@@ -18,11 +19,13 @@ import { z } from "zod";
 import { Prisma } from "@rent/database";
 import {
   viewingInput,
+  guestViewingInput,
   viewingDuration,
   viewingSlots,
   viewingDeadline,
   responseWindow,
 } from "@rent/shared";
+import { lockGuest } from "./changes";
 import { changeView, lastChange } from "./changes";
 import { CalendarController } from "./calendar.controller";
 import { ChangeController } from "./change.controller";
@@ -39,7 +42,7 @@ import { visible } from "../listings/visibility";
 import { log, type Tx } from "../properties/unit-store";
 
 type Actor = { user: Principal };
-type Target = { id: string; landlordId: string; expiresAt: Date };
+type Target = { id: string; landlordId: string };
 const duplicate = () =>
   new ConflictException({
     reason: "ACTIVE_APPOINTMENT",
@@ -67,14 +70,20 @@ function receipt(a: {
       a.status === "PENDING" ? viewingDeadline(a.createdAt, a.startAt) : null,
   };
 }
-async function context(tx: Tx, user: Principal, slug: string, write: boolean) {
-  if (user.role !== "USER")
+async function context(
+  tx: Tx,
+  user: Principal | null,
+  slug: string,
+  write: boolean,
+) {
+  if (user && user.role !== "USER")
     throw new ForbiddenException("Chỉ tài khoản người dùng có thể đặt lịch.");
   const [target] = await tx.$queryRaw<
     Target[]
-  >`SELECT l.id,p."ownerId" AS "landlordId",l."expiresAt" ${visible()} AND l.slug=${slug} ${write ? Prisma.sql`FOR UPDATE OF l` : Prisma.empty}`;
-  if (!target || target.expiresAt <= new Date())
+  >`SELECT l.id,p."ownerId" AS "landlordId" ${visible()} AND l.slug=${slug} ${write ? Prisma.sql`FOR UPDATE OF l` : Prisma.empty}`;
+  if (!target)
     throw new NotFoundException("Tin không còn nhận lịch xem phòng.");
+  if (!user) return { target, hasPhone: true };
   if (target.landlordId === user.id)
     throw new ForbiddenException(
       "Bạn không thể đặt lịch xem phòng của chính mình.",
@@ -131,7 +140,7 @@ class AppointmentsController {
                 ...receipt(current),
                 change: changeView(
                   current.appointmentRescheduleAsAppointment[0],
-                  user.id,
+                  user?.id ?? null,
                   current,
                 ),
               }
@@ -154,102 +163,222 @@ class AppointmentsController {
     @Param("slug") slug: string,
     @Body() raw: unknown,
   ) {
-    const input = parseInput(viewingInput, raw);
-    try {
-      return await this.db.$transaction(async (tx) => {
-        const { target, hasPhone } = await context(tx, user, slug, true);
-        if (!hasPhone)
-          throw new BadRequestException({
-            reason: "PHONE_REQUIRED",
-            message:
-              "Hãy bổ sung số điện thoại trong hồ sơ trước khi đặt lịch.",
-          });
-        const now = new Date();
-        if (!viewingSlots(+now).some((s) => s.startAt === input.startAt))
-          throw new BadRequestException(
-            "Chọn giờ bắt đầu từ 07:00 đến 20:30, cách nhau 30 phút, trước ít nhất 2 giờ và tối đa 14 ngày.",
-          );
-        const startAt = new Date(input.startAt),
-          endAt = new Date(+startAt + viewingDuration);
-        const pair = { listingId: target.id, requesterId: user.id };
-        const old = await tx.appointment.findFirst({
-          where: { ...pair, status: { in: ["PENDING", "CONFIRMED"] } },
-        });
-        if (old) {
-          if (
-            old.status === "CONFIRMED" ||
-            viewingDeadline(old.createdAt, old.startAt) > now
-          )
-            throw duplicate();
-          const changed = await tx.appointment.updateMany({
-            where: { id: old.id, status: "PENDING", updatedAt: old.updatedAt },
-            data: { status: "EXPIRED" },
-          });
-          if (!changed.count) throw duplicate();
-          await expireProposals(tx, old.id, now);
-          await log(
-            tx,
-            user.id,
-            old.id,
-            "APPOINTMENT_EXPIRE",
-            { status: "EXPIRED" },
-            "Appointment",
-          );
-        }
-        const ids = [user.id, target.landlordId];
-        const conflict = await tx.appointment.findFirst({
-          where: {
-            status: "CONFIRMED",
-            startAt: { lt: endAt },
-            endAt: { gt: startAt },
-            OR: [{ landlordId: { in: ids } }, { requesterId: { in: ids } }],
+    return book(this.db, slug, parseInput(viewingInput, raw), user);
+  }
+}
+@Controller("guest-viewings")
+class GuestViewings {
+  constructor(private db: Database) {}
+  private requests = new Map<string, number[]>();
+  private limit(ip: string) {
+    const now = Date.now();
+    for (const [key, items] of this.requests)
+      if (items[items.length - 1] <= now - 60000) this.requests.delete(key);
+    const recent = (this.requests.get(ip) ?? []).filter((t) => t > now - 60000);
+    if (recent.length >= 10 || this.requests.size >= 10000)
+      throw new HttpException("Vui lòng thử lại sau một phút.", 429);
+    this.requests.set(ip, [...recent, now]);
+  }
+  @Post(":slug")
+  @ApiOperation({ summary: "Khách gửi lịch xem phòng bằng liên kết riêng" })
+  @ApiBody({
+    schema: z.toJSONSchema(guestViewingInput, {
+      io: "input",
+      target: "draft-7",
+    }) as object,
+  })
+  @Header("Cache-Control", "private, no-store")
+  request(
+    @Req() req: { ip: string },
+    @Param("slug") slug: string,
+    @Body() raw: unknown,
+  ) {
+    this.limit(req.ip);
+    const input = parseInput(guestViewingInput, raw);
+    return book(this.db, slug, input, null, {
+      guestName: input.guestName,
+      guestPhone: input.guestPhone,
+    });
+  }
+  @Post("receipt/:id")
+  @ApiOperation({ summary: "Tra cứu bằng mã lịch và số điện thoại khách" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["guestPhone"],
+      properties: { guestPhone: { type: "string" } },
+    },
+  })
+  @Header("Cache-Control", "private, no-store")
+  async lookup(
+    @Req() req: { ip: string },
+    @Param("id") id: string,
+    @Body() raw: unknown,
+  ) {
+    this.limit(req.ip);
+    const query = parseInput(guestViewingInput.pick({ guestPhone: true }), raw);
+    const row = await this.db.appointment.findFirst({
+      where: { id: parseInput(z.uuid(), id), ...query, requesterId: null },
+      select: {
+        status: true,
+        startAt: true,
+        endAt: true,
+        createdAt: true,
+        listing: {
+          select: {
+            status: true,
+            unit: { select: { property: { select: { addressLine: true } } } },
           },
-          select: { id: true },
-        });
-        if (conflict)
-          throw new ConflictException(
-            "Khung giờ đã có lịch xác nhận. Hãy chọn giờ khác.",
+        },
+      },
+    });
+    if (!row) throw new NotFoundException("Không tìm thấy lịch.");
+    const status =
+      row.status === "PENDING" &&
+      viewingDeadline(row.createdAt, row.startAt) <= new Date()
+        ? "EXPIRED"
+        : row.status;
+    return {
+      data: {
+        status,
+        startAt: row.startAt,
+        address:
+          status === "CONFIRMED" &&
+          row.endAt > new Date() &&
+          ["PUBLISHED", "PAUSED", "EXPIRED"].includes(row.listing.status)
+            ? row.listing.unit.property.addressLine
+            : null,
+      },
+    };
+  }
+}
+async function book(
+  db: Database,
+  slug: string,
+  input: z.output<typeof viewingInput>,
+  user: Principal | null,
+  guest?: { guestName: string; guestPhone: string },
+) {
+  try {
+    return await db.$transaction(async (tx) => {
+      const { target, hasPhone } = await context(tx, user, slug, true);
+      if (guest) {
+        await lockGuest(tx, guest.guestPhone);
+        if (
+          (await tx.appointment.count({
+            where: {
+              guestPhone: guest.guestPhone,
+              createdAt: { gte: new Date(Date.now() - 3600000) },
+            },
+          })) >= 5
+        )
+          throw new HttpException(
+            "Bạn đã đạt giới hạn đặt lịch trong giờ.",
+            429,
           );
-        const saved = await tx.appointment.create({
-          data: {
-            ...pair,
-            landlordId: target.landlordId,
-            startAt,
-            endAt,
-            createdAt: now,
-            status: "PENDING",
-            message: input.message || null,
-          },
+      }
+      if (!hasPhone)
+        throw new BadRequestException({
+          reason: "PHONE_REQUIRED",
+          message: "Hãy bổ sung số điện thoại trong hồ sơ trước khi đặt lịch.",
         });
+      const now = new Date();
+      if (!viewingSlots(+now).some((s) => s.startAt === input.startAt))
+        throw new BadRequestException(
+          "Chọn giờ bắt đầu từ 07:00 đến 20:30, cách nhau 30 phút, trước ít nhất 2 giờ và tối đa 14 ngày.",
+        );
+      const startAt = new Date(input.startAt),
+        endAt = new Date(+startAt + viewingDuration);
+      const pair = {
+        listingId: target.id,
+        requesterId: user?.id ?? null,
+        ...guest,
+      };
+      const old = await tx.appointment.findFirst({
+        where: {
+          listingId: target.id,
+          ...(guest
+            ? { guestPhone: guest.guestPhone }
+            : { requesterId: pair.requesterId }),
+          status: { in: ["PENDING", "CONFIRMED"] },
+        },
+      });
+      if (old) {
+        if (
+          old.status === "CONFIRMED" ||
+          viewingDeadline(old.createdAt, old.startAt) > now
+        )
+          throw duplicate();
+        const changed = await tx.appointment.updateMany({
+          where: { id: old.id, status: "PENDING", updatedAt: old.updatedAt },
+          data: { status: "EXPIRED" },
+        });
+        if (!changed.count) throw duplicate();
+        await expireProposals(tx, old.id, now);
         await log(
           tx,
-          user.id,
-          saved.id,
-          "APPOINTMENT_REQUEST",
-          {
-            listingId: target.id,
-            startAt: input.startAt,
-            status: saved.status,
-          },
+          user?.id ?? null,
+          old.id,
+          "APPOINTMENT_EXPIRE",
+          { status: "EXPIRED" },
           "Appointment",
         );
-        await notifyViewing(tx, saved.id, "REQUEST", user.id);
-        return { data: receipt(saved) };
+      }
+      const ids = user ? [user.id, target.landlordId] : [target.landlordId];
+      const conflict = await tx.appointment.findFirst({
+        where: {
+          status: "CONFIRMED",
+          startAt: { lt: endAt },
+          endAt: { gt: startAt },
+          OR: [
+            { landlordId: { in: ids } },
+            { requesterId: { in: ids } },
+            ...(guest ? [{ guestPhone: guest.guestPhone }] : []),
+          ],
+        },
+        select: { id: true },
       });
-    } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === "P2002"
-      )
-        throw duplicate();
-      throw e;
-    }
+      if (conflict)
+        throw new ConflictException(
+          "Khung giờ đã có lịch xác nhận. Hãy chọn giờ khác.",
+        );
+      const saved = await tx.appointment.create({
+        data: {
+          ...pair,
+          landlordId: target.landlordId,
+          startAt,
+          endAt,
+          createdAt: now,
+          status: "PENDING",
+          message: input.message || null,
+        },
+      });
+      await log(
+        tx,
+        user?.id ?? null,
+        saved.id,
+        "APPOINTMENT_REQUEST",
+        {
+          listingId: target.id,
+          startAt: input.startAt,
+          status: saved.status,
+        },
+        "Appointment",
+      );
+      await notifyViewing(tx, saved.id, "REQUEST", user?.id);
+      return { data: receipt(saved) };
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
+      throw duplicate();
+    throw e;
   }
 }
 @Module({
   imports: [AuthModule, DatabaseModule],
   controllers: [
     AppointmentsController,
+    GuestViewings,
     OwnerAppointments,
     ChangeController,
     CalendarController,

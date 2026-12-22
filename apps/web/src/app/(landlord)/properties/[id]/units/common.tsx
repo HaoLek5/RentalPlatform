@@ -41,7 +41,7 @@ export function RoomInfo({ room: o }: { room: UnitView }) {
     ["Tầng", o.floor],
     ["Phòng ngủ", o.bedroomCount],
     ["Phòng tắm", o.bathroomCount],
-    ["Tin đăng", o.published ? "Đang đăng" : "Không có tin đang đăng"],
+    ["Chia sẻ phòng", o.published ? "Đã bật" : "Đã tắt"],
   ];
   return (
     <div className="p-5 sm:p-6">

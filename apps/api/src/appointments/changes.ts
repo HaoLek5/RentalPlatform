@@ -1,14 +1,14 @@
 import { ConflictException } from "@nestjs/common";
 import { viewingDeadline, responseWindow } from "@rent/shared";
 import type { Tx } from "../properties/unit-store";
-export async function lockPeople(tx: Tx, first: string, second: string) {
+export async function lockPeople(tx: Tx, first: string, second: string | null) {
   // Always serialize the two participants in UUID order across both roles.
   const participants = await tx.$queryRaw<
     { id: string; status: string; deletedAt: Date | null }[]
   >`
  SELECT id,status,"deletedAt" FROM "User" WHERE id IN (${first}::uuid,${second}::uuid) ORDER BY id FOR NO KEY UPDATE`;
   if (
-    participants.length !== 2 ||
+    participants.length !== (second ? 2 : 1) ||
     participants.some((p) => p.status !== "ACTIVE" || p.deletedAt)
   )
     throw new ConflictException("Tài khoản tham gia không còn hoạt động.");
@@ -90,4 +90,8 @@ export function changeView(
       c.status === "PENDING" && deadline <= new Date() ? "EXPIRED" : c.status,
     deadline,
   };
+}
+
+export async function lockGuest(tx: Tx, phone: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${phone}))`;
 }

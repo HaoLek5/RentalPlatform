@@ -1,4 +1,10 @@
-# RentalPlatform · Nền tảng cho thuê nhà
+# RentalPlatform · Quản lý nhà trọ
+
+**Định hướng từ Phase 15A** · Chủ trọ quản lý phòng, cư dân, hợp đồng, điện nước, thu chi và bảo trì. Khách xem phòng qua đường dẫn do chủ trọ chia sẻ.
+
+[14 quyết định về phạm vi SaaS](docs/BUSINESS.md) · [Lộ trình chuyển đổi](docs/ROADMAP.md)
+
+**Đã chốt 15A và 15B** trên nhánh `refactor/saas-management`. Dùng nhánh này khi làm giao diện quản lý nhà trọ. Các hướng dẫn từ 14F trở về trước mô tả phiên bản cũ.
 
 ## Tài liệu dự án
 
@@ -12,6 +18,14 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Thiết kế cơ sở dữ liệu | [Phiếu duyệt Phase 2](docs/phase-2.md) · [Schema hiện tại](packages/database/prisma/schema.prisma) |
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
+
+## Phase 15B · Nghiệm thu trên cơ sở dữ liệu thử nghiệm
+
+1. Chạy `pnpm build:local` và `pnpm test:mvp` với `TEST_DATABASE_URL` trỏ đến PostgreSQL thử nghiệm riêng. Các fixture tạo cơ sở dữ liệu tạm và chạy migration. Bản 15B cần migration 003. Lệnh review tự chạy migration trên dữ liệu tương ứng, vì vậy chỉ dùng bản mẫu tách biệt khi thử.
+2. Mở trang chủ và kiểm tra đăng ký, đăng nhập, tra lịch. Không có danh sách phòng công khai. Chủ trọ vào chi tiết phòng đủ điều kiện, chọn **Chia sẻ phòng**. Với tin cũ, bấm **Tạo liên kết riêng** trước khi sao chép.
+3. Mở liên kết ở cửa sổ riêng tư và gửi họ tên, số điện thoại, giờ xem. Lưu mã lịch. Thử gửi lại cùng số với đầu +84. Kiểm tra chỉ có một yêu cầu.
+4. Vào `/tra-lich` với mã và số điện thoại. Kiểm tra địa chỉ trước và sau khi chủ trọ xác nhận. Thử sai số. Thu hồi liên kết, bật lại và kiểm tra đường dẫn cũ cùng ảnh cũ trả 404.
+5. Đối chiếu các quyết định và giới hạn tại [Quy tắc 15B](docs/BUSINESS-RULES.md). Các hướng dẫn từ mốc 14F trở xuống được giữ để đối chiếu lịch sử.
 
 ## Phase 14F · Nghiệm thu MVP
 

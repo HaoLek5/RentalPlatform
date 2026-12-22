@@ -24,7 +24,7 @@ const routes = {
   "/contracts": "Hợp đồng",
   "/maintenance": "Bảo trì",
   "/reviews": "Đánh giá của cư dân",
-  "/listings": "Tin cho thuê",
+  "/listings": "Chia sẻ phòng",
   "/admin": "Quản trị",
 };
 export default function Notifications() {

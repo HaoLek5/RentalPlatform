@@ -85,13 +85,11 @@ test(
           suspended: 0,
           deactivated: 1,
         });
-        assert.deepEqual(summary.listings, { published: 0, blocked: 0 });
-        assert.deepEqual(summary.reports, {
-          pending: 0,
-          investigating: 0,
-          resolved: 0,
-          dismissed: 0,
-        });
+        assert.deepEqual(
+          [summary.properties, summary.units, summary.contracts],
+          [0, 0, 0],
+        );
+        assert.ok(!("reports" in summary));
         assert.equal(summary.logs.total, 1);
         assert.equal(summary.logs.recent[0].action, "ADMIN_BOOTSTRAP");
         assert.deepEqual(Object.keys(summary.logs.recent[0]).sort(), [

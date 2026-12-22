@@ -267,6 +267,11 @@ test(
             createdById: owner.id,
           },
         });
+        assert.equal((await get(u)).published, false);
+        await db.listing.update({
+          where: { id: listing.id },
+          data: { slug: "share-" + listing.id },
+        });
         assert.ok((await get(u)).published);
         for (const status of ["MAINTENANCE", "ARCHIVED", "INACTIVE"])
           await read(state(u, o, status), 409);

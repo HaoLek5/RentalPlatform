@@ -65,7 +65,7 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
     attempts: 2,
     href: "https://example.com",
   });
-  const rating = await add(user.id, "REVIEW", { destination: "reviews" });
+  const repair = await add(user.id, "MAINTENANCE");
   const old = await add(user.id, "REVIEW", {}, "Có đánh giá mới");
   await t.test(
     "atomic ownership and read status shared with legacy panels",
@@ -73,7 +73,7 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
       await read(mark([]), 400);
       await read(mark(Array.from({ length: 11 }, () => randomUUID())), 400);
       await read(mark([viewing.id, foreign.id]), 404);
-      assert.equal((await list()).unread, 3);
+      assert.equal((await list()).unread, 2);
       const page = await list("?type=APPOINTMENT");
       assert.equal(page.total, 1);
       assert.equal(page.items[0].href, "/my-viewings");
@@ -83,22 +83,20 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
         /attempts|example.com|userId|deduplicationKey/,
       );
       const rs = await Promise.all([
-        read(mark([viewing.id, rating.id])),
-        read(mark([rating.id, viewing.id])),
+        read(mark([viewing.id, repair.id])),
+        read(mark([repair.id, viewing.id])),
       ]);
       assert.equal(rs[0].count + rs[1].count, 2);
       const stamp = (await list("?type=APPOINTMENT")).items[0].readAt;
       assert.equal((await read(mark([viewing.id]))).count, 0);
       assert.equal((await list("?type=APPOINTMENT")).items[0].readAt, stamp);
       assert.equal((await read(call("/viewings/notices", me))).unread, 0);
-      assert.equal((await read(call("/reviews/notices", me))).unread, 1);
+      await read(call("/reviews/notices", me), 404);
+      assert.equal((await list("?type=REVIEW")).total, 0);
       assert.equal(
-        (await list("?type=REVIEW&state=READ")).items[0].href,
-        "/reviews",
-      );
-      assert.equal((await list("?state=UNREAD")).items[0].href, "/reviews");
-      await read(
-        call("/reviews/notices/" + old.id + "/read", me, undefined, "PATCH"),
+        (await db.notification.findUniqueOrThrow({ where: { id: old.id } }))
+          .readAt,
+        null,
       );
       assert.equal((await read(call(path + "/count", me))).unread, 0);
       assert.equal((await list("", host)).unread, 1);
@@ -154,17 +152,17 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
   await t.test(
     "no duplicates across pages, leave later arrivals unread",
     async () => {
-      for (let i = 0; i < 11; i++) await add(user.id, "REVIEW");
-      const page = await list("?type=REVIEW&state=UNREAD");
-      const next = await list("?type=REVIEW&state=UNREAD&page=2");
+      for (let i = 0; i < 11; i++) await add(user.id, "APPOINTMENT");
+      const page = await list("?type=APPOINTMENT&state=UNREAD");
+      const next = await list("?type=APPOINTMENT&state=UNREAD&page=2");
       assert.equal(page.items.length, noticeLimit);
       assert.equal(
         new Set([...page.items, ...next.items].map((r) => r.id)).size,
         11,
       );
-      const latest = await add(user.id, "REVIEW");
+      const latest = await add(user.id, "APPOINTMENT");
       await read(mark(page.items.map((r) => r.id)));
-      const after = await list("?type=REVIEW&state=UNREAD");
+      const after = await list("?type=APPOINTMENT&state=UNREAD");
       assert.equal(after.total, 2);
       assert.ok(after.items.some((r) => r.id === latest.id));
     },

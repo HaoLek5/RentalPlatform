@@ -26,7 +26,7 @@ export default function Viewings() {
         <h1 className="text-2xl font-bold">Lịch xem của tôi</h1>
         {data && !q.error && <NoticeBell />}
         <Link href="/" className="underline">
-          Tìm phòng
+          Trang chủ
         </Link>
       </header>
       {data && !q.error && <ViewingCalendar />}

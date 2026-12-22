@@ -298,7 +298,10 @@ export class ListingsService {
             "Chỉ chọn ảnh của phòng và khu trọ này.",
           );
 
-        const renew = !old?.expiresAt || old.expiresAt <= now;
+        const renew =
+          old?.status !== "PUBLISHED" ||
+          !!old.expiresAt ||
+          !old.slug.startsWith("share-");
         const status = publish
           ? ("PUBLISHED" as const)
           : old?.status === "PAUSED"
@@ -316,7 +319,8 @@ export class ListingsService {
             ? {
                 feeSnapshot: await fees(tx, r.propertyId, unitId),
                 publishedAt: renew ? now : (old?.publishedAt ?? now),
-                expiresAt: renew ? new Date(+now + duration) : old?.expiresAt,
+                expiresAt: null,
+                ...(renew ? { slug: "share-" + randomUUID() } : {}),
                 closedAt: null,
                 closureReason: null,
               }
@@ -329,9 +333,9 @@ export class ListingsService {
             })
           : await tx.listing.create({
               data: {
+                slug: "draft-" + randomUUID(),
                 ...data,
                 unitId,
-                slug: "thue-" + randomUUID(),
                 createdById: owner,
               },
             });

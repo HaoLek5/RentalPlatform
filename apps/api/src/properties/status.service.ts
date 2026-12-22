@@ -32,7 +32,7 @@ async function blockers(
     })
   )
     throw new ConflictException(
-      "Hãy tạm dừng tin đang đăng trước khi đổi trạng thái.",
+      "Hãy thu hồi liên kết hoặc đóng tin cũ trước khi đổi trạng thái.",
     );
   if (
     !maintenance &&

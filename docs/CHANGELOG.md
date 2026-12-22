@@ -2,7 +2,15 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
-## 21/12/2026 · Phase 14F
+## Chưa phát hành
+
+## 22/12/2026 · Phase 15A và 15B
+
+- **15B · Đã chốt** — Trang chủ quản lý nhà trọ, chia sẻ từng phòng và tra lịch khách. Tắt tìm kiếm, yêu thích, đánh giá và kiểm duyệt trên API và giao diện. Thêm migration 003 cho lịch khách, giữ dữ liệu cũ. Chưa áp dụng lên cơ sở dữ liệu làm việc.
+
+- **15A · Đã chốt** — Ngày 22/12/2026, Product Owner chọn cả 14 phương án A. Chuyển trọng tâm sang quản lý nhà trọ, giữ đường dẫn chia sẻ từng phòng và lịch hẹn.
+
+## 21/12/2026 · [Phase 14F](https://github.com/HaoLek5/RentalPlatform/commit/1649c18afb2e5cc11e41db37e9e5d0f20861e530)
 
 - **14F · Đã chốt** — Nối bài thử tìm phòng và lịch xem với ký hợp đồng, nhận và trả phòng. Kiểm tra ranh giới import, bổ sung mô tả Swagger, sửa ảnh cho tin mẫu A02 và thêm bài thử Chrome ở hai chiều rộng.
 
@@ -137,6 +145,7 @@ Lịch sử Git bắt đầu từ Phase 3. Phân tích ban đầu và thiết k�
 
 | Phase | Commit | Thay đổi |
 |---|---|---|
+| 14F | [1649c18](https://github.com/HaoLek5/RentalPlatform/commit/1649c18afb2e5cc11e41db37e9e5d0f20861e530) | Kiểm thử tổng thể và nghiệm thu MVP |
 | 14E | [21ceb17](https://github.com/HaoLek5/RentalPlatform/commit/21ceb17f525e33b25ae6326bf571d049d59d3a34) | Dashboard Admin và môi trường mẫu |
 | 14D | [fde8349](https://github.com/HaoLek5/RentalPlatform/commit/fde83490a0895d1f0ad7bce3c4c460146305a5d8) | Bàn giao và chuyển trách nhiệm bảo trì |
 | 14C | [145dfc6](https://github.com/HaoLek5/RentalPlatform/commit/145dfc6d602ad4a1b0f7f24efb54b6bb6ed4249c) | Báo cáo tài chính, Excel và điều chỉnh phiếu thu |
