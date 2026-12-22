@@ -1,3 +1,4 @@
+import { Maintenance } from "./maintenance";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ownerLease, draftView, localDay, type OwnerLease } from "@rent/shared";
@@ -95,14 +96,7 @@ export function Review({
     </section>
   );
 }
-const states: Record<string, string> = {
-  INVITED: "Đã mời",
-  CONFIRMED: "Đã xác nhận",
-  REJECTED: "Đã từ chối",
-  UNCONFIRMED: "Chưa xác nhận",
-  EXPIRED: "Đã hết hạn",
-  DISPUTED: "Đang đối chiếu",
-};
+
 function Lease({ lease: c }: { lease: OwnerLease }) {
   const action = useAction();
   const [date, setDate] = useState(localDay());
@@ -122,6 +116,7 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
         <Summary lease={c} />
         <Deposits id={c.id} />
         <RateForm key={c.updatedAt} lease={c} />
+        {c.status === "ACTIVE" && <Maintenance contractId={c.id} />}
         {c.status === "ACTIVE" && <Checkout lease={c} />}
         {c.status === "ACTIVE" && !c.checkout && <Renew lease={c} />}
         {c.status === "SCHEDULED" && c.previousContractId ? (
@@ -164,9 +159,8 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
         ) : (
           <p>Đã nhận phòng ngày {c.actualMoveInDate}</p>
         )}
-        <h3 className="font-bold">Thành viên và lời mời</h3>
+        <h3 className="font-bold">Thành viên hợp đồng</h3>
         {c.members.map((m) => {
-          const path = c.id + "/members/" + m.id;
           return (
             <div
               key={m.id}
@@ -174,61 +168,8 @@ function Lease({ lease: c }: { lease: OwnerLease }) {
             >
               <div className="min-w-0">
                 <Stay person={m} />
-                <p className="break-all text-sm">
-                  {m.email ?? "Bổ sung email trong hồ sơ cư dân"} ·{" "}
-                  {states[m.confirmationStatus]}
-                </p>
-                {m.expiresAt && (
-                  <p className="text-xs">
-                    Hạn{" "}
-                    {new Date(m.expiresAt).toLocaleString("vi-VN", {
-                      timeZone: "Asia/Ho_Chi_Minh",
-                    })}
-                  </p>
-                )}
+                <p>{m.email}</p>
               </div>
-              {m.confirmationStatus !== "CONFIRMED" &&
-                (!m.moveOutDate || m.moveOutDate > day) && (
-                  <div className="flex flex-wrap gap-2">
-                    {m.email && (
-                      <button
-                        className={secondary}
-                        disabled={action.isPending}
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Gửi liên kết xác nhận đến " +
-                                m.email +
-                                "? Liên kết trước sẽ hết hiệu lực.",
-                            )
-                          )
-                            action.mutate({
-                              path: path + "/invite",
-                              data: { email: m.email },
-                              message: "Đã gửi lời mời có hiệu lực 72 giờ.",
-                            });
-                        }}
-                      >
-                        {m.expiresAt ? "Gửi lại" : "Gửi lời mời"}
-                      </button>
-                    )}
-                    {m.expiresAt && (
-                      <button
-                        className={secondary}
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({
-                            path: path + "/revoke",
-                            data: {},
-                            message: "Đã thu hồi lời mời.",
-                          })
-                        }
-                      >
-                        Thu hồi
-                      </button>
-                    )}
-                  </div>
-                )}
             </div>
           );
         })}

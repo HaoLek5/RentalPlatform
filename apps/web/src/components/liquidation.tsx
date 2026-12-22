@@ -10,11 +10,11 @@ const time = (v: string) =>
   new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 export function Liquidation({
   s,
-  tenant,
+
   confirm,
 }: {
   s: SettlementView;
-  tenant: boolean;
+
   confirm: () => void;
 }) {
   const [printing, setPrinting] = useState(false);
@@ -147,30 +147,27 @@ export function Liquidation({
       <strong>
         Công nợ hiện tại {vnd(r.debt)} · Cọc còn giữ {vnd(r.balance)}
       </strong>
-      {!s.blockers.length &&
-        (tenant ? (
-          <p>Đang chờ chủ trọ xác nhận thanh lý.</p>
-        ) : (
-          <details>
-            <summary className="cursor-pointer font-bold">
-              Kiểm tra và thanh lý hợp đồng
-            </summary>
-            <div className="my-4">{record}</div>
-            <form
-              className="grid gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                confirm();
-              }}
-            >
-              <label>
-                <input type="checkbox" required /> Tôi đã đối chiếu biên bản và
-                đồng ý khóa hồ sơ. Thao tác này không thể hoàn tác.
-              </label>
-              <Button>Xác nhận thanh lý</Button>
-            </form>
-          </details>
-        ))}
+      {!s.blockers.length && (
+        <details>
+          <summary className="cursor-pointer font-bold">
+            Kiểm tra và thanh lý hợp đồng
+          </summary>
+          <div className="my-4">{record}</div>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirm();
+            }}
+          >
+            <label>
+              <input type="checkbox" required /> Tôi đã đối chiếu biên bản và
+              đồng ý khóa hồ sơ. Thao tác này không thể hoàn tác.
+            </label>
+            <Button>Xác nhận thanh lý</Button>
+          </form>
+        </details>
+      )}
     </div>
   );
 }

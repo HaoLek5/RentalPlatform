@@ -109,6 +109,16 @@ export async function adminFixture(
         db,
         api,
         origin,
+        executeSqlFile: (file) =>
+          run(
+            "node_modules/prisma/build/index.js",
+            "db",
+            "execute",
+            "--schema",
+            "packages/database/prisma/schema.prisma",
+            "--file",
+            file,
+          ),
         bootstrap,
         password,
         owner,

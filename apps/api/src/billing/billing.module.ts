@@ -1,7 +1,5 @@
 import {
   Module,
-  UseInterceptors,
-  UploadedFile,
   StreamableFile,
   Controller,
   Get,
@@ -17,7 +15,6 @@ import {
 } from "@nestjs/common";
 import {
   ApiTags,
-  ApiConsumes,
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
@@ -43,13 +40,7 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { BillingService } from "./billing.service";
 import { Payments } from "./payments";
-import { FileInterceptor } from "@nestjs/platform-express";
-import {
-  imageLimit,
-  receiptInput,
-  decisionInput,
-  claimInput,
-} from "@rent/shared";
+import { receiptInput, decisionInput } from "@rent/shared";
 import { ImageStore, LocalImageStore } from "../properties/assets/image-store";
 
 type Owner = { user: { id: string } };
@@ -140,22 +131,7 @@ class BillingController {
   async debts(@Req() { user }: Owner) {
     return { data: await this.invoices.debts(user.id) };
   }
-  @Get("tenancy/invoice-history")
-  @Header("Cache-Control", "private, no-store")
-  @ApiOperation({
-    summary: "Hóa đơn đứng tên người thuê sau khi kết thúc hợp đồng",
-  })
-  async history(@Req() { user }: Owner) {
-    return { data: await this.invoices.history(user.id) };
-  }
-  @Get("tenancy/:id/invoices")
-  @Header("Cache-Control", "private, no-store")
-  @ApiOperation({
-    summary: "Hóa đơn đã phát hành cho người đại diện đang cư trú",
-  })
-  async tenant(@Req() { user }: Owner, @Param("id", ParseUUIDPipe) id: string) {
-    return { data: await this.invoices.tenant(user.id, id) };
-  }
+
   @Post("invoices/:id/receipts")
   @HttpCode(200)
   @ApiOperation({ summary: "Ghi nhận một phần hoặc toàn bộ số tiền đã nhận" })
@@ -178,40 +154,7 @@ class BillingController {
       ),
     };
   }
-  @Post("invoices/:id/claims")
-  @HttpCode(200)
-  @ApiOperation({ summary: "Báo chuyển khoản, có thể kèm ảnh riêng tư" })
-  @ApiConsumes("multipart/form-data", "application/json")
-  @ApiBody({
-    schema: {
-      type: "object",
-      required: ["amount"],
-      properties: {
-        amount: { type: "string" },
-        file: { type: "string", format: "binary" },
-      },
-    },
-  })
-  @UseInterceptors(
-    FileInterceptor("file", {
-      limits: { fileSize: imageLimit, files: 1, fields: 1 },
-    }),
-  )
-  async claim(
-    @Req() { user }: Owner,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-    @UploadedFile() file?: { buffer: Buffer },
-  ) {
-    return {
-      data: await this.payments.submit(
-        user.id,
-        id,
-        parseInput(claimInput, body).amount,
-        file?.buffer,
-      ),
-    };
-  }
+
   @Post("invoices/:id/claims/:claimId/review")
   @HttpCode(200)
   @ApiOperation({ summary: "Xác nhận tiền vào hoặc từ chối có lý do" })

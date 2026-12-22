@@ -17,10 +17,10 @@ import { LocalImageStore } from "../properties/assets/image-store";
 import { allowed } from "../properties/assets/options.service";
 import { names } from "../properties/locations";
 import { visible } from "./visibility";
-import { publicText, coordinates, type Coords } from "./market.controller";
+import { publicText } from "./public-text";
 const missing = () => new NotFoundException("Tin không còn hiển thị.");
-@ApiTags("Chi tiết tin cho thuê")
-@Controller("market")
+@ApiTags("Chia sẻ phòng")
+@Controller("room-shares")
 export class DetailController {
   constructor(
     private db: Database,
@@ -40,7 +40,7 @@ export class DetailController {
     return { data: contact };
   }
   @Get(":slug/photos/:position")
-  @ApiOperation({ summary: "Tải ảnh tin đăng theo vị trí trong bộ ảnh" })
+  @ApiOperation({ summary: "Tải ảnh phòng qua liên kết chia sẻ" })
   @Header("Cache-Control", "no-store")
   async photo(
     @Param("slug") slug: string,
@@ -60,19 +60,19 @@ export class DetailController {
     });
   }
   @Get(":slug")
-  @ApiOperation({ summary: "Xem chi tiết tin cho thuê công khai" })
+  @ApiOperation({ summary: "Xem chi tiết phòng qua liên kết riêng" })
   @Header("Cache-Control", "no-store")
   async detail(@Param("slug") slug: string) {
     return this.db.$transaction(
       async (tx) => {
         const [key] = await tx.$queryRaw<
-          (Coords & { id: string; ownerId: string })[]
-        >`SELECT ${coordinates},l.id,p."ownerId" ${visible()} AND l.slug=${slug}`;
+          { id: string; ownerId: string }[]
+        >`SELECT l.id,p."ownerId" ${visible()} AND l.slug=${slug}`;
         if (!key) throw missing();
-        const l = await tx.listing.findUniqueOrThrow({
+        const l = await tx.roomShare.findUniqueOrThrow({
           where: { id: key.id },
           include: {
-            listingMediaAsListing: {
+            roomShareMediaAsRoomShare: {
               where: { media: { deletedAt: null, uploaderId: key.ownerId } },
               orderBy: { sortOrder: "asc" },
               select: { sortOrder: true },
@@ -119,7 +119,6 @@ export class DetailController {
         return {
           data: listingDetail.parse({
             slug,
-            rating: null,
             title: clean(l.title),
             description: clean(l.description),
             type: p.type,
@@ -129,8 +128,7 @@ export class DetailController {
             deposit: l.askingDeposit?.toFixed() ?? null,
             available: date < localDay() ? localDay() : date,
             ...names(p.provinceCode, p.wardCode),
-            point: null,
-            photos: l.listingMediaAsListing.map((x) => x.sortOrder),
+            photos: l.roomShareMediaAsRoomShare.map((x) => x.sortOrder),
             fees: fees.success
               ? fees.data.map((f) => ({
                   ...f,

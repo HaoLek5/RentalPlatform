@@ -172,7 +172,7 @@ test(
           post(units(a) + "/batch", {
             codes: all,
             preview: false,
-            template: { ...template, listingAsUnit: [] },
+            template: { ...template, roomShareAsUnit: [] },
           }),
           400,
         );
@@ -255,7 +255,7 @@ test(
         const id = await make(),
           o = await newRoom(id, "P7"),
           u = unit(o.id);
-        const listing = await db.listing.create({
+        const listing = await db.roomShare.create({
           data: {
             slug: "test-listing",
             description: "Fixture",
@@ -268,7 +268,7 @@ test(
           },
         });
         assert.equal((await get(u)).published, false);
-        await db.listing.update({
+        await db.roomShare.update({
           where: { id: listing.id },
           data: { slug: "share-" + listing.id },
         });
@@ -276,7 +276,7 @@ test(
         for (const status of ["MAINTENANCE", "ARCHIVED", "INACTIVE"])
           await read(state(u, o, status), 409);
         await read(state(prop(id), await get(prop(id)), "INACTIVE"), 409);
-        await db.listing.update({
+        await db.roomShare.update({
           where: { id: listing.id },
           data: { status: "CLOSED" },
         });

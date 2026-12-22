@@ -8,7 +8,7 @@ const entry = z.strictObject({
   updatedAt: z.iso.datetime(),
   value: meterValue,
 });
-export const tenantEntry = entry.extend({ period: monthKey });
+
 export const readingBatch = z.strictObject({
   period: monthKey,
   at: z.iso.datetime({ offset: true }),

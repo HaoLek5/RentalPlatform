@@ -2,11 +2,15 @@
 
 [Tiến độ và kế hoạch](ROADMAP.md) · [Quy tắc nghiệp vụ](BUSINESS-RULES.md)
 
-## Chưa phát hành
+## 22/12/2026 · Phase 15C và 15D
 
-## 22/12/2026 · Phase 15A và 15B
+- **15D · Đã chốt** — Chủ trọ ghi nhận thỏa thuận ngoài ứng dụng. Gỡ cổng cư dân, lời mời và chuyển chế độ. Migration 006 xóa dữ liệu đã ngừng sử dụng theo phạm vi được duyệt.
 
-- **15B · Đã chốt** — Trang chủ quản lý nhà trọ, chia sẻ từng phòng và tra lịch khách. Tắt tìm kiếm, yêu thích, đánh giá và kiểm duyệt trên API và giao diện. Thêm migration 003 cho lịch khách, giữ dữ liệu cũ. Chưa áp dụng lên cơ sở dữ liệu làm việc.
+- **15C · Đã chốt** — Chuyển chia sẻ phòng sang `/api/room-shares/:slug`, gỡ Marketplace.
+
+## 22/12/2026 · [Phase 15A và 15B](https://github.com/HaoLek5/RentalPlatform/commit/465840b6c062f1cd688a0d3f6220fb34566ab0f6)
+
+- **15B · Đã chốt** — Trang chủ quản lý nhà trọ, chia sẻ từng phòng và tra lịch khách. Tắt tìm kiếm, yêu thích, đánh giá và kiểm duyệt trên API và giao diện. Thêm migration 003 cho lịch khách, giữ dữ liệu cũ. Đã áp dụng cùng các migration 004–006 trên review và sample ở đợt 15D.
 
 - **15A · Đã chốt** — Ngày 22/12/2026, Product Owner chọn cả 14 phương án A. Chuyển trọng tâm sang quản lý nhà trọ, giữ đường dẫn chia sẻ từng phòng và lịch hẹn.
 

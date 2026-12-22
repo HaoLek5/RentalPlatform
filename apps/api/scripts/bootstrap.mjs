@@ -42,7 +42,7 @@ try {
         deletedAt: null,
         emailVerifiedAt: { not: null },
       },
-      data: { role: "ADMIN", preferredMode: null },
+      data: { role: "ADMIN" },
     });
     if (!changed.count) throw Error("USER_NOT_ELIGIBLE");
     await tx.authSession.updateMany({

@@ -2,6 +2,12 @@
 
 RentalPlatform là **Modular Monolith** trong một monorepo pnpm và Turborepo. NestJS cung cấp REST API dùng chung. Next.js là ứng dụng khách hiện tại. React Native và Expo thuộc định hướng sau MVP. Không triển khai microservices, Kafka, RabbitMQ hoặc WebSocket trong phạm vi này.
 
+## Phạm vi kỹ thuật 15D
+
+Migration 005 thêm `OfflineAgreement`. Khóa duy nhất theo hợp đồng, loại và phiên bản ngăn ghi hai kết quả cho cùng phiên bản. API kiểm tra chủ sở hữu trước khi ghi thỏa thuận và cập nhật nghiệp vụ trong cùng giao dịch. Không đổi danh tính cư dân đã xác nhận từ trước.
+
+`GET /api/owner/pending` đọc các việc chờ trong phạm vi chủ trọ. Đã xóa trang cư dân, API liên kết và tự phục vụ. Giữ kiểm tra quyền sở hữu, Admin nền tảng và lịch xem phòng.
+
 ## Phạm vi kỹ thuật từ 15A
 
 Giữ kiến trúc và schema 14F làm cơ sở. Các mục sau mô tả hệ thống đã triển khai. Khi tách Marketplace, đối chiếu [phạm vi nghiệp vụ](BUSINESS.md) và các phụ thuộc sau.
@@ -18,9 +24,19 @@ Trình Product Owner duyệt riêng thay đổi `schema.prisma` và migration. D
 ### Thay đổi triển khai 15B
 
 - Migration `003_guest_appointments` cho phép `requesterId` trống, bổ sung `guestName` và `guestPhone`. CHECK bảo đảm đúng một loại người đặt. Chỉ mục duy nhất có điều kiện và ràng buộc loại trừ GiST bảo vệ lịch khách. Khóa giao dịch theo số khi tạo và xác nhận.
-- `GET /api/market/:slug` và ảnh kiểm tra trạng thái, phòng, hợp đồng, tiền tố `share-` và thời hạn trống. Trang phòng đặt noindex và no-referrer. Không cung cấp API liệt kê công khai. Lịch sử người đặt không trả liên kết mới.
+- Đã xóa các controller tìm kiếm, yêu thích, đánh giá và kiểm duyệt. Đường dẫn cũ trả 404.
 - `POST /api/guest-viewings/:slug` tạo lịch. `POST /api/guest-viewings/receipt/:id` nhận số điện thoại trong body. Không ghi số điện thoại vào nhật ký nghiệp vụ. Mã lịch nằm trong fragment của liên kết tra cứu phía trình duyệt.
 - Các controller tìm kiếm, yêu thích, đánh giá và kiểm duyệt đã ngừng phục vụ. Dữ liệu cùng một số mã nguồn cũ được giữ để rà soát ở 15C. Trước khi triển khai ngoài môi trường thử nghiệm, sao lưu và kiểm tra khôi phục. Bản 14F giả định mọi lịch có tài khoản nên cần xử lý lịch khách trước khi quay lại phiên bản đó.
+
+### 15C · Chia sẻ phòng
+
+API chi tiết, ảnh và liên hệ dùng tiền tố `/api/room-shares/:slug`. Web vẫn dùng `/tin/[slug]`. Cập nhật API và web cùng đợt vì đường dẫn `/api/market` cũ trả 404. Không cung cấp danh sách công khai. Bộ lọc địa chỉ và liên hệ dùng chung tại `apps/api/src/listings/public-text.ts`. Phản hồi chi tiết bỏ điểm đánh giá, tọa độ và khoảng cách tới trường.
+
+### Migration 006 · Xóa dữ liệu đã ngừng sử dụng
+
+Prisma dùng `RoomShare`, `RoomShareMedia`, `RoomShareStatus` với `@@map`. Hai trường `roomShareId` và `sourceRoomShareId` dùng `@map`. SQL thuần vẫn dùng tên vật lý 15B. API chủ trọ vẫn là `/api/owner/listings`.
+
+Migration 004 là bước trung gian. Migration 006 xóa `Favorite`, `Review`, `ReviewRevision`, `Report`, ba enum tương ứng và schema `archive`. Lệnh xóa không dùng CASCADE. Cùng giao dịch này xóa `ResidentInvitation`, `Resident.userId`, `Resident.linkedAt`, `User.preferredMode` và thông báo `INVITATION`, `REVIEW`, `MODERATION`. Trạng thái `INVITED` chuyển thành `UNCONFIRMED`. Giữ tài khoản, chứng từ, nhật ký vận hành và người xác nhận lịch sử. Không thể khôi phục bằng cách hạ phiên bản ứng dụng.
 
 ## Luồng một yêu cầu
 
@@ -34,10 +50,10 @@ Trình Product Owner duyệt riêng thay đổi `schema.prisma` và migration. D
 
 | Khu vực | Điểm vào | Trách nhiệm |
 |---|---|---|
-| Web | [App Router](../apps/web/src/app) | Nhóm (public), (landlord), (tenant), (admin). Tên nhóm không xuất hiện trong URL. |
+| Web | [App Router](../apps/web/src/app) | Nhóm (public), (landlord), (admin). Tên nhóm không xuất hiện trong URL. |
 | Danh tính | [auth](../apps/api/src/auth), [users](../apps/api/src/users), [admin](../apps/api/src/admin) | Xác minh, phiên, hồ sơ, chế độ và danh mục |
 | Tài sản | [properties](../apps/api/src/properties) | Khu, phòng, tùy chọn, địa chỉ, ảnh |
-| Cư trú | [residents](../apps/api/src/residents), [contracts](../apps/api/src/contracts) | Hồ sơ, lịch thành viên, lời mời và bàn giao |
+| Cư trú | [residents](../apps/api/src/residents), [contracts](../apps/api/src/contracts) | Hồ sơ, lịch thành viên và bàn giao |
 | Định giá | [services](../apps/api/src/services), [meters](../apps/api/src/meters) | Giá theo thời gian, chỉ số và đối soát |
 | Thu tiền | [billing](../apps/api/src/billing) | Dự tính, hóa đơn, tài khoản nhận. Bản 8D bổ sung thu và phân bổ tiền. |
 | Dữ liệu | [schema Prisma](../packages/database/prisma/schema.prisma), [migrations](../packages/database/prisma/migrations) | Mô hình quan hệ và SQL bổ sung |
@@ -106,11 +122,11 @@ Trang `/listings?unit=<id>` gọi `GET /api/owner/listings` để đọc phòng,
 
 Trang chủ dùng `GET /api/market` với province, ward, type, minRent, maxRent, minArea, maxArea, people, by, options, sort và page. Giá tính bằng đồng, diện tích theo m², ngày theo YYYY-MM-DD. Truyền danh sách UUID phân cách bằng dấu phẩy cho options. Các giá trị sort gồm new, asc và desc.
 
-`GET /api/market/options` trả danh mục lọc. `GET /api/market/:slug/cover` đọc ảnh qua kho riêng sau khi kiểm tra điều kiện tin. API đặt no-store cho các phản hồi này.
+`GET /api/market/options` trả danh mục lọc. `GET /api/room-shares/:slug/cover` đọc ảnh qua kho riêng sau khi kiểm tra điều kiện tin. API đặt no-store cho các phản hồi này.
 
 ## Chi tiết tin · 11C
 
-Trang `/tin/:slug` đọc `GET /api/market/:slug`. Dữ liệu công khai chỉ gồm các trường đã chọn trong schema dùng chung. `GET /api/market/:slug/photos/:position` đọc ảnh theo vị trí trong tin. `GET /api/market/:slug/contact` yêu cầu JWT và trả số điện thoại hoặc null. Các API đều kiểm tra tin còn hiển thị tại thời điểm truy vấn và đặt no-store.
+Trang `/tin/:slug` đọc `GET /api/room-shares/:slug`. Dữ liệu công khai chỉ gồm các trường đã chọn trong schema dùng chung. `GET /api/room-shares/:slug/photos/:position` đọc ảnh theo vị trí trong tin. `GET /api/room-shares/:slug/contact` yêu cầu JWT và trả số điện thoại hoặc null. Các API đều kiểm tra tin còn hiển thị tại thời điểm truy vấn và đặt no-store.
 
 ## Vị trí và khoảng cách · 11D
 
@@ -167,8 +183,8 @@ ExpiryWorker chạy khi khởi động và mỗi phút, xử lý tối đa 100 l
 
 ## Đánh giá trên Marketplace · 13C
 
-- `GET /api/market` lấy điểm tổng thể và số bài theo nhóm khu trong một truy vấn cho trang kết quả. Thẻ tin và `GET /api/market/:slug` trả `rating` bằng null khi chưa có bài công khai.
-- `GET /api/market/:slug/reviews?page=1` áp dụng cùng bộ lọc hiển thị tin. Điểm và nhận xét đọc trong giao dịch RepeatableRead. Phản hồi không lưu cache, gồm trung bình năm tiêu chí, tổng số bài, số lượt chấm Wi-Fi và tối đa năm nhận xét mỗi trang.
+- `GET /api/market` lấy điểm tổng thể và số bài theo nhóm khu trong một truy vấn cho trang kết quả. Thẻ tin và `GET /api/room-shares/:slug` trả `rating` bằng null khi chưa có bài công khai.
+- `GET /api/room-shares/:slug/reviews?page=1` áp dụng cùng bộ lọc hiển thị tin. Điểm và nhận xét đọc trong giao dịch RepeatableRead. Phản hồi không lưu cache, gồm trung bình năm tiêu chí, tổng số bài, số lượt chấm Wi-Fi và tối đa năm nhận xét mỗi trang.
 - Không trả mã người dùng, mã khu, phòng, hợp đồng hay lịch sử sửa. Chỉ trả tháng đăng, tên hiển thị, số sao tổng thể và nội dung đã lọc.
 
 ## Quản lý đánh giá · 13D

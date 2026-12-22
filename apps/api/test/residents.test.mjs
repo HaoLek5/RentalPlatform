@@ -61,7 +61,7 @@ test("Phase 6A · residents", { timeout: 90000 }, async (t) => {
   const a = await read(create(input), 201);
   await t.test("Owner boundaries and no auto-link", async () => {
     assert.equal(a.phone, "0900000001");
-    assert.equal(a.linked, false);
+
     assert.equal(a.dateOfBirth, input.dateOfBirth);
     await read(call(path, null), 401);
     await read(create(input, admin), 403);

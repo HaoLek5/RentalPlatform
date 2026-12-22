@@ -15,18 +15,13 @@ export function SessionSync() {
       }
       forget();
       cache.clear();
-      if (location.pathname === "/tenancy" && location.hash) {
-        location.reload();
-        return;
-      }
+
       if (
         [
           "/account",
           "/notifications",
-          "/favorites",
           "/listings",
           "/appointments",
-          "/reviews",
           "/my-viewings",
           "/admin",
           "/dashboard",
@@ -40,17 +35,11 @@ export function SessionSync() {
           "/usage",
           "/billing",
           "/debts",
-          "/tenancy",
         ].includes(location.pathname) ||
         location.pathname.startsWith("/properties/")
       ) {
         if (msg === "login") location.reload();
-        else
-          router.replace(
-            location.pathname === "/favorites"
-              ? "/login?favorites=1"
-              : "/login",
-          );
+        else router.replace("/login");
       }
     }
     const channel = tabChannel();

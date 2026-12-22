@@ -1,13 +1,7 @@
 import type { Prisma } from "@rent/database";
-import {
-  leaseTerms,
-  localDay,
-  type OwnerLease,
-  type TenantLease,
-} from "@rent/shared";
+import { leaseTerms, localDay, type OwnerLease } from "@rent/shared";
 import { z } from "zod";
 import { NotFoundException } from "@nestjs/common";
-import type { Tx } from "../properties/unit-store";
 
 export const includeLease = {
   contractSettlementAsContract: { select: { handoverDate: true } },
@@ -19,11 +13,7 @@ export const includeLease = {
     orderBy: [{ moveInDate: "asc" }, { id: "asc" }],
     include: {
       resident: {
-        select: { ownerId: true, userId: true, email: true, archivedAt: true },
-      },
-      residentInvitationAsContractMember: {
-        where: { status: "PENDING" },
-        select: { expiresAt: true },
+        select: { ownerId: true, email: true, archivedAt: true },
       },
     },
   },
@@ -94,63 +84,13 @@ export function ownerView(c: Lease, ownerId: string): OwnerLease {
     previousContractId: c.previousContractId,
     members: c.contractMemberAsContract.map((m) => {
       if (m.resident.ownerId !== ownerId) throw new NotFoundException();
-      const expiresAt = m.residentInvitationAsContractMember[0]?.expiresAt;
+
       return {
         ...stay(m),
         id: m.id,
         email: m.resident.email,
-        confirmationStatus:
-          expiresAt && expiresAt <= new Date()
-            ? "EXPIRED"
-            : m.confirmationStatus,
-        expiresAt: expiresAt?.toISOString() ?? null,
+        confirmationStatus: m.confirmationStatus,
       };
     }),
   };
-}
-export function tenantView(c: Lease, m: Member, day?: Date): TenantLease {
-  return {
-    ...common(c),
-    ...(!day ? { checkout: null } : {}),
-    self: stay(m),
-    housemates:
-      day && current(m, day) && m.role === "PRIMARY"
-        ? c.contractMemberAsContract
-            .filter((row) => row.id !== m.id && current(row, day))
-            .map(stay)
-        : [],
-  };
-}
-export async function mine(tx: Tx, userId: string) {
-  const day = today();
-  const matches = {
-    confirmedById: userId,
-    confirmationStatus: "CONFIRMED",
-    resident: { userId },
-    moveInDate: { lte: day },
-    OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-  } as const;
-  const rows = await tx.contract.findMany({
-    where: {
-      status: "ACTIVE",
-      actualMoveInDate: { lte: day },
-      contractMemberAsContract: { some: { ...matches, OR: [...matches.OR] } },
-    },
-    include: {
-      ...includeLease,
-      unit: { select: { property: { select: { ownerId: true } } } },
-    },
-  });
-  return rows.flatMap((c) =>
-    c.contractMemberAsContract
-      .filter(
-        (m) =>
-          m.resident.ownerId === c.unit.property.ownerId &&
-          m.resident.userId === userId &&
-          m.confirmedById === userId &&
-          m.confirmationStatus === "CONFIRMED" &&
-          current(m, day),
-      )
-      .map((m) => tenantView(c, m, day)),
-  );
 }

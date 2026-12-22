@@ -115,7 +115,7 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
   };
   const member = async (person, role) => {
     const resident = await db.resident.create({
-      data: { ownerId: owner.id, userId: person.id, fullName: "Cư dân" },
+      data: { ownerId: owner.id, fullName: "Cư dân" },
     });
     return db.contractMember.create({
       data: {
@@ -129,9 +129,9 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       },
     });
   };
-  await t.test("Non-residents, owners and admins cannot submit", async () => {
+  await t.test("Only owners submit", async () => {
     await read(send(other), 404);
-    await read(send(mine), 404);
+
     await read(send(admin), 403);
     await read(call(path, null), 401);
   });
@@ -145,10 +145,10 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
   await t.test(
     "Multipart validation and cleanup on invalid images",
     async () => {
-      await read(send(other, [], { title: " " }), 400);
-      await read(send(other, [], { status: "CLOSED" }), 400);
-      await read(send(other, Array(6).fill(png)), 400);
-      await read(send(other, [png, Buffer.from("bad")]), 400);
+      await read(send(mine, [], { title: " " }), 400);
+      await read(send(mine, [], { status: "CLOSED" }), 400);
+      await read(send(mine, Array(6).fill(png)), 400);
+      await read(send(mine, [png, Buffer.from("bad")]), 400);
       assert.equal((await readdir(mediaDir)).length, 0);
       assert.equal(await db.maintenanceRequest.count(), 0);
     },
@@ -158,25 +158,25 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
     async () => {
       const id = randomUUID();
       const replies = await Promise.all([
-        send(other, Array(5).fill(png), { id }),
-        send(other, Array(5).fill(png), { id }),
+        send(mine, Array(5).fill(png), { id }),
+        send(mine, Array(5).fill(png), { id }),
       ]);
       assert.deepEqual(replies.map((x) => x.status).sort(), [201, 409]);
       assert.equal((await readdir(mediaDir)).length, 5);
-      const [row] = await read(call(path, other));
+      const [row] = await read(call(path, mine));
       assert.equal(row.title, "Rò nước");
       assert.equal(row.status, "OPEN");
       assert.equal(row.photos.length, 5);
       assert.equal(row.id, id);
-      assert.deepEqual(await read(call(path, rep)), []);
+      await read(call(path, rep), 404);
       const second = await read(
-        send(rep, [], { location: "COMMON_AREA", preferredTime: "18h" }),
+        send(mine, [], { location: "COMMON_AREA", preferredTime: "18h" }),
         201,
       );
       assert.equal((await read(call(path, mine))).length, 2);
-      assert.equal((await read(call(path, other))).length, 1);
+      await read(call(path, other), 404);
       const photo = path + "/" + id + "/photos/" + row.photos[0];
-      for (const actor of [other, mine]) {
+      for (const actor of [mine]) {
         const response = await call(photo, actor);
         assert.equal(response.status, 200);
         assert.equal(response.headers.get("content-type"), "image/webp");
@@ -194,7 +194,7 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
         await db.notification.count({
           where: { type: "MAINTENANCE", userId: owner.id },
         }),
-        2,
+        0,
       );
       assert.equal(
         await db.auditLog.count({
@@ -226,7 +226,8 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       await read(patch({ ...accept, tenantCost: 20000 }), 400);
       const results = await Promise.all([patch(accept), patch(accept)]);
       assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
-      const current = async () => (await read(call(path, other)))[0];
+      const current = async () =>
+        (await read(call(path, mine))).find((x) => x.id === ticket.id);
       const change = async (action, note, status = 200) =>
         read(
           patch({ action, note, updatedAt: (await current()).updatedAt }),
@@ -257,12 +258,9 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
         await db.notification.count({
           where: { userId: user.id, type: "MAINTENANCE" },
         }),
-        4,
+        0,
       );
-      assert.deepEqual(
-        (await read(call(path, rep))).map((r) => r.status),
-        ["OPEN"],
-      );
+      await read(call(path, rep), 404);
     },
   );
   await t.test(
@@ -281,9 +279,11 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       };
       await read(call(path + "/costs", other), 404);
       await read(call(path + "/costs", admin), 403);
-      assert.equal((await list(rep)).rows.length, 0);
+      await read(call(path + "/costs", rep), 404);
       await read(patch(rep, proposal), 404);
-      const [open] = await read(call(path, rep));
+      const open = (await read(call(path, mine))).find(
+        (r) => r.status === "OPEN",
+      );
       await read(
         patch(mine, { ...proposal, updatedAt: open.updatedAt }, open.id),
         409,
@@ -292,7 +292,7 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       await read(patch(mine, { ...proposal, tenantCost: "1.5" }), 400);
       await read(patch(mine, { ...proposal, tenantCost: "-1" }), 400);
       await read(patch(mine, proposal));
-      const [pending] = (await list(rep)).rows;
+      const [pending] = (await list(mine)).rows;
       assert.equal(pending.costStatus, "PENDING_CONFIRMATION");
       assert.equal(pending.reason, proposal.reason);
       assert.equal(pending.tenantCost, "100000");
@@ -305,21 +305,25 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
         "resolutionNote",
       ])
         assert.ok(!(key in pending));
-      const agree = { action: "CONFIRM", updatedAt: pending.updatedAt };
+      const agree = {
+        action: "CONFIRM",
+        updatedAt: pending.updatedAt,
+        agreedOn: "2026-01-01",
+        evidence: "BB",
+      };
       await read(patch(other, agree), 404);
-      await read(patch(mine, agree), 404);
-      await read(patch(rep, { ...agree, action: "DISPUTE", reason: " " }), 400);
+      await read(patch(mine, { ...agree, evidence: " " }), 400);
       await read(
-        patch(rep, {
+        patch(mine, {
           ...agree,
           action: "DISPUTE",
-          reason: "Đề nghị kiểm tra lại",
+          evidence: "Đề nghị kiểm tra lại",
         }),
       );
       const [disputed] = (await list(mine)).rows;
       assert.equal(disputed.dispute, "Đề nghị kiểm tra lại");
       assert.equal(disputed.costStatus, "DISPUTED");
-      await read(patch(rep, { ...agree, updatedAt: disputed.updatedAt }), 409);
+      await read(patch(mine, { ...agree, updatedAt: disputed.updatedAt }), 409);
       await read(
         patch(mine, {
           ...proposal,
@@ -328,18 +332,22 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
           reason: "Giảm phần chia",
         }),
       );
-      const [revised] = (await list(rep)).rows;
+      const [revised] = (await list(mine)).rows;
       assert.equal(revised.reason, "Giảm phần chia");
       assert.equal(revised.dispute, null);
-      await read(patch(rep, agree), 409);
+      await read(patch(mine, agree), 409);
       const accept = () =>
-        patch(rep, { ...agree, updatedAt: revised.updatedAt });
+        patch(mine, { ...agree, updatedAt: revised.updatedAt });
       const result = await Promise.all([accept(), accept()]);
       assert.deepEqual(result.map((r) => r.status).sort(), [200, 409]);
       const confirmed = await db.maintenanceRequest.findUniqueOrThrow({
         where: { id: row.id },
       });
-      assert.equal(confirmed.costConfirmedById, closed.id);
+      assert.equal(confirmed.costConfirmedById, owner.id);
+      assert.equal(
+        await db.offlineAgreement.count({ where: { maintenanceId: row.id } }),
+        2,
+      );
       assert.equal(confirmed.costStatus, "CONFIRMED");
       assert.equal(confirmed.responsibility, "SHARED");
       assert.equal(confirmed.tenantCost.toFixed(), "50000");
@@ -370,89 +378,8 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
     },
   );
   await t.test(
-    "10C · single payer, absent representative and waiver",
+    "15D · pending and disputed costs survive auto close",
     async () => {
-      const [open] = await read(call(path, rep));
-      const r = await db.maintenanceRequest.update({
-        where: { id: open.id },
-        data: { status: "RESOLVED", resolvedAt: new Date() },
-      });
-      const patch = (updatedAt, tenantCost) =>
-        call(path + "/" + r.id + "/cost", mine, "PATCH", {
-          action: "PROPOSE",
-          updatedAt,
-          reason: "Sửa điện",
-          totalCost: "100000",
-          tenantCost,
-        });
-      const proposal = await read(patch(r.updatedAt.toISOString(), "100000"));
-      assert.equal(proposal.costStatus, "PENDING_CONFIRMATION");
-      const where = { contractId: c.id, role: "PRIMARY" };
-      await db.contractMember.updateMany({
-        where,
-        data: {
-          confirmationStatus: "UNCONFIRMED",
-          confirmedAt: null,
-          confirmedById: null,
-        },
-      });
-      await read(patch(proposal.updatedAt, "50000"), 409);
-      await read(call(path + "/costs", rep), 404);
-      const waiver = await read(patch(proposal.updatedAt, "0"));
-      assert.equal(waiver.costStatus, "NOT_REQUIRED");
-      assert.equal(
-        (await db.maintenanceRequest.findUniqueOrThrow({ where: { id: r.id } }))
-          .responsibility,
-        "LANDLORD",
-      );
-      await db.contractMember.updateMany({
-        where,
-        data: {
-          confirmationStatus: "CONFIRMED",
-          confirmedAt: new Date(),
-          confirmedById: closed.id,
-        },
-      });
-    },
-  );
-  await t.test(
-    "10D · reporter reopens and closes, automatic close skips disputed charges",
-    async () => {
-      const [ticket] = await read(call(path, other));
-      const response = path + "/" + ticket.id + "/response";
-      const history = path + "/" + ticket.id + "/history";
-      const sendReply = (payload, actor = other) =>
-        call(response, actor, "PATCH", payload);
-      const reopen = {
-        action: "REOPEN",
-        updatedAt: ticket.updatedAt,
-        reason: "Vẫn rò nước",
-      };
-      await read(sendReply(reopen, rep), 404);
-      await read(sendReply(reopen, mine), 404);
-      await read(sendReply({ ...reopen, reason: " " }), 400);
-      const reopened = await read(sendReply(reopen));
-      assert.equal(reopened.status, "REOPENED");
-      const step = async (data) =>
-        read(
-          call("/maintenance/" + ticket.id, mine, "PATCH", {
-            ...data,
-            updatedAt: (await read(call(path, other)))[0].updatedAt,
-          }),
-        );
-      await step({ action: "START" });
-      const resolved = await step({
-        action: "RESOLVE",
-        note: "Đã kiểm tra lần hai",
-      });
-      const close = () =>
-        sendReply({ action: "CLOSE", updatedAt: resolved.updatedAt });
-      const results = await Promise.all([close(), close()]);
-      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
-      await read(call(history, rep), 404);
-      const events = await read(call(history, mine));
-      assert.equal(events.at(-1).action, "MAINTENANCE_CLOSE");
-      assert.ok(events.some((e) => e.note === reopen.reason));
       const { RepairClosure } =
         await import("../dist/maintenance/repair-closure.js");
       const worker = new RepairClosure(db);
@@ -495,107 +422,4 @@ test("Phase 10A · maintenance", { timeout: 90000 }, async (t) => {
       );
     },
   );
-  await t.test(
-    "14D · current confirmed representative inherits pending costs only",
-    async () => {
-      const existing = await db.maintenanceRequest.findFirstOrThrow({
-        where: { contractId: c.id, costStatus: "CONFIRMED" },
-      });
-      const row = await db.maintenanceRequest.findFirstOrThrow({
-        where: { contractId: c.id, costStatus: "PENDING_CONFIRMATION" },
-      });
-      const ticket = await db.maintenanceRequest.update({
-        where: { id: row.id },
-        data: {
-          totalCost: 50000,
-          tenantCost: 30000,
-          reportedById: closed.id,
-          responsibility: "SHARED",
-        },
-      });
-      const old = await db.contractMember.findFirstOrThrow({
-        where: { contractId: c.id, role: "PRIMARY" },
-      });
-      const decide = (token) =>
-        call(path + "/" + row.id + "/cost", token, "PATCH", {
-          action: "CONFIRM",
-          updatedAt: ticket.updatedAt.toISOString(),
-        });
-      await read(decide(other), 404);
-      await db.contractMember.update({
-        where: { id: old.id },
-        data: { role: "MEMBER" },
-      });
-      await db.contractMember.update({
-        where: { id: m.id },
-        data: { role: "PRIMARY" },
-      });
-      await read(decide(rep), 404);
-      await read(call(path + "/costs", rep), 404);
-      const visible = (await read(call(path + "/costs", other))).rows.find(
-        (r) => r.id === row.id,
-      );
-      assert.equal(visible.tenantCost, "30000");
-      assert.equal("description" in visible, false);
-      await read(call(path + "/" + row.id + "/history", other), 404);
-      await read(decide(other));
-      const confirmed = await db.maintenanceRequest.findUniqueOrThrow({
-        where: { id: ticket.id },
-      });
-      assert.equal(confirmed.reportedById, closed.id);
-      assert.equal(confirmed.costConfirmedById, user.id);
-      assert.equal(
-        (
-          await db.maintenanceRequest.findUniqueOrThrow({
-            where: { id: existing.id },
-          })
-        ).costConfirmedById,
-        existing.costConfirmedById,
-      );
-      await read(
-        call("/maintenance/" + ticket.id, mine, "PATCH", {
-          action: "TAKE_OVER",
-          reason: "Thử",
-          updatedAt: confirmed.updatedAt.toISOString(),
-        }),
-        409,
-      );
-      await db.contractMember.update({
-        where: { id: m.id },
-        data: { role: "MEMBER" },
-      });
-      await db.contractMember.update({
-        where: { id: old.id },
-        data: { role: "PRIMARY" },
-      });
-    },
-  );
-  await t.test("Membership and actual handover end tenant access", async () => {
-    await db.contractMember.update({
-      where: { id: m.id },
-      data: {
-        confirmationStatus: "UNCONFIRMED",
-        confirmedById: null,
-        confirmedAt: null,
-      },
-    });
-    await read(send(other), 404);
-    await db.contractMember.update({
-      where: { id: m.id },
-      data: {
-        confirmationStatus: "CONFIRMED",
-        confirmedById: user.id,
-        confirmedAt: new Date(),
-        moveOutDate: new Date("2024-02-01"),
-      },
-    });
-    await read(send(other), 404);
-    await db.contract.update({
-      where: { id: c.id },
-      data: { status: "TERMINATED", actualMoveOutDate: new Date("2024-04-01") },
-    });
-    await read(send(rep), 404);
-    await read(call(path, rep), 404);
-    assert.equal((await read(call(path, mine))).length, 6);
-  });
 });

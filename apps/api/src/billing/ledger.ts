@@ -1,6 +1,5 @@
-﻿import { Prisma } from "@rent/database";
+import { Prisma } from "@rent/database";
 import { NotFoundException } from "@nestjs/common";
-import { today } from "../contracts/lease-view";
 import type { Tx } from "../properties/unit-store";
 
 export const closing = {
@@ -43,7 +42,6 @@ export const ledger = {
 type Invoice = Prisma.InvoiceGetPayload<{ include: typeof ledger }>;
 export function balances(
   i: Pick<Invoice, "id" | "totalAmount" | keyof typeof ledger>,
-  tenant?: string,
 ) {
   const receipts = i.paymentAllocationAsInvoice
     .filter(
@@ -53,7 +51,7 @@ export function balances(
       code: p.code,
       method: p.method,
       amount: amount.toFixed(),
-      reference: tenant ? null : p.transactionReference,
+      reference: p.transactionReference,
       paidAt: p.paidAt.toISOString(),
     }));
   const snapshot = i.contract.contractSettlementAsContract
@@ -79,57 +77,17 @@ export function balances(
     refunded: String(refunded),
     remaining: String(BigInt(i.totalAmount.toFixed()) - BigInt(credit) - paid),
     receipts,
-    claims: i.paymentClaimAsInvoice
-      .filter((c) => !tenant || c.submittedById === tenant)
-      .map((c) => ({
-        id: c.id,
-        status: c.status,
-        amount: c.claimedAmount.toFixed(),
-        reason: c.rejectionReason,
-        submittedAt: c.createdAt.toISOString(),
-        proof: !!c.proofMediaId,
-      })),
+    claims: i.paymentClaimAsInvoice.map((c) => ({
+      id: c.id,
+      status: c.status,
+      amount: c.claimedAmount.toFixed(),
+      reason: c.rejectionReason,
+      submittedAt: c.createdAt.toISOString(),
+      proof: !!c.proofMediaId,
+    })),
   };
 }
-export async function tenantScope(tx: Tx, user: string, contractId: string) {
-  const day = today();
-  const member = await tx.contractMember.findFirst({
-    where: {
-      contractId,
-      role: "PRIMARY",
-      confirmedById: user,
-      confirmationStatus: "CONFIRMED",
-      resident: { userId: user },
-      moveInDate: { lte: day },
-      OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-      contract: { status: "ACTIVE", actualMoveInDate: { lte: day } },
-    },
-    select: {
-      residentId: true,
-      resident: { select: { ownerId: true } },
-      contract: {
-        select: {
-          createdById: true,
-          unit: { select: { property: { select: { ownerId: true } } } },
-        },
-      },
-    },
-  });
-  if (
-    !member ||
-    member.resident.ownerId !== member.contract.unit.property.ownerId ||
-    member.resident.ownerId !== member.contract.createdById ||
-    user === member.contract.createdById
-  )
-    return null;
-  return {
-    contractId,
-    createdById: member.resident.ownerId,
-    issueStatus: "ISSUED",
-    type: "PERIODIC",
-    payerSnapshot: { path: ["id"], equals: member.residentId },
-  } satisfies Prisma.InvoiceWhereInput;
-}
+
 export async function lockInvoice(tx: Tx, id: string) {
   const found = await tx.$queryRaw<
     { id: string }[]

@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from "@nestjs/common";
-import { localDay, monthVN, type ReadingRow } from "@rent/shared";
+import { monthVN, type ReadingRow } from "@rent/shared";
 import { property, type Tx } from "../properties/unit-store";
 
 export const missing = () =>
@@ -11,50 +11,13 @@ export const missing = () =>
 export const vnDate = (at: Date) =>
   new Date(+at + 7 * 3600000).toISOString().slice(0, 10);
 export const periodDate = (period: string) => new Date(period + "-01");
-export async function residentScope(tx: Tx, userId: string, id: string) {
-  const day = new Date(localDay());
-  const membership = {
-    confirmationStatus: "CONFIRMED" as const,
-    confirmedById: userId,
-    resident: { userId, archivedAt: null },
-    moveInDate: { lte: day },
-    OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-  };
-  const c = await tx.contract.findFirst({
-    where: {
-      id,
-      status: "ACTIVE",
-      actualMoveInDate: { lte: day },
-      contractMemberAsContract: { some: membership },
-    },
-    select: {
-      unit: {
-        select: { propertyId: true, property: { select: { ownerId: true } } },
-      },
-      createdById: true,
-      contractMemberAsContract: {
-        where: membership,
-        select: { resident: { select: { ownerId: true } } },
-      },
-    },
-  });
-  if (
-    !c ||
-    !c.contractMemberAsContract.some(
-      (m) => m.resident.ownerId === c.createdById,
-    ) ||
-    c.createdById !== c.unit.property.ownerId ||
-    c.createdById === userId
-  )
-    throw missing();
-  return { owner: c.createdById, propertyId: c.unit.propertyId };
-}
+
 export async function sheet(
   tx: Tx,
   owner: string,
   propertyId: string,
   period: string,
-  scope?: { id: string; userId: string },
+
   lock = false,
   recordingAt?: Date,
 ): Promise<ReadingRow[]> {
@@ -63,18 +26,13 @@ export async function sheet(
   const p = await property(tx, owner, propertyId, lock);
   if (p.status !== "ACTIVE")
     throw new ConflictException("Khu trọ không hoạt động.");
-  if (scope) {
-    const verified = await residentScope(tx, scope.userId, scope.id);
-    if (verified.propertyId !== propertyId || verified.owner !== owner)
-      throw missing();
-  }
+
   const first = periodDate(period);
   const recordingDay = recordingAt ? new Date(vnDate(recordingAt)) : null;
   const next = new Date(first);
   next.setUTCMonth(next.getUTCMonth() + 1);
   const contracts = await tx.contract.findMany({
     where: {
-      id: scope?.id,
       createdById: owner,
       status: "ACTIVE",
       actualMoveInDate: recordingDay ? { lte: recordingDay } : { lt: next },
@@ -216,8 +174,7 @@ export async function sheet(
               approved: r.approvedValue?.toFixed() ?? null,
               at: r.readingAt.toISOString(),
               reason: r.rejectionReason ?? r.adjustmentReason,
-              photo:
-                !!r.photoId && (!scope || scope.userId === r.submittedById),
+              photo: !!r.photoId,
               updatedAt: r.updatedAt.toISOString(),
             }
           : null,

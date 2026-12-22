@@ -15,7 +15,6 @@ import {
 import { myProfile } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 
-import { ShieldCheck } from "lucide-react";
 import { Catalog } from "./catalog";
 import { Users, Logs } from "./users";
 

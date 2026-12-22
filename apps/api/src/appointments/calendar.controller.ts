@@ -26,12 +26,12 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { names } from "../properties/locations";
 import { log, version, nextTime } from "../properties/unit-store";
 import { parseInput } from "../parse-input";
-import { publicText } from "../listings/market.controller";
+import { publicText } from "../listings/public-text";
 
 type Actor = { user: { id: string } };
 const owned = (landlordId: string) => ({
   landlordId,
-  listing: { unit: { property: { ownerId: landlordId } } },
+  roomShare: { unit: { property: { ownerId: landlordId } } },
 });
 @ApiTags("Quản lý lịch xem phòng")
 @ApiBearerAuth()
@@ -70,7 +70,7 @@ export class CalendarController {
         startAt: true,
         endAt: true,
         landlordId: true,
-        listing: {
+        roomShare: {
           select: {
             status: true,
             title: true,
@@ -81,17 +81,22 @@ export class CalendarController {
       orderBy: [{ startAt: "asc" }, { id: "asc" }],
     });
     return {
-      data: rows.map(({ id, status, startAt, endAt, landlordId, listing }) => ({
-        id,
-        status,
-        startAt,
-        endAt,
-        role: landlordId === user.id ? "LANDLORD" : "REQUESTER",
-        title:
-          listing.status === "BLOCKED"
-            ? "Tin đã bị khóa"
-            : publicText(listing.title, listing.unit.property.addressLine),
-      })),
+      data: rows.map(
+        ({ id, status, startAt, endAt, landlordId, roomShare }) => ({
+          id,
+          status,
+          startAt,
+          endAt,
+          role: landlordId === user.id ? "LANDLORD" : "REQUESTER",
+          title:
+            roomShare.status === "BLOCKED"
+              ? "Tin đã bị khóa"
+              : publicText(
+                  roomShare.title,
+                  roomShare.unit.property.addressLine,
+                ),
+        }),
+      ),
     };
   }
   @Get(":id/address")
@@ -108,11 +113,11 @@ export class CalendarController {
         id,
         requesterId: user.id,
         status: "CONFIRMED",
-        listing: { status: { in: ["PUBLISHED", "PAUSED", "EXPIRED"] } },
+        roomShare: { status: { in: ["PUBLISHED", "PAUSED", "EXPIRED"] } },
       },
       select: {
         landlordId: true,
-        listing: {
+        roomShare: {
           select: {
             unit: {
               select: {
@@ -130,9 +135,9 @@ export class CalendarController {
         },
       },
     });
-    if (!row || row.landlordId !== row.listing.unit.property.ownerId)
+    if (!row || row.landlordId !== row.roomShare.unit.property.ownerId)
       throw new NotFoundException("Địa chỉ không khả dụng.");
-    const p = row.listing.unit.property;
+    const p = row.roomShare.unit.property;
     const { wardName, provinceName } = names(p.provinceCode, p.wardCode);
     return {
       data: {
@@ -165,7 +170,7 @@ export class CalendarController {
       const where = { id, ...owned(user.id) };
       const row = await tx.appointment.findFirst({
         where,
-        select: { updatedAt: true, listingId: true },
+        select: { updatedAt: true, roomShareId: true },
       });
       if (!row) throw new NotFoundException("Không tìm thấy lịch.");
       version(row.updatedAt, updatedAt);
@@ -192,7 +197,7 @@ export class CalendarController {
         user.id,
         id,
         "APPOINTMENT_" + status,
-        { status, listingId: row.listingId },
+        { status, roomShareId: row.roomShareId },
         "Appointment",
       );
       return { data: { id, status } };

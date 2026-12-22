@@ -62,7 +62,9 @@ function Contact({ slug }: { slug: string }) {
     setPhone({ isFetching: true });
     try {
       const data = listingContact.parse(
-        await authenticated("/market/" + encodeURIComponent(slug) + "/contact"),
+        await authenticated(
+          "/room-shares/" + encodeURIComponent(slug) + "/contact",
+        ),
       );
       setPhone({ data });
     } catch (e) {
@@ -107,7 +109,7 @@ function Gallery({ item }: { item: ListingDetail }) {
   const [broken, setBroken] = useState<number[]>([]);
   const url = (pos: number) =>
     api.getUri({
-      url: "/market/" + encodeURIComponent(item.slug) + "/photos/" + pos,
+      url: "/room-shares/" + encodeURIComponent(item.slug) + "/photos/" + pos,
     });
   const count = item.photos.length;
   const pos = item.photos[index];
@@ -275,13 +277,13 @@ function Content({ item: r }: { item: ListingDetail }) {
 export default function Detail() {
   const { slug } = useParams<{ slug: string }>();
   const q = useQuery({
-    queryKey: ["market-detail", slug],
+    queryKey: ["room-share-detail", slug],
     retry: false,
     gcTime: 0,
     refetchInterval: 60000,
     queryFn: async () =>
       listingDetail.parse(
-        (await api.get("/market/" + encodeURIComponent(slug))).data.data,
+        (await api.get("/room-shares/" + encodeURIComponent(slug))).data.data,
       ),
   });
   return (

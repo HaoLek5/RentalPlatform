@@ -13,12 +13,12 @@ import {
   Header,
 } from "@nestjs/common";
 import { ApiTags, ApiBearerAuth, ApiBody, ApiOperation } from "@nestjs/swagger";
-import { modeUpdate, profileUpdate } from "@rent/shared";
+import { profileUpdate } from "@rent/shared";
 import { DatabaseModule, Database } from "../database";
 import { AuthModule } from "../auth/auth.module";
 import { AccessGuard } from "../auth/access.guard";
 import { SessionService, type Principal } from "../auth/session.service";
-import { fail } from "../auth/config";
+
 import { parseInput } from "../parse-input";
 
 type Authorized = { user: Principal };
@@ -27,7 +27,6 @@ const profile = {
   email: true,
   fullName: true,
   phone: true,
-  preferredMode: true,
   role: true,
   emailVerifiedAt: true,
   phoneVerifiedAt: true,
@@ -106,28 +105,6 @@ class UsersController {
       });
     });
     return { data };
-  }
-  @Patch("mode")
-  @ApiBody({
-    schema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["mode"],
-      properties: { mode: { type: "string", enum: ["TENANT", "LANDLORD"] } },
-    },
-  })
-  @ApiOperation({ summary: "Đổi chế độ giao diện USER" })
-  async switchMode(@Req() { user }: Authorized, @Body() body: unknown) {
-    if (user.role !== "USER")
-      fail(403, "USER_ONLY", "Chỉ tài khoản người dùng được chuyển chế độ.");
-    const { mode } = parseInput(modeUpdate, body);
-    return {
-      data: await this.db.user.update({
-        where: { id: user.id },
-        data: { preferredMode: mode },
-        select: profile,
-      }),
-    };
   }
   @Get("sessions")
   @Header("Cache-Control", "no-store")

@@ -14,13 +14,17 @@ export const settlementInput = z.discriminatedUnion("action", [
     cost: cost.optional(),
   }),
   z.strictObject({ action: z.literal("FINALIZE"), revision }),
-  z.strictObject({ action: z.literal("ACCEPT"), revision }),
-  z.strictObject({ action: z.literal("DISPUTE"), revision, reason: note }),
   z.strictObject({
-    action: z.literal("EXCEPTION"),
+    action: z.literal("ACCEPT"),
     revision,
-    reason: note,
-    evidence: note,
+    agreedOn: z.iso.date(),
+    evidence: z.string().trim().min(1).max(500),
+  }),
+  z.strictObject({
+    action: z.literal("DISPUTE"),
+    revision,
+    agreedOn: z.iso.date(),
+    evidence: z.string().trim().min(1).max(500),
   }),
   z.strictObject({
     action: z.literal("APPLY"),
@@ -74,7 +78,7 @@ export const settlementView = z.object({
   revision,
   stage: z.enum(["DRAFT", "PENDING", "ACCEPTED", "DISPUTED", "APPLIED"]),
   blockers: z.array(z.string()),
-  linked: z.boolean(),
+
   dispute: z.string().optional(),
   exception: z.boolean(),
   plan: settlementPlan,

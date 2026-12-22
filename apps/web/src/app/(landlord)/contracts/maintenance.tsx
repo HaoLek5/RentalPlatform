@@ -43,7 +43,7 @@ export function Maintenance({ contractId }: { contractId: string }) {
     onSuccess: async () => {
       key.current = "";
       form.current?.reset();
-      setNotice("Đã gửi yêu cầu bảo trì.");
+      setNotice("Đã ghi nhận yêu cầu bảo trì.");
       await query.refetch();
     },
   });
@@ -180,7 +180,7 @@ export function Maintenance({ contractId }: { contractId: string }) {
         )}
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <h3 className="font-semibold">Yêu cầu của tôi</h3>
+        <h3 className="font-semibold">Bảo trì của phòng</h3>
         <button
           className={secondary}
           disabled={query.isFetching}
@@ -227,7 +227,7 @@ export function Maintenance({ contractId }: { contractId: string }) {
               timeZone: "Asia/Ho_Chi_Minh",
             })}
           </small>
-          <RepairHistory contractId={contractId} row={r} tenant />
+          <RepairHistory contractId={contractId} row={r} />
         </article>
       ))}
     </details>

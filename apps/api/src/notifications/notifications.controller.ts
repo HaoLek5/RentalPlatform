@@ -34,38 +34,21 @@ type Actor = { user: Principal };
 const metadata = z.object({
   contractId: z.uuid().optional(),
   owner: z.boolean().optional(),
-  destination: z.string().optional(),
 });
 type Meta = z.infer<typeof metadata>;
-function destination(
-  type: NoticeKind,
-  title: string,
-  meta: Meta,
-  owned: Set<string>,
-) {
+function destination(type: NoticeKind, meta: Meta, owned: Set<string>) {
   const landlord = !!meta.contractId && owned.has(meta.contractId);
   switch (type) {
     case "APPOINTMENT":
       return meta.owner ? "/appointments" : "/my-viewings";
-    case "REVIEW":
-      // Notifications from Phase 13 predate explicit routing metadata.
-      if (meta.destination === "reviews" || title === "Có đánh giá mới")
-        return "/reviews";
-      if (
-        meta.destination === "report" ||
-        title === "Đã xử lý báo cáo đánh giá"
-      )
-        return "/account";
-      return "/tenancy";
     case "MOVE_OUT":
     case "CONTRACT_EXPIRING":
-      return landlord ? "/contracts" : "/tenancy";
+      return landlord ? "/contracts" : "/account";
     case "MAINTENANCE":
-      return landlord ? "/maintenance" : "/tenancy";
-    case "MODERATION":
-      return "/listings";
+      return landlord ? "/maintenance" : "/account";
+
     default:
-      return "/tenancy";
+      return "/account";
   }
 }
 
@@ -82,7 +65,7 @@ export class NotificationsController {
     return {
       data: {
         unread: await this.db.notification.count({
-          where: { userId: user.id, type: { not: "REVIEW" }, readAt: null },
+          where: { userId: user.id, readAt: null },
         }),
       },
     };
@@ -100,7 +83,7 @@ export class NotificationsController {
     const where = {
       userId,
       type,
-      NOT: { type: "REVIEW" as const },
+
       ...(state === "ALL"
         ? {}
         : { readAt: state === "UNREAD" ? null : { not: null } }),
@@ -109,11 +92,11 @@ export class NotificationsController {
       async (tx) => {
         const total = await tx.notification.count({ where });
         const unread = await tx.notification.count({
-          where: { userId, type: { not: "REVIEW" }, readAt: null },
+          where: { userId, readAt: null },
         });
         const types = await tx.notification.groupBy({
           by: ["type"],
-          where: { userId, type: { not: "REVIEW" } },
+          where: { userId },
           orderBy: { type: "asc" },
         });
         const rows = await tx.notification.findMany({
@@ -159,7 +142,7 @@ export class NotificationsController {
               ...item,
               createdAt: item.createdAt.toISOString(),
               readAt: item.readAt?.toISOString() ?? null,
-              href: destination(item.type, item.title, meta, owned),
+              href: destination(item.type, meta, owned),
             })),
           }),
         };

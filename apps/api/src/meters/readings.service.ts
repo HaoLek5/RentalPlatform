@@ -3,12 +3,9 @@ import {
   ConflictException,
   Injectable,
 } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
 import {
-  monthVN,
   type readingBatch,
-  type tenantEntry,
   type reviewEntry,
   type ReadingRow,
 } from "@rent/shared";
@@ -21,18 +18,12 @@ import {
   log,
   type Tx,
 } from "../properties/unit-store";
-import { encodePhoto, ImageStore } from "../properties/assets/image-store";
-import {
-  residentScope,
-  missing,
-  periodDate,
-  sheet,
-  vnDate,
-} from "./reading-sheet";
+import { ImageStore } from "../properties/assets/image-store";
+import { missing, periodDate, sheet, vnDate } from "./reading-sheet";
 
 function validate(
   row: ReadingRow,
-  item: z.infer<typeof tenantEntry>["value"],
+  item: z.infer<typeof readingBatch>["items"][number]["value"],
   at: Date,
 ) {
   const fail = (message: string) => {
@@ -59,7 +50,6 @@ async function save(
   value: string,
   at: Date,
   period: string,
-  photoId?: string,
 ) {
   validate(row, value, at);
   const r = await tx.meterReading.create({
@@ -71,15 +61,12 @@ async function save(
       readingType: "PERIODIC",
       submittedValue: value,
       submittedById: actor,
-      ...(photoId
-        ? { photoId, source: "TENANT", status: "PENDING" }
-        : {
-            approvedValue: value,
-            approvedById: actor,
-            approvedAt: new Date(),
-            source: "LANDLORD",
-            status: "APPROVED",
-          }),
+
+      approvedValue: value,
+      approvedById: actor,
+      approvedAt: new Date(),
+      source: "LANDLORD",
+      status: "APPROVED",
     },
   });
   await tx.meter.update({
@@ -90,7 +77,7 @@ async function save(
     tx,
     actor,
     r.id,
-    photoId ? "READING_SUBMIT" : "READING_DIRECT",
+    "READING_DIRECT",
     { meterId: row.meterId, period },
     "MeterReading",
   );
@@ -107,19 +94,7 @@ export class Readings {
       isolationLevel: "RepeatableRead",
     });
   }
-  tenant(userId: string, id: string) {
-    return this.db.$transaction(
-      async (tx) => {
-        const { owner, propertyId } = await residentScope(tx, userId, id);
-        const period = monthVN();
-        return {
-          period,
-          rows: await sheet(tx, owner, propertyId, period, { id, userId }),
-        };
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
-  }
+
   batch(
     owner: string,
     propertyId: string,
@@ -137,7 +112,7 @@ export class Readings {
           owner,
           propertyId,
           input.period,
-          undefined,
+
           true,
           at,
         );
@@ -157,56 +132,7 @@ export class Readings {
       { timeout: 15000 },
     );
   }
-  async submit(
-    userId: string,
-    input: z.infer<typeof tenantEntry>,
-    file?: Buffer,
-  ) {
-    if (!file?.length) throw new BadRequestException("Cần ảnh chụp đồng hồ.");
-    if (input.period !== monthVN())
-      throw new BadRequestException(
-        "Bạn chỉ có thể gửi chỉ số tháng hiện tại.",
-      );
-    const id = input.contractId;
-    const { owner, propertyId } = await residentScope(this.db, userId, id);
-    const { data, info } = await encodePhoto(file);
-    const key = randomUUID() + ".webp";
-    await this.images.put(key, data);
-    try {
-      return await this.db.$transaction(async (tx) => {
-        const rows = await sheet(
-          tx,
-          owner,
-          propertyId,
-          input.period,
-          { id, userId },
-          true,
-          new Date(),
-        );
-        const row = rows.find((r) => r.meterId === input.meterId);
-        if (!row) throw missing();
-        version(new Date(row.updatedAt), input.updatedAt);
-        const asset = await tx.mediaAsset.create({
-          data: {
-            storageKey: key,
-            uploaderId: userId,
-            mimeType: "image/webp",
-            sizeBytes: BigInt(data.length),
-            width: info.width,
-            height: info.height,
-            visibility: "PRIVATE",
-          },
-        });
-        const at = new Date();
-        if (vnDate(at).slice(0, 7) !== input.period)
-          throw new ConflictException("Kỳ ghi đã thay đổi.");
-        return save(tx, userId, row, input.value, at, input.period, asset.id);
-      });
-    } catch (e) {
-      await this.images.remove(key);
-      throw e;
-    }
-  }
+
   async photo(actor: string, id: string) {
     const r = await this.db.meterReading.findFirst({
       where: {
@@ -234,10 +160,7 @@ export class Readings {
       r.photo.uploaderId !== r.submittedById
     )
       throw missing();
-    if (r.meter.unit.property.ownerId !== actor) {
-      if (actor !== r.submittedById) throw missing();
-      await residentScope(this.db, actor, r.contractId);
-    }
+    if (r.meter.unit.property.ownerId !== actor) throw missing();
     return this.images.get(r.photo.storageKey);
   }
   decide(owner: string, id: string, input: z.infer<typeof reviewEntry>) {

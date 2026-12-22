@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,15 +6,14 @@ import {
   OnModuleDestroy,
 } from "@nestjs/common";
 import { Prisma } from "@rent/database";
-import type { RepairResponse } from "@rent/shared";
+
 import { Database } from "../database";
-import { nextTime, version, type Tx } from "../properties/unit-store";
+import { nextTime, type Tx } from "../properties/unit-store";
 import { scope } from "./maintenance.service";
 
 const waiting = ["PENDING_CONFIRMATION", "DISPUTED"] as const;
 const missing = () => new NotFoundException("Không tìm thấy yêu cầu.");
-const conflict = () =>
-  new ConflictException("Hãy kiểm tra trạng thái, chi phí và tải lại yêu cầu.");
+
 const due = () =>
   ({
     status: "RESOLVED",
@@ -23,12 +21,7 @@ const due = () =>
     costStatus: { notIn: [...waiting] },
   }) satisfies Prisma.MaintenanceRequestWhereInput;
 
-async function finish(
-  tx: Tx,
-  id: string,
-  actor: string | null,
-  reply?: RepairResponse,
-) {
+async function finish(tx: Tx, id: string) {
   const row = await tx.maintenanceRequest.findUniqueOrThrow({
     where: { id },
     select: {
@@ -40,64 +33,42 @@ async function finish(
       contract: { select: { createdById: true } },
     },
   });
-  if (reply) version(row.updatedAt, reply.updatedAt);
-  const reopen = reply?.action === "REOPEN";
+
   const time = nextTime(row.updatedAt);
   const changed = await tx.maintenanceRequest.updateMany({
     where: {
       id,
       updatedAt: row.updatedAt,
-      ...(!reply
-        ? due()
-        : {
-            status: "RESOLVED",
-            ...(!reopen ? { costStatus: { notIn: [...waiting] } } : {}),
-          }),
+      ...due(),
     },
-    data: reopen
-      ? {
-          status: "REOPENED",
-          updatedAt: time,
-          resolvedAt: null,
-          resolutionNote: reply.reason,
-        }
-      : { status: "CLOSED", updatedAt: time, closedAt: time },
+    data: { status: "CLOSED", updatedAt: time, closedAt: time },
   });
   if (!changed.count) {
-    if (reply) throw conflict();
     return;
   }
-  const action = reply?.action ?? "AUTO_CLOSE";
+
   await tx.auditLog.create({
     data: {
-      actorId: actor,
+      actorId: null,
       entityType: "MaintenanceRequest",
       entityId: id,
-      action: "MAINTENANCE_" + action,
-      reason: reopen ? reply.reason : null,
+      action: "MAINTENANCE_AUTO_CLOSE",
       createdAt: time,
-      afterData: { status: reopen ? "REOPENED" : "CLOSED" },
+      afterData: { status: "CLOSED" },
     },
   });
-  const users = actor
-    ? [row.contract.createdById]
-    : [row.contract.createdById, row.reportedById];
+  const users = [row.contract.createdById];
   await tx.notification.createMany({
     data: users.map((userId) => ({
       userId,
       type: "MAINTENANCE" as const,
       title: "Cập nhật bảo trì",
-      message: reopen
-        ? "Cư dân yêu cầu xử lý lại."
-        : reply
-          ? "Cư dân đã xác nhận kết quả."
-          : "Yêu cầu đã tự đóng sau 72 giờ.",
+      message: "Yêu cầu đã tự đóng sau 72 giờ.",
       data: { contractId: row.contractId, requestId: id },
       deduplicationKey:
         "repair:" + id + ":" + userId + ":" + time.toISOString(),
     })),
   });
-  return { id, status: reopen ? "REOPENED" : "CLOSED" };
 }
 @Injectable()
 export class RepairClosure implements OnModuleInit, OnModuleDestroy {
@@ -116,7 +87,7 @@ export class RepairClosure implements OnModuleInit, OnModuleDestroy {
           select: { id: true },
         });
         for (const row of rows)
-          await this.db.$transaction((tx) => finish(tx, row.id, null));
+          await this.db.$transaction((tx) => finish(tx, row.id));
       } catch {
         Logger.error(
           "Không thể tự đóng yêu cầu bảo trì. Sẽ thử lại ở lần kế tiếp.",
@@ -133,26 +104,7 @@ export class RepairClosure implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() {
     clearInterval(this.timer);
   }
-  async reply(
-    actor: string,
-    contractId: string,
-    id: string,
-    input: RepairResponse,
-  ) {
-    return this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Contract" WHERE id=${contractId}::uuid FOR UPDATE`;
-      const { owner, where } = await scope(tx, actor, contractId);
-      if (
-        owner === actor ||
-        !(await tx.maintenanceRequest.findFirst({
-          where: { id, ...where },
-          select: { id: true },
-        }))
-      )
-        throw missing();
-      return finish(tx, id, actor, input);
-    });
-  }
+
   async history(actor: string, contractId: string, id: string) {
     return this.db.$transaction(
       async (tx) => {

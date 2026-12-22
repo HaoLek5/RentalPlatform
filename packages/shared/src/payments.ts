@@ -30,7 +30,7 @@ export const receiptInput = z.discriminatedUnion("method", [
     reference,
   }),
 ]);
-export const claimInput = z.strictObject({ amount: positive });
+
 export const decisionInput = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("APPROVE"),

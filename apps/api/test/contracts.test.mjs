@@ -351,8 +351,8 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         }),
       );
       await read(call("/market"), 404);
-      const { slug } = await db.listing.findFirstOrThrow();
-      const detail = "/market/" + slug;
+      const { slug } = await db.roomShare.findFirstOrThrow();
+      const detail = "/room-shares/" + slug;
       assert.deepEqual((await read(call(detail))).photos, [0, 1, 2]);
       const cover = await call(detail + "/photos/0");
       assert.equal(cover.headers.get("content-type"), "image/webp");
@@ -380,7 +380,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
       lease = await read(res.find((r) => r.ok));
       assert.equal(lease.status, "SCHEDULED");
-      assert.equal((await db.listing.findFirst()).status, "RENTED");
+      assert.equal((await db.roomShare.findFirst()).status, "RENTED");
 
       await read(call(detail), 404);
       assert.equal((await call(detail + "/photos/0")).status, 404);
@@ -502,55 +502,18 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       assert.equal(await db.payment.count(), 0);
     },
   );
-  const memberPath = (m) => url + "/members/" + m.id;
-  const send = async (m) => {
-    const result = await read(
-      post(memberPath(m) + "/invite", { email: m.email }),
+  await t.test("15D · resident portal and invitations retired", async () => {
+    await read(call("/tenancy", other), 404);
+    await read(
+      post(url + "/members/" + lease.members[0].id + "/invite", {}),
+      404,
     );
-    assert.ok(
-      Math.abs(Date.parse(result.expiresAt) - Date.now() - 72 * 3600000) <
-        60000,
+    await read(post("/tenancy/accept", {}, other), 404);
+    await read(
+      post("/owner/invitations/" + crypto.randomUUID() + "/retire", {}, mine),
+      404,
     );
-    return { token: mail.at(-1).match(/#token=([\w-]+)/)[1] };
-  };
-  const accept = (data, token = other) => post("/tenancy/accept", data, token);
-  await t.test(
-    "Revocation, expiry, wrong account, reissue and concurrent acceptance",
-    async () => {
-      const rep = lease.members.find((m) => m.email === user.email);
-      const changed = await send(rep);
-      const profilePath = "/residents/" + a.id;
-      for (const email of [null, user.email]) {
-        const { updatedAt } = await read(call(profilePath, mine));
-        await read(call(profilePath, mine, "PATCH", { updatedAt, email }));
-      }
-      await read(accept(changed), 404);
-      const first = await send(rep);
-      await read(post(memberPath(rep) + "/revoke", {}));
-      await read(accept(first), 404);
-      const expired = await send(rep);
-      await db.residentInvitation.updateMany({
-        where: { status: "PENDING" },
-        data: { expiresAt: new Date(0) },
-      });
-      await read(accept(expired), 404);
-      const old = await send(rep),
-        valid = await send(rep);
-      await read(accept(old), 404);
-      await read(accept(valid, roommate), 404);
-      assert.equal(
-        (await read(post("/tenancy/preview", valid, other))).housemates.length,
-        0,
-      );
-      const res = await Promise.all([accept(valid), accept(valid)]);
-      assert.deepEqual(res.map((r) => r.status).sort(), [200, 404]);
-      assert.deepEqual(await read(call("/tenancy", other)), []);
-      assert.equal(
-        (await db.resident.findUnique({ where: { id: a.id } })).userId,
-        user.id,
-      );
-    },
-  );
+  });
   await t.test(
     "Overdue previous tenant, handover, role boundaries and rejection",
     async () => {
@@ -582,7 +545,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         data: { status: "ENDED", actualMoveOutDate: new Date(day) },
       });
       await read(move(day));
-      const [active] = await read(call("/tenancy", other));
+
       const topped = await read(
         post(deposits, {
           action: "RECEIVE",
@@ -594,18 +557,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
       assert.equal(topped.balance, "3000000");
       assert.equal(topped.missing, "0");
-      assert.equal(active.housemates.length, 1);
-      assert.equal(active.housemates[0].fullName, "Bình");
-      assert.ok(!JSON.stringify(active).includes(closed.email));
-      const guest = lease.members.find((m) => m.role === "MEMBER");
-      const declined = await send(guest);
-      await read(post("/tenancy/reject", declined, roommate));
-      await read(accept(declined, roommate), 404);
-      await read(accept(await send(guest), roommate));
-      const [self] = await read(call("/tenancy", roommate));
-      assert.equal(self.self.role, "MEMBER");
-      assert.deepEqual(self.housemates, []);
-      assert.ok(!JSON.stringify(self).includes(user.email));
+      await read(call("/tenancy", roommate), 404);
     },
   );
   await t.test(
@@ -651,7 +603,9 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
       const results = await Promise.all([rate(fee), rate(fee)]);
       assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
-      const [tenant] = await read(call("/tenancy", other));
+      const tenant = (await read(call("/leases", mine))).find(
+        (r) => r.id === d.id,
+      );
       assert.deepEqual(
         tenant.fees
           .filter((f) => f.category === "INTERNET")
@@ -708,7 +662,9 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         });
       }
       await read(change(), 201);
-      const [after] = await read(call("/tenancy", other));
+      const after = (await read(call("/leases", mine))).find(
+        (r) => r.id === d.id,
+      );
       assert.deepEqual(
         after.fees
           .filter((f) => f.category === "WATER")
@@ -939,30 +895,36 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           token,
         );
       const original = await current();
-      await read(submit("REQUEST", { date: today }, roommate), 404);
-      await read(submit("REQUEST", { date: today }, admin), 403);
-      await read(submit("REQUEST", { date: day }, other), 409);
-      await read(submit("REQUEST", { date: today }, other));
+      await read(submit("CONFIRM", { date: today }, roommate), 404);
+      await read(submit("CONFIRM", { date: today }, admin), 403);
+      await read(submit("CONFIRM", { date: today }, other), 404);
+      await db.contractSettlement.create({
+        data: {
+          contractId: d.id,
+          createdById: user.id,
+          handoverDate: new Date(today),
+        },
+      });
       assert.deepEqual((await current()).checkout, {
         date: today,
         confirmed: false,
       });
-      await read(
-        submit("CONFIRM", { date: today }, mine, original.updatedAt),
-        409,
-      );
+
       await read(submit("CONFIRM", { date: today }, other), 404);
-      await read(submit("CANCEL", { reason: "Đổi lịch" }, other));
+      await read(submit("CANCEL", { reason: "Đổi lịch" }));
       assert.equal((await current()).checkout, null);
       await read(submit("CONFIRM", { date: tomorrow }));
       const report = {
+        agreedOn: today,
+        evidence: "Biên bản",
+        outcome: "AGREED",
         reason: "Kết thúc thuê",
         inspection: "Đã giao chìa khóa",
       };
       await read(submit("HANDOVER", report), 409);
-      await read(submit("CANCEL", { reason: "Rút" }, other), 409);
+      await read(submit("CANCEL", { reason: "Rút" }, other), 404);
       await read(submit("CANCEL", { reason: "Đổi ngày" }));
-      await read(submit("REQUEST", { date: today }, other));
+
       await read(submit("CONFIRM", { date: today }));
       assert.equal((await current()).status, "ACTIVE");
       const next = await db.contract.create({
@@ -1022,6 +984,14 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
           approvedAt: new Date(),
         },
       });
+      await read(submit("HANDOVER", { ...report, outcome: "DISPUTED" }));
+      assert.equal((await current()).status, "ACTIVE");
+      assert.equal(
+        await db.offlineAgreement.count({
+          where: { contractId: d.id, kind: "HANDOVER", outcome: "DISPUTED" },
+        }),
+        1,
+      );
       const stamp = (await current()).updatedAt;
       const finish = () => submit("HANDOVER", report, mine, stamp);
       await checkout.test(
@@ -1144,7 +1114,13 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
       );
       assert.equal(record.date, today);
       assert.deepEqual(await read(call("/handovers", other)), []);
-      assert.deepEqual(await read(call("/tenancy", other)), []);
+      await read(call("/tenancy", other), 404);
+      assert.equal(
+        await db.offlineAgreement.count({
+          where: { contractId: d.id, kind: "HANDOVER", outcome: "AGREED" },
+        }),
+        1,
+      );
       assert.equal(await current(), undefined);
       assert.equal(
         await db.auditLog.count({
@@ -1152,22 +1128,24 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
         }),
         1,
       );
-      assert.ok(
+      assert.equal(
         await db.notification.count({
-          where: { userId: owner.id, type: "MOVE_OUT" },
+          where: { userId: user.id, type: "MOVE_OUT" },
         }),
+        0,
       );
     },
   );
   for (const paid of [true, false])
     await t.test(
-      "9D · " + (paid ? "refund and dispute" : "partial offset and exception"),
+      "9D · " +
+        (paid ? "refund and dispute" : "partial offset and offline agreement"),
       async (scenario) => {
         const start = new Date("2024-03-01"),
           last = new Date("2024-04-01"),
           end = new Date("2024-04-16");
         const resident = await db.resident.findFirstOrThrow({
-          where: { ownerId: owner.id, userId: user.id },
+          where: { ownerId: owner.id },
         });
         const deposit = paid ? 3000000 : 700000;
         const contract = await db.contract.create({
@@ -1195,9 +1173,6 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
               residentId: resident.id,
               role: "PRIMARY",
               moveInDate: start,
-              confirmedById: user.id,
-              confirmedAt: start,
-              confirmationStatus: "CONFIRMED",
             },
           });
         const rate = await db.contractRentPeriod.create({
@@ -1341,35 +1316,34 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
               },
             })
           : null;
-        const exception = { reason: "Không liên hệ được", evidence: "BB-1" };
+        const agreement = { agreedOn: today, evidence: "BB-1" };
         if (paid) {
           await act("PROPOSE");
-          const stale = await view(other);
+          const stale = await view();
           await receipt();
           await read(
-            post(path, { action: "ACCEPT", revision: stale.revision }, other),
+            post(
+              path,
+              { action: "ACCEPT", revision: stale.revision, ...agreement },
+              mine,
+            ),
             409,
           );
           await act("PROPOSE");
-          assert.ok(
-            (await read(call("/tenancy/settlements", other))).includes(
-              contractId,
-            ),
-          );
-          await act("ACCEPT", mine, {}, 404);
-          await act("DISPUTE", other, { reason: "Cần kiểm tra" });
+          await read(call("/tenancy/settlements", other), 404);
+          await act("ACCEPT", other, agreement, 404);
+          await act("DISPUTE", mine, agreement);
           await act("FINALIZE", mine, {}, 409);
-          await act("EXCEPTION", mine, exception, 409);
+          await act("APPLY", mine, {}, 409);
           await act("PROPOSE", mine, {
             cost: { amount: "200000", reason: "Khóa", evidence: "BB-2" },
           });
-          await act("EXCEPTION", mine, exception, 409);
-          await act("ACCEPT", other);
+          await act("ACCEPT", mine, agreement);
           await act("APPLY", mine, {}, 409);
         } else {
           await act("PROPOSE");
           await read(call(path, other), 404);
-          await act("EXCEPTION", mine, exception);
+          await act("ACCEPT", mine, agreement);
         }
         const { revision, plan, stage } = await view();
         assert.equal(stage, "ACCEPTED");
@@ -1504,12 +1478,7 @@ test("Phase 6B/6C/7A · contracts", { timeout: 90000 }, async (t) => {
               ).finalizedAt,
               record.liquidation.finalizedAt,
             );
-            if (paid)
-              assert.deepEqual(
-                (await view(other)).liquidation,
-                record.liquidation,
-              );
-            else await read(call(path, other), 404);
+            await read(call(path, other), 404);
             await act("FINALIZE", mine, {}, 409);
             await act("PROPOSE", mine, {}, 409);
             await read(

@@ -150,11 +150,7 @@ function Directory({ owner }: { owner: string }) {
                         </span>
                       </span>
                       <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold">
-                        {o.archivedAt
-                          ? "Đã lưu trữ"
-                          : o.linked
-                            ? "Đã liên kết"
-                            : "Chưa liên kết"}
+                        {o.archivedAt ? "Đã lưu trữ" : "Đang quản lý"}
                       </span>
                     </span>
                     <ChevronRight size={17} />

@@ -2,17 +2,16 @@ import { z } from "zod";
 
 export const noticeLabels = {
   APPOINTMENT: "Lịch xem phòng",
-  REVIEW: "Đánh giá",
+
   MAINTENANCE: "Bảo trì",
   MOVE_OUT: "Trả phòng và quyết toán",
-  INVITATION: "Lời mời",
+
   CONTRACT_EXPIRING: "Hợp đồng sắp hết hạn",
   METER_REMINDER: "Nhắc gửi chỉ số",
   METER_REJECTED: "Chỉ số bị từ chối",
   INVOICE_ISSUED: "Hóa đơn",
   PAYMENT_DUE: "Đến hạn thanh toán",
   PAYMENT_CONFIRMED: "Đã nhận thanh toán",
-  MODERATION: "Kiểm duyệt",
 } as const;
 export const noticeKind = z.enum(
   Object.keys(noticeLabels) as [
@@ -50,8 +49,6 @@ export const notificationPage = noticeCounter.extend({
         "/account",
         "/appointments",
         "/my-viewings",
-        "/tenancy",
-        "/reviews",
         "/contracts",
         "/maintenance",
         "/listings",

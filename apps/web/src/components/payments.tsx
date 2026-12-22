@@ -1,12 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { invoiceView, imageLimit, type InvoiceView } from "@rent/shared";
+import { type InvoiceView } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { field, secondary, vnd } from "@/app/(landlord)/properties/labels";
-import { Detail } from "@/app/(landlord)/billing/detail";
-import { PrintInvoice } from "@/app/(landlord)/billing/print";
 
 const statuses = {
   PENDING: "Chờ đối chiếu",
@@ -51,17 +49,17 @@ function Proof({ id }: { id: string }) {
 }
 export function PaymentPanel({
   i,
-  tenant = false,
+
   readOnly = false,
   reload,
 }: {
   i: InvoiceView;
   readOnly?: boolean;
-  tenant?: boolean;
+
   reload: () => Promise<unknown>;
 }) {
   const { paid, remaining, receipts, claims } = i.payments;
-  const [transfer, choose] = useState(tenant);
+  const [transfer, choose] = useState(false);
   const key = useRef("");
   const mutation = useMutation({
     mutationFn: ({ path, data }: { path: string; data: unknown }) =>
@@ -109,8 +107,8 @@ export function PaymentPanel({
             {new Date(c.submittedAt).toLocaleString("vi-VN")} ·{" "}
             {statuses[c.status]} {c.reason}
           </p>
-          {!tenant && c.proof && <Proof id={c.id} />}
-          {!tenant && c.status === "PENDING" && (
+          {c.proof && <Proof id={c.id} />}
+          {c.status === "PENDING" && (
             <fieldset
               disabled={mutation.isPending}
               className="flex flex-wrap gap-3"
@@ -160,7 +158,7 @@ export function PaymentPanel({
           khoản này.
         </p>
       )}
-      {!readOnly && !pending && remaining !== "0" && (!tenant || i.bank) && (
+      {!readOnly && !pending && remaining !== "0" && (
         <form
           key={remaining}
           onChange={() => {
@@ -174,16 +172,7 @@ export function PaymentPanel({
               window.alert("Số tiền vượt số còn phải thu.");
               return;
             }
-            if (tenant) {
-              const file = form.get("file") as File;
-              if (file.size > imageLimit) {
-                window.alert("Ảnh vượt dung lượng cho phép.");
-                return;
-              }
-              if (!file.size) form.delete("file");
-              mutation.mutate({ path: "claims", data: form });
-              return;
-            }
+
             if (
               !window.confirm(
                 "Xác nhận đã nhận " + vnd(amount) + " cho " + i.code + "?",
@@ -222,7 +211,7 @@ export function PaymentPanel({
                 defaultValue={remaining}
               />
             </label>
-            {!tenant && i.payments.applied && (
+            {i.payments.applied && (
               <label>
                 Lý do thu bổ sung sau quyết toán
                 <input
@@ -233,47 +222,35 @@ export function PaymentPanel({
                 />
               </label>
             )}
-            {tenant ? (
-              <label className="min-w-0">
-                Ảnh chuyển khoản (tùy chọn)
-                <input
+
+            <>
+              <label>
+                Hình thức
+                <select
                   className={field}
-                  type="file"
-                  name="file"
-                  accept="image/jpeg,image/png,image/webp"
-                />
+                  value={transfer ? "BANK_TRANSFER" : "CASH"}
+                  onChange={(e) => choose(e.target.value === "BANK_TRANSFER")}
+                >
+                  <option value="CASH">Tiền mặt</option>
+                  {i.bank && (
+                    <option value="BANK_TRANSFER">Chuyển khoản</option>
+                  )}
+                </select>
               </label>
-            ) : (
-              <>
+              {transfer && (
                 <label>
-                  Hình thức
-                  <select
+                  Mã giao dịch trên sao kê
+                  <input
                     className={field}
-                    value={transfer ? "BANK_TRANSFER" : "CASH"}
-                    onChange={(e) => choose(e.target.value === "BANK_TRANSFER")}
-                  >
-                    <option value="CASH">Tiền mặt</option>
-                    {i.bank && (
-                      <option value="BANK_TRANSFER">Chuyển khoản</option>
-                    )}
-                  </select>
+                    name="reference"
+                    required
+                    maxLength={90}
+                  />
                 </label>
-                {transfer && (
-                  <label>
-                    Mã giao dịch trên sao kê
-                    <input
-                      className={field}
-                      name="reference"
-                      required
-                      maxLength={90}
-                    />
-                  </label>
-                )}
-              </>
-            )}
-            <Button className="self-end">
-              {tenant ? "Báo đã chuyển khoản" : "Ghi nhận đã thu"}
-            </Button>
+              )}
+            </>
+
+            <Button className="self-end">Ghi nhận đã thu</Button>
           </fieldset>
         </form>
       )}
@@ -282,53 +259,6 @@ export function PaymentPanel({
           {errorText(mutation.error)}
         </p>
       )}
-    </section>
-  );
-}
-export function TenantInvoices({ contractId }: { contractId?: string }) {
-  const list = useQuery({
-    queryKey: ["tenant-invoices", contractId],
-    gcTime: 0,
-    retry: false,
-    queryFn: async () =>
-      invoiceView
-        .array()
-        .parse(
-          await authenticated(
-            contractId
-              ? "/tenancy/" + contractId + "/invoices"
-              : "/tenancy/invoice-history",
-          ),
-        ),
-  });
-  if (list.error) return <p role="alert">{errorText(list.error)}</p>;
-  if (!list.data?.length) return null;
-  return (
-    <section className="grid min-w-0 gap-3">
-      <h2 className="font-bold">
-        {contractId ? "Hóa đơn của tôi" : "Lịch sử hóa đơn sau trả phòng"}
-      </h2>
-      {list.data.map((i) => (
-        <details key={i.id} className="min-w-0 rounded-xl border">
-          <summary className="cursor-pointer break-words p-4">
-            {!contractId && i.propertyName + " · " + i.room + " · "}
-            {i.period} · {i.code} · {vnd(i.totalAmount)}
-          </summary>
-          <p className="px-4 text-sm">
-            Hạn thanh toán {i.dueDate.split("-").reverse().join("/")}
-          </p>
-          {i.lines.map((l, n) => (
-            <Detail key={n} line={l} />
-          ))}
-          <PaymentPanel
-            i={i}
-            tenant
-            readOnly={!contractId}
-            reload={() => list.refetch()}
-          />
-          {contractId && <PrintInvoice i={i} period={i.period} />}
-        </details>
-      ))}
     </section>
   );
 }

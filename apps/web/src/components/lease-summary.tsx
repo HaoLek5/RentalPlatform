@@ -1,4 +1,4 @@
-import type { DraftView, LeaseTerms, TenantLease } from "@rent/shared";
+import type { DraftView, LeaseTerms, OwnerLease } from "@rent/shared";
 import { vnd, timing } from "@/app/(landlord)/properties/labels";
 import { methods, proration } from "@/app/(landlord)/contracts/fees";
 
@@ -9,7 +9,14 @@ export function period(from: string, to: string | null) {
     (to ? to.split("-").reverse().join("/") : "Không thời hạn")
   );
 }
-export function Stay({ person }: { person: TenantLease["self"] }) {
+export function Stay({
+  person,
+}: {
+  person: Pick<
+    OwnerLease["members"][number],
+    "fullName" | "role" | "moveInDate" | "moveOutDate"
+  >;
+}) {
   return (
     <div className="break-words">
       <strong>{person.fullName}</strong> ·{" "}

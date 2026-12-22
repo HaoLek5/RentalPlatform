@@ -1,3 +1,4 @@
+import { localDay } from "@rent/shared";
 import {
   BadRequestException,
   ConflictException,
@@ -27,18 +28,6 @@ async function parties(tx: Tx, id: string, actor: string) {
       actualMoveInDate: true,
       actualMoveOutDate: true,
       unit: { select: { property: { select: { ownerId: true } } } },
-      contractMemberAsContract: {
-        where: {
-          role: "PRIMARY",
-          confirmationStatus: "CONFIRMED",
-          moveInDate: { lte: day },
-          OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-        },
-        select: {
-          confirmedById: true,
-          resident: { select: { ownerId: true, userId: true } },
-        },
-      },
     },
   });
   if (!c || c.createdById !== c.unit.property.ownerId) throw missing();
@@ -48,17 +37,9 @@ async function parties(tx: Tx, id: string, actor: string) {
     c.actualMoveInDate <= day &&
     !c.actualMoveOutDate;
   const owner = c.createdById;
-  const m = c.contractMemberAsContract[0];
-  const tenant =
-    active &&
-    m &&
-    m.resident.ownerId === owner &&
-    m.confirmedById === m.resident.userId &&
-    m.confirmedById !== owner
-      ? m.confirmedById
-      : null;
-  if (actor !== owner && actor !== tenant) throw missing();
-  return { active, owner, tenant };
+
+  if (actor !== owner) throw missing();
+  return { active, owner };
 }
 const invoiceLock = ["BILLED", "DEDUCTED_FROM_DEPOSIT", "CONFIRMED"];
 @Injectable()
@@ -67,7 +48,7 @@ export class RepairCosts {
   list(actor: string, id: string) {
     return this.db.$transaction(
       async (tx) => {
-        const { owner, tenant, active } = await parties(tx, id, actor);
+        const { owner, active } = await parties(tx, id, actor);
         // Cost approval never grants access to the original reporter’s description or images.
         const rows = await tx.maintenanceRequest.findMany({
           where: {
@@ -107,7 +88,7 @@ export class RepairCosts {
         );
         return {
           active,
-          linked: !!tenant,
+
           rows: rows.map((r): RepairCost => ({
             id: r.id,
             category: r.category,
@@ -134,9 +115,8 @@ export class RepairCosts {
   change(actor: string, id: string, requestId: string, input: CostDecision) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Contract" WHERE id=${id}::uuid FOR UPDATE`;
-      const { active, owner, tenant } = await parties(tx, id, actor);
-      if (actor !== (input.action === "PROPOSE" ? owner : tenant))
-        throw missing();
+      const { active, owner } = await parties(tx, id, actor);
+      if (actor !== owner) throw missing();
       if (!active) throw new ConflictException("Hợp đồng không còn đang thuê.");
       const row = await tx.maintenanceRequest.findFirst({
         where: { id: requestId, contractId: id },
@@ -165,10 +145,7 @@ export class RepairCosts {
           throw new BadRequestException(
             "Phần người thuê trả vượt tổng chi phí.",
           );
-        if (share && !tenant)
-          throw new ConflictException(
-            "Cần đại diện đang ở đã xác nhận để phân bổ cho người thuê.",
-          );
+
         fields = {
           totalCost: input.totalCost,
           tenantCost: input.tenantCost,
@@ -187,6 +164,19 @@ export class RepairCosts {
           !row.tenantCost?.isPositive()
         )
           throw conflict();
+        if (input.agreedOn > localDay()) throw conflict();
+        await tx.offlineAgreement.create({
+          data: {
+            contractId: id,
+            maintenanceId: requestId,
+            kind: "REPAIR",
+            version: requestId + ":" + input.updatedAt,
+            recordedById: owner,
+            outcome: input.action === "CONFIRM" ? "AGREED" : "DISPUTED",
+            agreedOn: new Date(input.agreedOn),
+            evidence: input.evidence,
+          },
+        });
         fields =
           input.action === "CONFIRM"
             ? {
@@ -213,7 +203,7 @@ export class RepairCosts {
           entityId: requestId,
           entityType: "MaintenanceRequest",
           action: "COST_" + input.action,
-          reason: "reason" in input ? input.reason : null,
+          reason: input.action === "PROPOSE" ? input.reason : input.evidence,
           createdAt: updatedAt,
           afterData: {
             status: String(fields.costStatus),
@@ -229,23 +219,7 @@ export class RepairCosts {
           },
         },
       });
-      const recipient = actor === owner ? tenant : owner;
-      if (recipient)
-        await tx.notification.create({
-          data: {
-            type: "MAINTENANCE",
-            title: "Chi phí bảo trì",
-            message: {
-              PROPOSE: "Chủ trọ đã cập nhật phân bổ chi phí.",
-              CONFIRM: "Đại diện đã xác nhận chi phí.",
-              DISPUTE: "Đại diện đã phản đối chi phí.",
-            }[input.action],
-            userId: recipient,
-            data: { requestId, contractId: id },
-            deduplicationKey:
-              "maintenance:cost:" + requestId + ":" + updatedAt.toISOString(),
-          },
-        });
+
       return {
         id: requestId,
         costStatus: fields.costStatus,

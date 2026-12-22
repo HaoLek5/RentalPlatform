@@ -2,11 +2,13 @@
 
 [Tiến độ](ROADMAP.md) · [Quy tắc và ngoại lệ](BUSINESS-RULES.md) · [Kiến trúc](ARCHITECTURE.md)
 
-## Phạm vi SaaS đã duyệt ngày 22/12/2026
+## Phạm vi quản lý nhà trọ từ 15D
 
-RentalPlatform giúp chủ trọ quản lý từng khu từ lúc nhận khách đến khi trả phòng. Trong kỳ thu tiền, chủ trọ chọn khu, nhập chỉ số, kiểm tra hóa đơn, ghi nhận khoản đã thu và đối chiếu số còn nợ. Cư dân có thể sử dụng cổng tự phục vụ. Mua bán bất động sản nằm ngoài phạm vi.
+Chủ trọ trực tiếp quản lý một hoặc nhiều khu từ lúc nhận khách đến khi thanh lý. Khách thuê được lưu trong hồ sơ và hợp đồng. Chủ trọ ghi chỉ số, lập hóa đơn, ghi nhận thanh toán, quản lý bảo trì và quyết toán. Khách thuê không cần đăng ký hoặc đăng nhập.
 
-### 14 lựa chọn A
+### Quyết định sản phẩm
+
+Quyết định 05 và 06 dưới đây thay thế lựa chọn ban đầu của 15A. Tham khảo lộ trình để biết trạng thái triển khai.
 
 | Mã | Quyết định | Tác động đến sản phẩm |
 |---|---|---|
@@ -14,8 +16,8 @@ RentalPlatform giúp chủ trọ quản lý từng khu từ lúc nhận khách �
 | 02 | Chia sẻ từng phòng | Chủ trọ chọn phòng đủ điều kiện và gửi đường dẫn riêng có thông tin, ảnh và giá của phòng đó. |
 | 03 | Giữ lịch hẹn | Khách đề nghị lịch từ đường dẫn. Chủ trọ quản lý lịch theo phòng. |
 | 04 | Bỏ đánh giá | Gỡ chấm điểm, bình luận đánh giá, phản hồi, báo cáo vi phạm đánh giá và các thống kê liên quan. |
-| 05 | Cổng cư dân tùy chọn | Chủ trọ tạo hồ sơ khách và quản lý việc thuê kể cả khi khách chưa đăng ký. Cư dân có tài khoản liên kết được tự phục vụ theo quyền. |
-| 06 | Nhân viên theo khu | Chủ trọ phân công nhân viên theo khu. Phạm vi thao tác cần được kiểm tra tại API. |
+| 05 | Bỏ cổng cư dân | Bỏ chuyển chế độ, mời liên kết và tự phục vụ. Giữ hồ sơ khách, người ở ghép, đại diện hợp đồng và toàn bộ lịch sử. |
+| 06 | Bỏ nhân viên và phân quyền nội bộ | Không tạo nhân viên, vai trò tùy chỉnh hoặc phân công theo khu. Mỗi chủ trọ chỉ truy cập dữ liệu thuộc quyền sở hữu của mình. |
 | 07 | Bốn loại hình cho thuê | Phòng trọ, chung cư mini, căn hộ và nhà nguyên căn. |
 | 08 | Thu chi vận hành | Theo dõi cả chi phí vận hành. Tách doanh thu, tiền thực thu, công nợ và cọc khi tính kết quả kinh doanh. |
 | 09 | Trang chủ giới thiệu SaaS | Giới thiệu tính năng quản lý, dẫn đến đăng nhập và đăng ký. |
@@ -31,11 +33,19 @@ Chủ trọ mở chi tiết phòng, chọn **Chia sẻ phòng**, kiểm tra ản
 
 Khách lưu mã lịch, vào **Tra lịch xem phòng** và nhập mã cùng số điện thoại. Chủ trọ xác nhận hoặc từ chối trong **Lịch hẹn**. Khách chỉ thấy địa chỉ cụ thể khi lịch được xác nhận và chưa kết thúc. Chủ trọ liên hệ trực tiếp với khách nếu cần thay đổi. Xem [quy tắc 15B](BUSINESS-RULES.md).
 
+### 15C · Phạm vi đã duyệt
+
+RoomShare giữ các đường dẫn chia sẻ riêng, ảnh, liên hệ, hợp đồng và lịch xem. Migration 006 xóa dữ liệu yêu thích, đánh giá, lịch sử sửa đánh giá và báo cáo đã lưu tạm ở bước 004.
+
+### Chủ trọ vận hành trực tiếp · 15D
+
+Từ Tổng quan, chủ trọ kiểm tra việc còn chờ của tất cả khu. Vào hợp đồng đang thuê để ghi nhận báo hỏng thay cho khách. Chủ trọ ghi nhận thỏa thuận bên ngoài ứng dụng cho chi phí sửa chữa, bàn giao và quyết toán. Tài khoản cũ, hồ sơ khách thuê và lịch sử được bảo toàn. Khách xem phòng vẫn có thể đặt lịch qua liên kết riêng.
+
 ### Phạm vi giao diện mới
 
 - Chủ trọ vào Tổng quan, Nhà và phòng, Khách thuê, Hợp đồng, Điện nước và dịch vụ, Tài chính, Bảo trì, Lịch hẹn và Cài đặt. Đặt thao tác chia sẻ tại chi tiết phòng.
-- Cư dân đã liên kết xem phòng, hợp đồng, chỉ số, hóa đơn, lịch sử thanh toán, bảo trì và trả phòng theo quyền hiện có.
-- Nhân viên chỉ thao tác trong khu được phân công. Admin quản trị nền tảng, tài khoản, danh mục và nhật ký.
+- Khách thuê được quản lý tại mục Khách thuê. Không thiết kế trang cư dân hoặc bộ chuyển chế độ.
+- Admin hệ thống quản lý tài khoản, danh mục và nhật ký. Không có màn hình phân quyền nhân viên.
 - Khách nhận đường dẫn xem một phòng và đề nghị lịch. Xem [các quyết định chi tiết còn mở](BUSINESS-RULES.md) trước khi thay đổi xác thực.
 
 ## Đối chiếu với phiên bản 14F

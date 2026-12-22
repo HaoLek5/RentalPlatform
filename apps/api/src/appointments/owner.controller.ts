@@ -72,7 +72,7 @@ export class OwnerAppointments {
       limit = 12;
     const where: Prisma.AppointmentWhereInput = {
       landlordId: user.id,
-      listing: { unit: { property: { ownerId: user.id } } },
+      roomShare: { unit: { property: { ownerId: user.id } } },
       ...(status === "EXPIRED"
         ? {
             OR: [
@@ -110,7 +110,7 @@ export class OwnerAppointments {
             guestName: true,
             guestPhone: true,
             requester: { select: { fullName: true, phone: true } },
-            listing: {
+            roomShare: {
               select: {
                 slug: true,
                 title: true,
@@ -132,7 +132,7 @@ export class OwnerAppointments {
         limit,
         items: rows.map(
           ({
-            listing,
+            roomShare,
             requester,
             guestName,
             guestPhone,
@@ -155,10 +155,10 @@ export class OwnerAppointments {
             phone: ["PENDING", "CONFIRMED"].includes(status)
               ? (requester?.phone ?? guestPhone)
               : null,
-            title: listing.title,
-            slug: listing.slug,
-            unit: listing.unit.code,
-            property: listing.unit.property.name,
+            title: roomShare.title,
+            slug: roomShare.slug,
+            unit: roomShare.unit.code,
+            property: roomShare.unit.property.name,
           }),
         ),
       },
@@ -182,9 +182,9 @@ export class OwnerAppointments {
     const confirm = input.action === "CONFIRM";
     return this.db.$transaction(async (tx) => {
       const [target] = await tx.$queryRaw<
-        { listingId: string; requesterId: string | null }[]
+        { roomShareId: string; requesterId: string | null }[]
       >`
- SELECT a."listingId",a."requesterId" FROM "Appointment" a
+ SELECT a."listingId" AS "roomShareId",a."requesterId" FROM "Appointment" a
  JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
  JOIN "Property" p ON p.id=u."propertyId"
  WHERE a.id=${id}::uuid AND a."landlordId"=${user.id}::uuid AND p."ownerId"=${user.id}::uuid
@@ -195,11 +195,11 @@ export class OwnerAppointments {
         ? [user.id, target.requesterId]
         : [user.id];
       if (confirm) {
-        await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.roomShareId}::uuid FOR UPDATE`;
         await lockPeople(tx, user.id, target.requesterId);
         const [live] = await tx.$queryRaw<
           { expiresAt: Date }[]
-        >`SELECT l."expiresAt" ${visible()} AND l.id=${target.listingId}::uuid`;
+        >`SELECT l."expiresAt" ${visible()} AND l.id=${target.roomShareId}::uuid`;
         if (!live)
           throw new ConflictException("Tin không còn nhận lịch xem phòng.");
       }
@@ -258,7 +258,7 @@ export class OwnerAppointments {
         user.id,
         id,
         "APPOINTMENT_" + input.action,
-        { status, listingId: row.listingId },
+        { status, roomShareId: row.roomShareId },
         "Appointment",
       );
       await notifyViewing(tx, id, input.action, user.id);

@@ -29,8 +29,40 @@ function Dashboard({ owner }: { owner: string }) {
         }),
       ),
   });
+
+  const pending = useQuery({
+    queryKey: ["owner-pending", owner],
+    gcTime: 0,
+    refetchInterval: 60000,
+    queryFn: async () =>
+      (await authenticated("/owner/pending")) as {
+        id: string;
+        label: string;
+        href: string;
+      }[],
+  });
   return (
     <div className="space-y-5">
+      {pending.error ? (
+        <p role="alert">{errorText(pending.error)}</p>
+      ) : pending.data?.length ? (
+        <details open className="rounded-xl border bg-white p-4">
+          <summary className="cursor-pointer font-semibold">
+            Cần xử lý · Tất cả khu ({pending.data.length})
+          </summary>
+          <div className="grid max-h-64 overflow-auto">
+            {pending.data.map((x) => (
+              <Link
+                key={x.id}
+                href={x.href}
+                className="border-b py-3 text-emerald-900 underline"
+              >
+                {x.label}
+              </Link>
+            ))}
+          </div>
+        </details>
+      ) : null}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">

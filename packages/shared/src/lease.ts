@@ -59,17 +59,13 @@ export const ownerLease = leaseTerms.extend({
       id: z.uuid(),
       email: z.string().nullable(),
       confirmationStatus: z.string(),
-      expiresAt: z.iso.datetime().nullable(),
     }),
   ),
 });
-export const tenantLease = leaseTerms.extend({
-  self: stay,
-  housemates: z.array(stay),
-});
+
 export type LeaseTerms = z.infer<typeof leaseTerms>;
 export type OwnerLease = z.infer<typeof ownerLease>;
-export type TenantLease = z.infer<typeof tenantLease>;
+
 export function localDay() {
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Ho_Chi_Minh",

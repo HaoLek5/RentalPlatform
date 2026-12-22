@@ -9,15 +9,11 @@ import {
   Req,
   Header,
   UseGuards,
-  UseInterceptors,
-  UploadedFile,
   StreamableFile,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBearerAuth,
   ApiBody,
-  ApiConsumes,
   ApiTags,
   ApiOperation,
   ApiQuery,
@@ -25,8 +21,6 @@ import {
 import { z } from "zod";
 import {
   monthKey,
-  imageLimit,
-  tenantEntry,
   readingBatch,
   reviewEntry,
   usageConfirmation,
@@ -111,50 +105,7 @@ export class ReadingController {
       ),
     };
   }
-  @Get("tenancy/:id/readings")
-  @Header("Cache-Control", "private, no-store")
-  @ApiOperation({ summary: "Chỉ số tháng hiện tại của phòng đang ở" })
-  async tenant(@Req() { user }: Actor, @Param("id", ParseUUIDPipe) id: string) {
-    return { data: await this.service.tenant(user.id, id) };
-  }
-  @Post("tenancy/readings")
-  @ApiConsumes("multipart/form-data")
-  @ApiBody({
-    schema: {
-      type: "object",
-      required: [
-        "meterId",
-        "contractId",
-        "period",
-        "updatedAt",
-        "value",
-        "file",
-      ],
-      properties: {
-        ...schema(tenantEntry).properties,
-        file: { type: "string", format: "binary" },
-      },
-    } as object,
-  })
-  @UseInterceptors(
-    FileInterceptor("file", {
-      limits: { fileSize: imageLimit, files: 1, fields: 5, fieldSize: 128 },
-    }),
-  )
-  @ApiOperation({ summary: "Cư dân gửi số và ảnh đồng hồ" })
-  async submit(
-    @Req() { user }: Actor,
-    @Body() input: unknown,
-    @UploadedFile() file?: { buffer: Buffer },
-  ) {
-    return {
-      data: await this.service.submit(
-        user.id,
-        parseInput(tenantEntry, input),
-        file?.buffer,
-      ),
-    };
-  }
+
   @Post("readings/:id/review")
   @ApiBody({ schema: schema(reviewEntry) as object })
   @ApiOperation({ summary: "Duyệt, từ chối hoặc tạo bản điều chỉnh" })

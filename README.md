@@ -1,10 +1,10 @@
 # RentalPlatform · Quản lý nhà trọ
 
-**Định hướng từ Phase 15A** · Chủ trọ quản lý phòng, cư dân, hợp đồng, điện nước, thu chi và bảo trì. Khách xem phòng qua đường dẫn do chủ trọ chia sẻ.
+**Phạm vi từ 15D** · Chủ trọ tự quản lý khu, phòng, khách thuê, hợp đồng, điện nước, hóa đơn, công nợ và bảo trì. Bỏ quản lý nhân viên, phân quyền theo khu và cổng cư dân. Khách vẫn xem phòng và đặt lịch qua liên kết riêng.
 
-[14 quyết định về phạm vi SaaS](docs/BUSINESS.md) · [Lộ trình chuyển đổi](docs/ROADMAP.md)
+[Phạm vi sản phẩm](docs/BUSINESS.md) · [Lộ trình chuyển đổi](docs/ROADMAP.md)
 
-**Đã chốt 15A và 15B** trên nhánh `refactor/saas-management`. Dùng nhánh này khi làm giao diện quản lý nhà trọ. Các hướng dẫn từ 14F trở về trước mô tả phiên bản cũ.
+**Đã chốt 15A–15D** trên nhánh `refactor/saas-management`. Dùng nhánh này khi làm giao diện quản lý nhà trọ. Các hướng dẫn từ 14F trở về trước mô tả phiên bản cũ.
 
 ## Tài liệu dự án
 
@@ -18,6 +18,21 @@ Bắt đầu với [Đặc tả nghiệp vụ](docs/BUSINESS.md) để hiểu c�
 | Thiết kế cơ sở dữ liệu | [Phiếu duyệt Phase 2](docs/phase-2.md) · [Schema hiện tại](packages/database/prisma/schema.prisma) |
 | Địa giới và nguồn dữ liệu | [Địa chỉ](docs/locations.md) · [Thông báo nguồn](docs/locations.NOTICE) |
 | Quy ước làm việc với Codex | `AGENTS.md` tại thư mục gốc trên máy phát triển (tệp cục bộ) |
+
+## Phase 15D · Nghiệm thu vận hành
+
+Dùng bản sao thử nghiệm đã áp dụng migration đến 006. Tài khoản mẫu mới chỉ gồm admin và landlord. Dữ liệu mẫu cũ có thể vẫn còn tài khoản cũ.
+
+1. Đăng nhập bằng chủ trọ, mở Tổng quan. Kiểm tra việc còn chờ của các khu. Dùng một chủ trọ khác để kiểm tra cách ly dữ liệu. Các API tự phục vụ đã gỡ.
+2. Tạo khách thuê không liên kết tài khoản. Vào hợp đồng đang thuê để ghi nhận báo hỏng, cập nhật sửa chữa và phân bổ chi phí. Nhập ngày, căn cứ và kết quả thỏa thuận.
+3. Thử tranh chấp bàn giao. Kiểm tra hợp đồng vẫn hoạt động. Khi thống nhất, ghi nhận lại và kiểm tra quyết toán. Chỉ ghi sổ sau khi chốt phương án hiện hành.
+4. Kiểm tra các URL `/tenancy`, `/favorites`, `/reviews` trả 404. Đối chiếu các khoản chờ chuyển tiền và chi phí tranh chấp để bảo đảm hệ thống không tự ghi nhận.
+
+## Phase 15C · Kiểm tra liên kết sau chuyển đổi
+
+Chạy `node --test apps/api/test/reviews.test.mjs` với `TEST_DATABASE_URL` riêng để kiểm tra các API đã gỡ và schema sau migration 006. Migration này xóa vĩnh viễn dữ liệu cũ. Xem [phạm vi xóa](docs/ARCHITECTURE.md) trước khi chạy lệnh review hoặc deploy.
+
+Mở lại liên kết `/tin/[slug]` từ 15B. Kiểm tra nội dung, ảnh, liên hệ và đặt lịch. Trong Network của trình duyệt, kiểm tra các yêu cầu chi tiết dùng `/api/room-shares/:slug`. API cũ `/api/market/:slug` và danh sách `/api/room-shares` phải trả 404. Sau khi thu hồi, kiểm tra cả URL ảnh đã mở trước đó.
 
 ## Phase 15B · Nghiệm thu trên cơ sở dữ liệu thử nghiệm
 

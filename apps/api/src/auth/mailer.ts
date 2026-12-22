@@ -37,18 +37,7 @@ export class Mailer {
       ].join("\n\n"),
     });
   }
-  invite(email: string, token: string) {
-    return this.transport.sendMail({
-      from: process.env.MAIL_FROM ?? "Nhà thuê <noreply@rental.test>",
-      to: { name: "", address: email },
-      subject: "Xác nhận thông tin cư trú",
-      text: [
-        "Đăng nhập bằng email nhận thư rồi mở liên kết để kiểm tra thông tin cư trú.",
-        webOrigin + "/tenancy#token=" + token,
-        "Liên kết dùng một lần trong 72 giờ. Nếu nhận nhầm, hãy bỏ qua thư này.",
-      ].join("\n\n"),
-    });
-  }
+
   send(email: string, token: string, reset: boolean) {
     const subject = reset ? "Đặt lại mật khẩu" : "Xác minh email";
     const url =

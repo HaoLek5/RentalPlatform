@@ -519,16 +519,12 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       await read(action(draft.id, "issue", { bankAccountId: bank.id }));
       await read(send(cash, other), 404);
       await read(send({ ...cash, amount: "0" }), 400);
-      const tenant = () => read(call("/tenancy/" + c.id + "/invoices", other));
-      assert.deepEqual(await tenant(), []);
+      await read(call("/tenancy/" + c.id + "/invoices", other), 404);
       await db.contract.update({
         where: { id: c.id },
         data: { status: "ACTIVE", actualMoveOutDate: null },
       });
-      await db.resident.update({
-        where: { id: b.id },
-        data: { userId: user.id },
-      });
+
       await db.contractMember.updateMany({
         where: { residentId: b.id },
         data: {
@@ -540,7 +536,17 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       const report = (data) => action(draft.id, "claims", data, other);
       const decide = (id, body) =>
         action(draft.id, "claims/" + id + "/review", body);
-      const first = await read(report({ amount: "100000" }));
+      const legacyClaim = (claimedAmount) =>
+        db.paymentClaim.create({
+          data: { invoiceId: draft.id, submittedById: user.id, claimedAmount },
+        });
+      const first = await legacyClaim(100000);
+      assert.ok(
+        (await read(call("/owner/pending", mine))).some(
+          (r) => r.id === first.id,
+        ),
+      );
+      assert.deepEqual(await read(call("/owner/pending", other)), []);
       const debt = await read(call("/debts", mine));
       const dashboard = await read(call("/owner/dashboard", mine));
       assert.deepEqual(dashboard.debt, {
@@ -560,35 +566,12 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       assert.deepEqual((await read(call("/debts", other))).rows, []);
       await read(call("/debts", admin), 403);
       await read(call("/debts", null), 401);
-      await read(report({ amount: "100000" }), 409);
+      await read(report({ amount: "100000" }), 404);
       await read(send(cash), 409);
-      assert.equal((await tenant())[0].payments.remaining, "357500");
+
       await read(decide(first.id, { action: "REJECT", reason: "Chưa nhận" }));
-      const form = new FormData();
-      form.set("amount", "100000");
-      form.set(
-        "file",
-        new Blob([
-          await sharp({
-            create: {
-              width: 100,
-              height: 100,
-              channels: 3,
-              background: "white",
-            },
-          })
-            .png()
-            .toBuffer(),
-        ]),
-        "proof.png",
-      );
-      const claim = await read(report(form));
-      const path = "/claims/" + claim.id + "/proof";
-      assert.equal(
-        (await call(path, mine)).headers.get("content-type"),
-        "image/webp",
-      );
-      await read(call(path, other), 404);
+      const claim = await legacyClaim(100000);
+      await read(call("/claims/" + claim.id + "/proof", other), 404);
       const approve = { action: "APPROVE", reference: "txn123" };
       const responses = await Promise.all([
         decide(claim.id, approve),
@@ -605,7 +588,7 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
         }),
         409,
       );
-      const next = await read(report({ amount: "10000" }));
+      const next = await legacyClaim(10000);
       await read(decide(next.id, approve), 409);
       assert.equal(
         (await db.paymentClaim.findUnique({ where: { id: next.id } })).status,
@@ -629,10 +612,10 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
         (await Promise.all([final(), final()])).map((r) => r.status).sort(),
         [200, 409],
       );
-      const [invoice] = await tenant();
-      assert.equal(invoice.payments.remaining, "0");
-      assert.equal(invoice.payments.paid, "357500");
-      assert.ok(invoice.payments.receipts.every((p) => p.reference === null));
+      assert.equal(
+        (await read(call("/debts", mine))).rows[0].payments.remaining,
+        "0",
+      );
       await read(action(draft.id, "void", { reason: "Không cho hủy" }), 409);
     },
   );
@@ -645,8 +628,7 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       assert.equal(debtStatus("1", "2026-12-17", "2026-12-17"), "OPEN");
       assert.equal(debtStatus("1", "2026-12-17", "2026-12-18"), "OVERDUE");
       assert.equal(debtStatus("0", "2026-12-17", "2026-12-18"), "PAID");
-      const history = () => read(call("/tenancy/invoice-history", other));
-      assert.deepEqual(await history(), []);
+      await read(call("/tenancy/invoice-history", other), 404);
       await db.contract.update({
         where: { id: c.id },
         data: { status: "TERMINATED", actualMoveOutDate: may },
@@ -659,14 +641,7 @@ test("Phase 8A · billing preview", { timeout: 90000 }, async (t) => {
       assert.equal(rows[0].payments.receipts.length, 3);
       const large = { ...rows[0], totalAmount: "999999999999999999" };
       assert.equal(debtTotals([large, large]).total, "1999999999999999998");
-      const past = await history();
-      assert.equal(past.length, 1);
-      assert.equal(past[0].id, rows[0].id);
-      assert.equal(past[0].bank, null);
-      assert.ok(past[0].payments.receipts.every((r) => r.reference === null));
-      await read(action(past[0].id, "claims", { amount: "1" }, other), 404);
-      await db.resident.update({ where: { id: b.id }, data: { userId: null } });
-      assert.deepEqual(await history(), []);
+      await read(action(rows[0].id, "claims", { amount: "1" }, other), 404);
     },
   );
 });

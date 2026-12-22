@@ -7,9 +7,9 @@ import {
 import { Prisma } from "@rent/database";
 import type { DecisionInput, ReceiptInput } from "@rent/shared";
 import { Database } from "../database";
-import { ImageStore, encodePhoto } from "../properties/assets/image-store";
+import { ImageStore } from "../properties/assets/image-store";
 import type { Tx } from "../properties/unit-store";
-import { closing, balances, ledger, lockInvoice, tenantScope } from "./ledger";
+import { closing, balances, ledger, lockInvoice } from "./ledger";
 
 export const reverseFields = {
   id: true,
@@ -60,36 +60,23 @@ const duplicate = () =>
   new ConflictException(
     "Giao dịch đã tồn tại hoặc dữ liệu đã thay đổi. Hãy tải lại để kiểm tra.",
   );
-async function invoice(tx: Tx, id: string, actor: string, tenant = false) {
+async function invoice(tx: Tx, id: string, actor: string) {
   await lockInvoice(tx, id);
   const row = await tx.invoice.findFirst({
     where: {
       id,
       type: "PERIODIC",
       issueStatus: "ISSUED",
-      ...(!tenant
-        ? {
-            createdById: actor,
-            contract: { unit: { property: { ownerId: actor } } },
-          }
-        : {}),
+
+      createdById: actor,
+      contract: { unit: { property: { ownerId: actor } } },
     },
     include: ledger,
   });
   if (!row) throw missing();
   if (row.contract.contractSettlementAsContract?.finalizedAt)
     throw new ConflictException("Hợp đồng đã thanh lý.");
-  if (tenant) {
-    const scope = await tenantScope(tx, actor, row.contractId);
-    if (
-      !scope ||
-      !(await tx.invoice.findFirst({
-        where: { id, ...scope },
-        select: { id: true },
-      }))
-    )
-      throw missing();
-  }
+
   return row;
 }
 type Bill = Awaited<ReturnType<typeof invoice>>;
@@ -268,50 +255,7 @@ export class Payments {
       record(tx, await invoice(tx, id, owner), owner, input),
     );
   }
-  async submit(user: string, id: string, amount: string, file?: Buffer) {
-    const photo = file ? await encodePhoto(file) : null;
-    const key = randomUUID() + ".webp";
-    if (photo) await this.images.put(key, photo.data);
-    try {
-      return await this.run(async (tx) => {
-        const i = await invoice(tx, id, user, true);
-        if (
-          !i.bankAccountId ||
-          i.paymentClaimAsInvoice.some((c) => c.status === "PENDING")
-        )
-          throw new ConflictException(
-            "Thiếu tài khoản nhận hoặc đã có báo chuyển khoản chờ duyệt.",
-          );
-        check(i, amount);
-        const asset = photo
-          ? await tx.mediaAsset.create({
-              data: {
-                storageKey: key,
-                uploaderId: user,
-                mimeType: "image/webp",
-                sizeBytes: BigInt(photo.data.length),
-                width: photo.info.width,
-                height: photo.info.height,
-                visibility: "PRIVATE",
-              },
-            })
-          : null;
-        const claim = await tx.paymentClaim.create({
-          data: {
-            invoiceId: id,
-            submittedById: user,
-            claimedAmount: amount,
-            proofMediaId: asset?.id,
-          },
-        });
-        await audit(tx, user, id, "CLAIM_SUBMIT", claim.id);
-        return { id: claim.id };
-      });
-    } catch (e) {
-      if (photo) await this.images.remove(key);
-      throw e;
-    }
-  }
+
   review(owner: string, id: string, claimId: string, input: DecisionInput) {
     return this.run(async (tx) => {
       const i = await invoice(tx, id, owner);

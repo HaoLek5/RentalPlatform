@@ -29,8 +29,7 @@ export function Renew({ lease: c }: { lease: OwnerLease }) {
       <summary className="cursor-pointer font-bold">Gia hạn hợp đồng</summary>
       <p className="my-3">
         Kỳ mới bắt đầu {c.endDate}. Bản nháp kế thừa người ở, giá và phí cuối
-        kỳ. Kiểm tra lại trên danh sách nháp và mời lại cư dân sau khi xác lập.
-        Cọc chỉ chuyển khi bàn giao.
+        kỳ. Kiểm tra lại trên danh sách nháp. Cọc chỉ chuyển khi bàn giao.
       </p>
       <form
         className="grid gap-3"
@@ -80,15 +79,9 @@ export function Carry({ lease: c }: { lease: OwnerLease }) {
       }),
     onSuccess: async () => {
       await Promise.all(
-        [
-          "leases",
-          "deposits",
-          "contracts",
-          "units",
-          "tenancy",
-          "debts",
-          "tenant-invoices",
-        ].map((name) => cache.invalidateQueries({ queryKey: [name] })),
+        ["leases", "deposits", "contracts", "units", "debts"].map((name) =>
+          cache.invalidateQueries({ queryKey: [name] }),
+        ),
       );
     },
     onError: () => query.refetch(),

@@ -133,18 +133,22 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
   assert.deepEqual(live.listings[0].photos, photos);
   assert.equal(
     (
-      await db.listingMedia.findFirst({
-        where: { listingId: id, isCover: true },
+      await db.roomShareMedia.findFirst({
+        where: { roomShareId: id, isCover: true },
       })
     ).mediaId,
     photos[0],
   );
-  const detail = "/market/" + live.listings[0].slug;
+  const detail = "/room-shares/" + live.listings[0].slug;
   const expiresAt = null;
   assert.match(live.listings[0].slug, /^share-/);
   assert.equal(live.listings[0].expiresAt, null);
   const shared = await read(call(detail));
-  assert.equal(shared.point, null);
+  assert.ok(
+    !("point" in shared || "rating" in shared || "distanceKm" in shared),
+  );
+  await read(call("/market/" + live.listings[0].slug), 404);
+  await read(call("/room-shares"), 404);
   assert.doesNotMatch(shared.description, /Test|0901/);
   await read(call(detail + "/reviews"), 404);
   await read(call("/favorites/" + live.listings[0].slug, other), 404);
@@ -158,16 +162,16 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
   await read(call(detail), 404);
   const fresh = (await room()).listings[0];
   assert.notEqual(fresh.slug, live.listings[0].slug);
-  await read(call("/market/" + fresh.slug));
-  await db.listing.update({
+  await read(call("/room-shares/" + fresh.slug));
+  await db.roomShare.update({
     where: { id },
     data: { slug: "thue-" + randomUUID(), expiresAt: date(30) },
   });
   const legacy = (await room()).listings[0];
-  await read(call("/market/" + legacy.slug), 404);
+  await read(call("/room-shares/" + legacy.slug), 404);
   await read(post({ ...data, current: await current() }));
-  await read(call("/market/" + legacy.slug), 404);
-  await read(call("/market/" + (await room()).listings[0].slug));
+  await read(call("/room-shares/" + legacy.slug), 404);
+  await read(call("/room-shares/" + (await room()).listings[0].slug));
   await read(post({ action: "CLOSE", ...(await current()) }));
   assert.equal((await room()).listings[0].status, "CLOSED");
   const c = await db.contract.create({
@@ -202,8 +206,8 @@ test("Phase 11A · listings", { timeout: 90000 }, async (t) => {
   );
   assert.equal((await room()).listings.length, 2);
   const next =
-    "/market/" +
-    (await db.listing.findFirstOrThrow({ where: { status: "PUBLISHED" } }))
+    "/room-shares/" +
+    (await db.roomShare.findFirstOrThrow({ where: { status: "PUBLISHED" } }))
       .slug;
   await read(call(next));
   await update({ confirmedMoveOutDate: null });

@@ -20,10 +20,8 @@ const routes = {
   "/account": "Tài khoản",
   "/appointments": "Lịch xem phòng",
   "/my-viewings": "Lịch xem của tôi",
-  "/tenancy": "Hợp đồng của tôi",
   "/contracts": "Hợp đồng",
   "/maintenance": "Bảo trì",
-  "/reviews": "Đánh giá của cư dân",
   "/listings": "Chia sẻ phòng",
   "/admin": "Quản trị",
 };
@@ -50,12 +48,9 @@ export default function Notifications() {
       authenticated("/notifications/read", { method: "PATCH", data: { ids } }),
     onSuccess: async (_, { ids, href }) => {
       await Promise.all(
-        [
-          "notifications",
-          "notice-count",
-          "viewing-notices",
-          "review-notices",
-        ].map((key) => client.invalidateQueries({ queryKey: [key] })),
+        ["notifications", "notice-count", "viewing-notices"].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
       );
       if (href) {
         router.push(href);

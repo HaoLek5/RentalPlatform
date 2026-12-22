@@ -10,7 +10,7 @@ import {
   type CostDecision,
 } from "@rent/shared";
 import { authenticated, errorText } from "@/lib/session";
-import { field, secondary, vnd } from "@/app/(landlord)/properties/labels";
+import { field, vnd } from "@/app/(landlord)/properties/labels";
 import { Button } from "@/components/ui/button";
 
 export function RepairCosts({
@@ -19,19 +19,19 @@ export function RepairCosts({
   closed = false,
 }: {
   contractId: string;
-  requestId?: string;
+  requestId: string;
   closed?: boolean;
 }) {
   const path = "/leases/" + contractId + "/maintenance";
-  const tenant = !requestId;
+
   const q = useQuery({
-    queryKey: ["repair-costs", contractId, tenant],
+    queryKey: ["repair-costs", contractId, requestId],
     queryFn: async () => costList.parse(await authenticated(path + "/costs")),
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: true,
   });
-  const rows = q.data?.rows.filter((r) => tenant || r.id === requestId);
+  const rows = q.data?.rows.filter((r) => r.id === requestId);
   return (
     <section className="grid min-w-0 gap-3 rounded-xl border p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -44,12 +44,7 @@ export function RepairCosts({
           Cập nhật chi phí
         </button>
       </div>
-      {tenant && rows?.some((r) => r.costStatus === "PENDING_CONFIRMATION") && (
-        <p className="rounded-lg bg-amber-50 p-3 text-amber-950">
-          Bạn là đại diện hiện tại. Hãy kiểm tra cả những khoản đang chờ từ
-          trước khi bạn làm đại diện.
-        </p>
-      )}
+
       {q.isLoading && <p>Đang đối chiếu…</p>}
       {q.error && <p role="alert">{errorText(q.error)}</p>}
       {!q.error && rows?.length === 0 && <p>Chưa có khoản chi phí nào.</p>}
@@ -59,9 +54,8 @@ export function RepairCosts({
             key={r.id + r.updatedAt}
             path={path}
             row={r}
-            tenant={tenant}
+
             active={q.data.active && !closed}
-            linked={q.data.linked}
           />
         ))}
     </section>
@@ -70,15 +64,13 @@ export function RepairCosts({
 function CostRow({
   path,
   row: r,
-  tenant,
+
   active,
-  linked,
 }: {
   path: string;
   row: RepairCost;
-  tenant: boolean;
+
   active: boolean;
-  linked: boolean;
 }) {
   const client = useQueryClient();
   const [reason, setReason] = useState("");
@@ -172,34 +164,56 @@ function CostRow({
       )}
       {!active ? (
         <p>Hồ sơ đã đóng. Chỉ xem chi phí.</p>
-      ) : tenant ? (
-        r.costStatus === "PENDING_CONFIRMATION" && (
-          <>
-            <Button
-              onClick={() => change.mutate({ action: "CONFIRM", updatedAt })}
-            >
-              Xác nhận phần người thuê trả
-            </Button>
-            <label>
-              Lý do phản đối
-              <textarea
-                className={field}
-                maxLength={500}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <button
-              className={secondary}
-              disabled={!reason.trim()}
-              onClick={() =>
-                change.mutate({ action: "DISPUTE", updatedAt, reason })
-              }
-            >
-              Phản đối chi phí
-            </button>
-          </>
-        )
+      ) : r.costStatus === "PENDING_CONFIRMATION" ? (
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const fields = {
+              agreedOn: String(f.get("agreedOn")),
+              evidence: String(f.get("evidence")),
+            };
+            const agree = f.get("outcome") === "AGREED";
+            change.mutate({
+              action: agree ? "CONFIRM" : "DISPUTE",
+              updatedAt,
+              ...fields,
+            });
+          }}
+        >
+          <label>
+            Ngày thỏa thuận
+            <input
+              className="block w-full rounded border p-2"
+              type="date"
+              name="agreedOn"
+              required
+            />
+          </label>
+          <label>
+            Căn cứ thỏa thuận
+            <textarea
+              className="block w-full rounded border p-2"
+              name="evidence"
+              required
+              maxLength={500}
+            />
+          </label>
+          <select
+            className="rounded border p-2"
+            required
+            name="outcome"
+            defaultValue=""
+          >
+            <option disabled value="">
+              Chọn kết quả
+            </option>
+            <option value="AGREED">Đã thống nhất</option>
+            <option value="DISPUTED">Còn tranh chấp</option>
+          </select>
+          <Button>Ghi nhận kết quả</Button>
+        </form>
       ) : (
         ["NOT_REQUIRED", "PENDING_CONFIRMATION", "DISPUTED"].includes(
           r.costStatus,
@@ -218,12 +232,6 @@ function CostRow({
                 });
             }}
           >
-            {!linked && (
-              <p>
-                Chưa có đại diện đã xác nhận. Chỉ có thể ghi chi phí do chủ trọ
-                chịu.
-              </p>
-            )}
             <label>
               Phân bổ chi phí
               <select
@@ -232,12 +240,8 @@ function CostRow({
                 onChange={(e) => setMode(e.target.value)}
               >
                 <option value="LANDLORD">Chủ trọ chịu</option>
-                <option disabled={!linked} value="TENANT">
-                  Người thuê chịu
-                </option>
-                <option disabled={!linked} value="SHARED">
-                  Hai bên chia sẻ
-                </option>
+                <option value="TENANT">Người thuê chịu</option>
+                <option value="SHARED">Hai bên chia sẻ</option>
               </select>
             </label>
             <label>Tổng chi phí (đồng){cash(total, setTotal)}</label>
@@ -258,7 +262,7 @@ function CostRow({
               )
             )}
             <label>
-              Căn cứ gửi đại diện
+              Lý do phân bổ
               <textarea
                 className={field}
                 maxLength={500}
@@ -267,14 +271,10 @@ function CostRow({
                 onChange={(e) => setReason(e.target.value)}
               />
             </label>
-            <Button
-              disabled={
-                !valid || !reason.trim() || (!linked && mode !== "LANDLORD")
-              }
-            >
+            <Button disabled={!valid || !reason.trim()}>
               {mode === "LANDLORD"
                 ? "Ghi nhận chủ trọ chịu"
-                : "Gửi đề xuất chi phí"}
+                : "Lưu phân bổ chi phí"}
             </Button>
           </form>
         )

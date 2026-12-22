@@ -12,13 +12,23 @@ export const costDecision = z.discriminatedUnion("action", [
     tenantCost: money,
     reason: note,
   }),
-  z.strictObject({ action: z.literal("CONFIRM"), updatedAt }),
-  z.strictObject({ action: z.literal("DISPUTE"), updatedAt, reason: note }),
+  z.strictObject({
+    action: z.literal("CONFIRM"),
+    updatedAt,
+    agreedOn: z.iso.date(),
+    evidence: z.string().trim().min(1).max(500),
+  }),
+  z.strictObject({
+    action: z.literal("DISPUTE"),
+    updatedAt,
+    agreedOn: z.iso.date(),
+    evidence: z.string().trim().min(1).max(500),
+  }),
 ]);
 export type CostDecision = z.infer<typeof costDecision>;
 export const costStatusLabels = {
   NOT_REQUIRED: "Người thuê không phải trả",
-  PENDING_CONFIRMATION: "Chờ đại diện xác nhận",
+  PENDING_CONFIRMATION: "Chờ ghi nhận thỏa thuận",
   DISPUTED: "Đang tranh chấp",
   CONFIRMED: "Đã xác nhận",
   BILLED: "Đã lên hóa đơn",
@@ -45,7 +55,7 @@ export const repairCost = repairInput
   });
 export const costList = z.object({
   active: z.boolean(),
-  linked: z.boolean(),
+
   rows: z.array(repairCost),
 });
 export type RepairCost = z.infer<typeof repairCost>;

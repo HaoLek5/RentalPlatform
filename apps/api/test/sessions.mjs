@@ -27,7 +27,7 @@ export async function checkSessions({ t, api, post, db, id, email, password }) {
   const second = await login();
   let current;
   await t.test(
-    "Profile rejects unknown fields, mode cannot elevate privileges",
+    "Profile rejects unknown fields, mode switching is retired",
     async () => {
       assert.equal(
         (await request(first, "", "PATCH", { role: "ADMIN" })).status,
@@ -47,15 +47,15 @@ export async function checkSessions({ t, api, post, db, id, email, password }) {
         (await (await request(first, "", "PATCH", { phone })).json()).data;
       assert.ok((await patch("0912345678")).phoneVerifiedAt);
       assert.equal((await patch("0987654321")).phoneVerifiedAt, null);
-      const mode = await request(first, "/mode", "PATCH", { mode: "LANDLORD" });
-      const { data } = await mode.json();
+      const { data } = await (await request(first, "", "GET")).json();
       assert.equal(data.role, "USER");
-      assert.equal(data.preferredMode, "LANDLORD");
       assert.equal(data.passwordHash, undefined);
-      assert.equal(
-        (await request(first, "/mode", "PATCH", { mode: "ADMIN" })).status,
-        400,
-      );
+      assert.ok(!("preferredMode" in data));
+      for (const mode of ["TENANT", "LANDLORD", "ADMIN"])
+        assert.equal(
+          (await request(first, "/mode", "PATCH", { mode })).status,
+          404,
+        );
     },
   );
   await t.test(

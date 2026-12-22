@@ -66,7 +66,7 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
     href: "https://example.com",
   });
   const repair = await add(user.id, "MAINTENANCE");
-  const old = await add(user.id, "REVIEW", {}, "Có đánh giá mới");
+
   await t.test(
     "atomic ownership and read status shared with legacy panels",
     async () => {
@@ -92,12 +92,7 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
       assert.equal((await list("?type=APPOINTMENT")).items[0].readAt, stamp);
       assert.equal((await read(call("/viewings/notices", me))).unread, 0);
       await read(call("/reviews/notices", me), 404);
-      assert.equal((await list("?type=REVIEW")).total, 0);
-      assert.equal(
-        (await db.notification.findUniqueOrThrow({ where: { id: old.id } }))
-          .readAt,
-        null,
-      );
+
       assert.equal((await read(call(path + "/count", me))).unread, 0);
       assert.equal((await list("", host)).unread, 1);
     },
@@ -145,7 +140,7 @@ test("14A · unified notification center", { timeout: 90000 }, async (t) => {
           (await list(filter, host)).items[0].href,
           type === "MOVE_OUT" ? "/contracts" : "/maintenance",
         );
-        assert.equal((await list(filter)).items[0].href, "/tenancy");
+        assert.equal((await list(filter)).items[0].href, "/account");
       }
     },
   );

@@ -32,7 +32,6 @@ import { LeaseService } from "./lease.service";
 import { CheckoutService } from "./checkout.service";
 import { SettlementService } from "./settlement.service";
 import { DepositsService } from "./deposits.service";
-import { InvitationService } from "./invitation.service";
 
 type Owner = { user: { id: string } };
 function body(input: z.ZodType) {
@@ -93,7 +92,6 @@ class ContractsController {
     OwnerGuard,
     ContractsService,
     LeaseService,
-    InvitationService,
     DepositsService,
   ],
 })

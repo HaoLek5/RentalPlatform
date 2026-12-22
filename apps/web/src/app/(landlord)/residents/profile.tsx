@@ -25,10 +25,7 @@ function Details({ row: o }: { row: ResidentView }) {
     <div className="space-y-4">
       <div>
         <h3 className="text-xl font-bold wrap-anywhere">{o.fullName}</h3>
-        <p className="text-stone-600">
-          {o.archivedAt ? "Đã lưu trữ · " : ""}
-          {o.linked ? "Đã liên kết tài khoản" : "Chưa liên kết tài khoản"}
-        </p>
+        <p className="text-stone-600">{o.archivedAt ? "Đã lưu trữ · " : ""}</p>
       </div>
       <dl className="grid gap-4 sm:grid-cols-2">
         {fields.map(([k, v]) => (
@@ -139,18 +136,16 @@ export function Profile({ id, open, saved }: Props) {
         err.response?.data?.error?.reason === "DUPLICATE_RESIDENT"
       ) {
         try {
-          const rows = residentCard
-            .array()
-            .parse(
-              await authenticated("/residents/duplicates", {
-                method: "POST",
-                data: {
-                  phone: values.phone,
-                  email: values.email,
-                  excludeId: o?.id,
-                },
-              }),
-            );
+          const rows = residentCard.array().parse(
+            await authenticated("/residents/duplicates", {
+              method: "POST",
+              data: {
+                phone: values.phone,
+                email: values.email,
+                excludeId: o?.id,
+              },
+            }),
+          );
           warn(rows);
           if (!rows.length) report("Hồ sơ vừa thay đổi. Hãy lưu lại.");
         } catch (e) {

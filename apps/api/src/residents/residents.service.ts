@@ -23,7 +23,6 @@ const card = {
   phone: true,
   archivedAt: true,
   updatedAt: true,
-  userId: true,
 } as const;
 const detail = {
   ...card,
@@ -32,8 +31,8 @@ const detail = {
   note: true,
 } as const;
 type Row = Prisma.ResidentGetPayload<{ select: typeof card }>;
-function summary({ userId, ...fields }: Row) {
-  return { ...fields, linked: !!userId };
+function summary(fields: Row) {
+  return fields;
 }
 type Full = Prisma.ResidentGetPayload<{ select: typeof detail }>;
 function view({ dateOfBirth, ...row }: Full) {
@@ -184,17 +183,7 @@ export class ResidentsService {
               "Email hoặc số điện thoại trùng với hồ sơ khác. Hãy kiểm tra trước khi lưu.",
           });
       }
-      // Restoring a previous address must never reactivate an old invitation.
-      if (current && contact.email !== current.email) {
-        await tx.residentInvitation.updateMany({
-          where: { residentId: current.id, status: "PENDING" },
-          data: { status: "REVOKED", revokedAt: new Date() },
-        });
-        await tx.contractMember.updateMany({
-          where: { residentId: current.id, confirmationStatus: "INVITED" },
-          data: { confirmationStatus: "UNCONFIRMED" },
-        });
-      }
+
       const data = {
         ...fields,
         dateOfBirth: dateOfBirth

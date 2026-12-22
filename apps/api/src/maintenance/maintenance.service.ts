@@ -13,7 +13,6 @@ import {
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@rent/database";
 import {
-  repairStatuses,
   type OwnerRepair,
   type RepairChange,
   type RepairInput,
@@ -22,13 +21,12 @@ import {
 import { version, nextTime } from "../properties/unit-store";
 import { Database } from "../database";
 import type { Tx } from "../properties/unit-store";
-import { today } from "../contracts/lease-view";
+
 import { ImageStore, encodePhoto } from "../properties/assets/image-store";
 
 const missing = () =>
   new NotFoundException("Không tìm thấy yêu cầu hoặc hợp đồng phù hợp.");
 export async function scope(tx: Tx, actor: string, id: string) {
-  const day = today();
   const contract = await tx.contract.findUnique({
     where: { id },
     select: {
@@ -39,25 +37,8 @@ export async function scope(tx: Tx, actor: string, id: string) {
   if (!contract || contract.createdById !== contract.unit.property.ownerId)
     throw missing();
   const owner = contract.createdById;
-  if (actor === owner) return { owner, where: { contractId: id } };
-  const resident = await tx.contractMember.findFirst({
-    where: {
-      contractId: id,
-      confirmedById: actor,
-      confirmationStatus: "CONFIRMED",
-      resident: { userId: actor, ownerId: owner },
-      moveInDate: { lte: day },
-      OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-      contract: {
-        status: "ACTIVE",
-        actualMoveInDate: { lte: day },
-        actualMoveOutDate: null,
-      },
-    },
-    select: { id: true },
-  });
-  if (!resident) throw missing();
-  return { owner, where: { contractId: id, reportedById: actor } };
+  if (actor !== owner) throw missing();
+  return { owner, where: { contractId: id } };
 }
 const fields = {
   id: true,
@@ -245,19 +226,7 @@ export class MaintenanceService {
           },
         },
       });
-      await tx.notification.create({
-        data: {
-          userId: current.reportedById,
-          type: "MAINTENANCE",
-          title: "Cập nhật yêu cầu bảo trì",
-          message:
-            input.action === "UPDATE"
-              ? "Chủ trọ đã cập nhật tiến độ sửa chữa."
-              : repairStatuses[status],
-          data: { requestId: id, contractId: current.contractId },
-          deduplicationKey: "maintenance:" + id + ":" + updatedAt.toISOString(),
-        },
-      });
+
       return { id, status, updatedAt: updatedAt.toISOString() };
     });
   }
@@ -283,7 +252,7 @@ export class MaintenanceService {
   }
   async submit(actor: string, id: string, input: RepairInput, files: Buffer[]) {
     const access = await scope(this.db, actor, id);
-    if (access.owner === actor) throw missing();
+
     const photos: {
       storageKey: string;
       width: number;
@@ -306,7 +275,13 @@ export class MaintenanceService {
       return await this.db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Contract" WHERE id=${id}::uuid FOR UPDATE`;
         const { owner } = await scope(tx, actor, id);
-        if (owner === actor || owner !== access.owner) throw missing();
+        if (owner !== actor || owner !== access.owner) throw missing();
+        if (
+          !(await tx.contract.findFirst({
+            where: { id, status: "ACTIVE", actualMoveOutDate: null },
+          }))
+        )
+          throw missing();
         const request = await tx.maintenanceRequest.create({
           data: {
             ...input,
@@ -342,16 +317,7 @@ export class MaintenanceService {
             },
           },
         });
-        await tx.notification.create({
-          data: {
-            userId: owner,
-            type: "MAINTENANCE",
-            title: "Yêu cầu bảo trì mới",
-            message: input.title,
-            data: { contractId: id, requestId: request.id },
-            deduplicationKey: "maintenance:open:" + request.id,
-          },
-        });
+
         return request;
       });
     } catch (error) {

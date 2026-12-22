@@ -12,28 +12,12 @@ import { authenticated, errorText } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { field, secondary, vnd } from "@/app/(landlord)/properties/labels";
 
-export function FormerSettlements() {
-  const q = useQuery({
-    queryKey: ["former-settlements"],
-    gcTime: 0,
-    queryFn: async () =>
-      (await authenticated("/tenancy/settlements")) as string[],
-  });
-  if (q.error) return <p role="alert">{errorText(q.error)}</p>;
-  return q.data?.map((id) => <Settlement key={id} id={id} tenant />);
-}
-export function Settlement({
-  id,
-  tenant = false,
-}: {
-  id: string;
-  tenant?: boolean;
-}) {
-  const [open, setOpen] = useState(tenant);
+export function Settlement({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
   const url = "/leases/" + id + "/settlement";
   const cache = useQueryClient();
   const query = useQuery({
-    queryKey: ["settlement", id, tenant],
+    queryKey: ["settlement", id],
     enabled: open,
     retry: false,
     gcTime: 0,
@@ -48,14 +32,9 @@ export function Settlement({
       }),
     onSuccess: async () => {
       await Promise.all(
-        [
-          "settlement",
-          "handovers",
-          "tenant-invoices",
-          "billing",
-          "debts",
-          "invoices",
-        ].map((k) => cache.invalidateQueries({ queryKey: [k] })),
+        ["settlement", "handovers", "billing", "debts", "invoices"].map((k) =>
+          cache.invalidateQueries({ queryKey: [k] }),
+        ),
       );
     },
   });
@@ -96,7 +75,7 @@ export function Settlement({
         <Statement
           key={s.revision}
           s={s}
-          tenant={tenant}
+
           send={(action, extra = {}) =>
             update.mutate({ revision: s.revision, action, ...extra })
           }
@@ -107,11 +86,11 @@ export function Settlement({
 }
 function Statement({
   s,
-  tenant,
+
   send,
 }: {
   s: SettlementView;
-  tenant: boolean;
+
   send: (action: string, extra?: object) => void;
 }) {
   const p = s.plan;
@@ -119,9 +98,7 @@ function Statement({
   const left = BigInt(p.returnDeposit) + BigInt(p.cost?.amount ?? 0);
   const amount = BigInt(cost || 0);
   const applied = s.stage === "APPLIED";
-  const closeout = (
-    <Liquidation s={s} tenant={tenant} confirm={() => send("FINALIZE")} />
-  );
+  const closeout = <Liquidation s={s} confirm={() => send("FINALIZE")} />;
   if (s.liquidation?.finalizedAt) return closeout;
   const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
   const details = (
@@ -149,8 +126,8 @@ function Statement({
       <p className="font-semibold text-emerald-900">
         {
           {
-            DRAFT: tenant ? "Chờ chủ trọ cập nhật đề xuất" : "Dự tính",
-            PENDING: "Chờ người thuê xác nhận",
+            DRAFT: "Dự tính",
+            PENDING: "Chờ ghi nhận thỏa thuận",
             ACCEPTED: "Đã xác nhận · Chưa ghi sổ",
             DISPUTED: "Đang có phản đối",
             APPLIED: "Đã ghi sổ",
@@ -206,41 +183,15 @@ function Statement({
           {s.blockers.map((b) => (
             <p key={b}>{b}</p>
           ))}
-          {!tenant && (
-            <Link href="/billing" className="underline">
-              Quản lý hóa đơn
-            </Link>
-          )}
+
+          <Link href="/billing" className="underline">
+            Quản lý hóa đơn
+          </Link>
         </div>
       ) : (
         !applied && (
           <>
-            {tenant && s.stage === "PENDING" && (
-              <>
-                <Button onClick={() => send("ACCEPT")}>
-                  Đồng ý quyết toán
-                </Button>
-                <form
-                  className="grid gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    send("DISPUTE", {
-                      reason: text(new FormData(e.currentTarget), "reason"),
-                    });
-                  }}
-                >
-                  <input
-                    className={field}
-                    required
-                    name="reason"
-                    maxLength={500}
-                    placeholder="Nội dung phản đối"
-                  />
-                  <button className={secondary}>Gửi phản đối</button>
-                </form>
-              </>
-            )}
-            {!tenant && (
+            {
               <>
                 <details open={s.stage === "DRAFT" || s.stage === "DISPUTED"}>
                   <summary className="cursor-pointer font-semibold">
@@ -292,32 +243,56 @@ function Statement({
                           )}
                     </p>
                     <Button disabled={amount > left}>
-                      Gửi đề xuất để xác nhận
+                      Lưu phương án quyết toán
                     </Button>
                   </form>
                 </details>
-                {s.stage === "PENDING" && !s.dispute && (
-                  <details>
-                    <summary className="cursor-pointer">
-                      {s.linked
-                        ? "Ngoại lệ khi không liên hệ được"
-                        : "Chưa liên kết tài khoản đại diện"}
-                    </summary>
-                    <form
-                      className="mt-3 grid gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const f = new FormData(e.currentTarget);
-                        send("EXCEPTION", {
-                          reason: text(f, "reason"),
-                          evidence: text(f, "evidence"),
-                        });
-                      }}
+                {s.stage === "PENDING" && (
+                  <form
+                    className="grid gap-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      const fields = {
+                        agreedOn: String(f.get("agreedOn")),
+                        evidence: String(f.get("evidence")),
+                      };
+                      const agree = f.get("outcome") === "AGREED";
+                      send(agree ? "ACCEPT" : "DISPUTE", fields);
+                    }}
+                  >
+                    <label>
+                      Ngày thỏa thuận
+                      <input
+                        className="block w-full rounded border p-2"
+                        type="date"
+                        name="agreedOn"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Căn cứ thỏa thuận
+                      <textarea
+                        className="block w-full rounded border p-2"
+                        name="evidence"
+                        required
+                        maxLength={500}
+                      />
+                    </label>
+                    <select
+                      className="rounded border p-2"
+                      required
+                      name="outcome"
+                      defaultValue=""
                     >
-                      {details}
-                      <button className={secondary}>Ghi nhận ngoại lệ</button>
-                    </form>
-                  </details>
+                      <option disabled value="">
+                        Chọn kết quả
+                      </option>
+                      <option value="AGREED">Đã thống nhất</option>
+                      <option value="DISPUTED">Còn tranh chấp</option>
+                    </select>
+                    <Button>Ghi nhận kết quả</Button>
+                  </form>
                 )}
                 {s.stage === "ACCEPTED" && (
                   <form
@@ -365,7 +340,7 @@ function Statement({
                   </form>
                 )}
               </>
-            )}
+            }
           </>
         )
       )}

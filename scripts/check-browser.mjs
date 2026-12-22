@@ -99,14 +99,12 @@ async function check(role) {
           }
         }
       }
-      for (const [path, match] of role === "landlord"
-        ? [
-            ["dashboard", "Sửa vòi nước"],
-            ["finance", "3.200.000"],
-            ["contracts", "HD-MAU-A01"],
-            ["maintenance", "Sửa vòi nước"],
-          ]
-        : [["tenancy", "HD-MAU-A01"]]) {
+      for (const [path, match] of [
+        ["dashboard", "Sửa vòi nước"],
+        ["finance", "3.200.000"],
+        ["contracts", "HD-MAU-A01"],
+        ["maintenance", "Sửa vòi nước"],
+      ]) {
         await page.goto(base + "/" + path);
         await page
           .getByText(match, { exact: false })
@@ -120,7 +118,7 @@ async function check(role) {
   }
 }
 try {
-  for (const role of ["public", "admin", "landlord", "tenant"]) {
+  for (const role of ["public", "admin", "landlord"]) {
     await check(role);
     assert.deepEqual(failures, []);
     console.log(role, "1280px + 375px OK");

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
@@ -293,11 +294,11 @@ test("Phase 7B–7D · meters", { timeout: 90000 }, async (t) => {
     },
   );
   await t.test(
-    "7C · private photo, simultaneous submission, rejection, resubmission and adjustment",
+    "15D · review pre-existing readings without resident access",
     async () => {
       await read(call(tenancy, other), 404);
       const resident = await db.resident.create({
-        data: { ownerId: owner.id, userId: user.id, fullName: "An" },
+        data: { ownerId: owner.id, fullName: "An" },
       });
       await db.contractMember.create({
         data: {
@@ -309,75 +310,41 @@ test("Phase 7B–7D · meters", { timeout: 90000 }, async (t) => {
           confirmedById: user.id,
         },
       });
-      const png = await sharp({
-        create: { width: 50, height: 50, channels: 3, background: "blue" },
-      })
-        .png()
-        .toBuffer();
-      const submit = (r, bytes = png) => {
-        const form = new FormData();
-        for (const key of ["meterId", "contractId", "updatedAt"])
-          form.set(key, r[key]);
-        form.set("period", period);
-        form.set("value", "18.125");
-        if (bytes)
-          form.set(
-            "file",
-            new Blob([bytes], { type: "image/png" }),
-            "proof.png",
-          );
-        return call("/tenancy/readings", other, "POST", form);
+      const pendingReading = async () => {
+        const row = await water();
+        const photo = await db.mediaAsset.create({
+          data: {
+            storageKey: randomUUID() + ".webp",
+            uploaderId: user.id,
+            mimeType: "image/webp",
+            sizeBytes: 100n,
+          },
+        });
+        await db.meterReading.create({
+          data: {
+            meterId: row.meterId,
+            contractId: c.id,
+            readingAt: new Date(),
+            billingPeriod: new Date(period + "-01"),
+            readingType: "PERIODIC",
+            source: "TENANT",
+            submittedById: user.id,
+            submittedValue: "18.125",
+            photoId: photo.id,
+          },
+        });
       };
-      const current = (await read(call(tenancy, other))).rows.find(
-        (r) => r.type === "WATER",
-      );
-      await read(submit(current, null), 400);
-      await read(submit(current, Buffer.from("invalid")), 400);
-      const attempts = await Promise.all([submit(current), submit(current)]);
-      assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 409]);
-      assert.equal((await readdir(mediaDir)).length, 1);
+      await pendingReading();
       const first = (await water()).entry;
       const photo = "/readings/" + first.id + "/photo";
-      assert.equal(
-        (await call(photo, mine)).headers.get("content-type"),
-        "image/webp",
-      );
-      assert.equal((await call(photo, other)).status, 200);
-      await db.user.update({
-        where: { id: closed.id },
-        data: { status: "ACTIVE" },
-      });
-      const roommate = await login(closed);
-      const secondProfile = await db.resident.create({
-        data: { ownerId: owner.id, userId: closed.id, fullName: "Bình" },
-      });
-      await db.contractMember.create({
-        data: {
-          residentId: secondProfile.id,
-          contractId: c.id,
-          moveInDate: day,
-          confirmationStatus: "CONFIRMED",
-          confirmedAt: new Date(),
-          confirmedById: closed.id,
-        },
-      });
-      const shared = (await read(call(tenancy, roommate))).rows.find(
-        (r) => r.type === "WATER",
-      );
-      assert.equal(shared.entry.status, "PENDING");
-      assert.equal(shared.entry.photo, false);
-      await read(call(photo, roommate), 404);
-      const electricity = (await read(call(tenancy, roommate))).rows.find(
-        (r) => r.type === "ELECTRICITY",
-      );
-      assert.equal(electricity.blocked, "Đã chốt trả phòng");
-      await read(submit(electricity), 409);
+      await read(call(photo, other), 404);
+      await read(call(tenancy, other), 404);
       await read(call(photo, admin), 403);
       await read(review(first, "APPROVE", "19", "x", other), 404);
       await read(review(first, "REJECT"), 400);
       await read(review(first, "REJECT", undefined, "Ảnh mờ"), 201);
       assert.equal((await water()).entry.reason, "Ảnh mờ");
-      await read(submit(await water()), 201);
+      await pendingReading();
       const second = (await water()).entry;
       await read(review(second, "APPROVE", "19"), 400);
       await read(review(second, "APPROVE", "9", "Sai"), 409);

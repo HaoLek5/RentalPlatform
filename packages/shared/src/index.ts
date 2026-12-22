@@ -20,11 +20,8 @@ export * from "./checkout";
 export * from "./settlement";
 export * from "./maintenance";
 export * from "./listings";
-export * from "./market";
 export * from "./detail";
-export * from "./favorites";
 export * from "./appointment";
-export * from "./review";
 export * from "./notifications";
 export * from "./dashboard";
 export * from "./finance";
@@ -34,8 +31,7 @@ export const health = z.object({
 });
 export type HealthResponse = z.infer<typeof health>;
 export const roles = z.enum(["USER", "ADMIN"]);
-export const modes = z.enum(["TENANT", "LANDLORD"]);
-export type UserMode = z.infer<typeof modes>;
+
 export type ApiError = {
   error: {
     code: number;
@@ -44,7 +40,6 @@ export type ApiError = {
     path: string;
   };
 };
-export * from "./universities";
 const name = z.string().trim().min(2, "Họ tên cần ít nhất 2 ký tự.").max(100);
 const phone = z
   .string()
@@ -56,13 +51,13 @@ export const profileUpdate = z
     phone: phone.nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0);
-export const modeUpdate = z.strictObject({ mode: modes });
+
 export const myProfile = z.object({
   id: z.uuid(),
   fullName: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
-  preferredMode: modes.nullable(),
+
   role: roles,
   emailVerifiedAt: z.string().nullable(),
   phoneVerifiedAt: z.string().nullable(),

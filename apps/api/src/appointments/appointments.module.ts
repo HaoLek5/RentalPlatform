@@ -110,7 +110,7 @@ class AppointmentsController {
       const current = await tx.appointment.findFirst({
         include: { appointmentRescheduleAsAppointment: lastChange },
         where: {
-          listingId: target.id,
+          roomShareId: target.id,
           requesterId: user.id,
           OR: [
             { status: "CONFIRMED" },
@@ -128,7 +128,7 @@ class AppointmentsController {
             ? null
             : await tx.appointment
                 .findFirst({
-                  where: { listingId: target.id, requesterId: user.id },
+                  where: { roomShareId: target.id, requesterId: user.id },
                   orderBy: [{ createdAt: "desc" }, { id: "desc" }],
                   select: { status: true, startAt: true },
                 })
@@ -224,7 +224,7 @@ class GuestViewings {
         startAt: true,
         endAt: true,
         createdAt: true,
-        listing: {
+        roomShare: {
           select: {
             status: true,
             unit: { select: { property: { select: { addressLine: true } } } },
@@ -245,8 +245,8 @@ class GuestViewings {
         address:
           status === "CONFIRMED" &&
           row.endAt > new Date() &&
-          ["PUBLISHED", "PAUSED", "EXPIRED"].includes(row.listing.status)
-            ? row.listing.unit.property.addressLine
+          ["PUBLISHED", "PAUSED", "EXPIRED"].includes(row.roomShare.status)
+            ? row.roomShare.unit.property.addressLine
             : null,
       },
     };
@@ -290,13 +290,13 @@ async function book(
       const startAt = new Date(input.startAt),
         endAt = new Date(+startAt + viewingDuration);
       const pair = {
-        listingId: target.id,
+        roomShareId: target.id,
         requesterId: user?.id ?? null,
         ...guest,
       };
       const old = await tx.appointment.findFirst({
         where: {
-          listingId: target.id,
+          roomShareId: target.id,
           ...(guest
             ? { guestPhone: guest.guestPhone }
             : { requesterId: pair.requesterId }),
@@ -359,7 +359,7 @@ async function book(
         saved.id,
         "APPOINTMENT_REQUEST",
         {
-          listingId: target.id,
+          roomShareId: target.id,
           startAt: input.startAt,
           status: saved.status,
         },

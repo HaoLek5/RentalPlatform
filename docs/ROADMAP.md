@@ -1,6 +1,6 @@
 # Lộ trình RentalPlatform
 
-**Cập nhật ngày 22/12/2026.** Đã chốt 15A, 15B và [14 lựa chọn A](BUSINESS.md) cho phần mềm quản lý nhà trọ. Tra từng commit tại [CHANGELOG](CHANGELOG.md).
+**Phạm vi hiện hành** · Đã chốt 15A–15D. Từ 15D, áp dụng [quyết định 05 và 06 đã cập nhật](BUSINESS.md). Giữ số các đợt cũ để đối chiếu lịch sử.
 
 ## Chuyển sang SaaS quản lý nhà trọ
 
@@ -8,12 +8,12 @@
 |---|---|---|
 | 15A | Chuẩn hóa phạm vi, quyền, luồng giữ và bỏ, mốc Git | Đã chốt |
 | 15B | Đóng sàn và đánh giá, liên kết riêng, lịch khách, migration 003 | Đã chốt |
-| 15C | Tinh gọn API và trình duyệt schema, migration, phương án khôi phục | Tiếp theo |
-| 15D | Hoàn thiện tài khoản tùy chọn và phân quyền vận hành | Dự kiến |
+| 15C | Tinh gọn API và chuyển sang RoomShare | Đã chốt |
+| 15D | Chuyển vận hành về chủ trọ và xóa dữ liệu cũ bằng migration 006 | Đã chốt |
 | 16 | Trang giới thiệu và giao diện ưu tiên điện thoại, điều hướng desktop | Dự kiến |
 | 17 | Sơ đồ phòng và thao tác vận hành theo khu | Dự kiến |
 | 18 | Thu chi, lợi nhuận và xử lý tiền trả trước | Dự kiến |
-| 19 | Nhân viên theo khu và kiểm tra quyền | Dự kiến |
+| 19 | Nhân viên và phân quyền theo khu | Đã hủy |
 | 20 | Kiểm thử xuyên suốt và nghiệm thu phiên bản quản lý nhà trọ | Dự kiến |
 
 Khi bàn giao cho Gemini, dùng bản đã nghiệm thu trên nhánh tái cấu trúc làm gốc cho nhánh giao diện. Đối chiếu chức năng đang có trước khi thiết kế các màn hình dự kiến.

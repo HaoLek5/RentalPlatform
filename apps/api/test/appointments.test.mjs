@@ -190,7 +190,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       });
       assert.equal(row.landlordId, owner.id);
       assert.equal(row.requesterId, user.id);
-      assert.equal(row.listingId, listing.id);
+      assert.equal(row.roomShareId, listing.id);
       assert.equal(
         Date.parse(receipt.deadline) - Number(row.createdAt),
         86400000,
@@ -208,7 +208,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
     "Expired requests can be replaced, pending does not reserve a slot",
     async () => {
       const old = await db.appointment.findFirstOrThrow({
-        where: { listingId: listing.id },
+        where: { roomShareId: listing.id },
       });
       await db.appointment.update({
         where: { id: old.id },
@@ -421,7 +421,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
           photos: images,
         }),
       );
-      const reverse = await db.listing.findUniqueOrThrow({ where: { id } });
+      const reverse = await db.roomShare.findUniqueOrThrow({ where: { id } });
       await db.user.update({
         where: { id: owner.id },
         data: { phone: "0901113333" },
@@ -535,7 +535,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       });
       const collision = await db.appointment.create({
         data: {
-          listingId: listing.id,
+          roomShareId: listing.id,
           landlordId: owner.id,
           requesterId: secondForConflict.id,
           status: "CONFIRMED",
@@ -703,7 +703,7 @@ test("Phase 12A · appointments", { timeout: 90000 }, async (t) => {
       const state = async (id) =>
         (await db.appointment.findUniqueOrThrow({ where: { id } })).status;
       assert.equal(await state(yes.id), "CONFIRMED");
-      await db.listing.update({
+      await db.roomShare.update({
         where: { id: listing.id },
         data: { expiresAt: new Date(Date.now() - 1) },
       });

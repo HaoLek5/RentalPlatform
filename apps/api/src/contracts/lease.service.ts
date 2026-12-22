@@ -18,7 +18,7 @@ import {
 } from "../properties/unit-store";
 import { read } from "./contracts.service";
 import { checkLinks } from "../services/catalog";
-import { includeLease, ownerView, today, mine } from "./lease-view";
+import { includeLease, ownerView, today } from "./lease-view";
 
 export async function locked(tx: Tx, ownerId: string, id: string) {
   const where = { id, createdById: ownerId, unit: { property: { ownerId } } };
@@ -49,11 +49,7 @@ export class LeaseService {
       { isolationLevel: "RepeatableRead" },
     );
   }
-  tenancy(userId: string) {
-    return this.db.$transaction((tx) => mine(tx, userId), {
-      isolationLevel: "RepeatableRead",
-    });
-  }
+
   carryPreview(owner: string, id: string) {
     return this.db.$transaction(async (tx) => {
       const { c } = await locked(tx, owner, id);
@@ -248,7 +244,7 @@ export class LeaseService {
               },
             },
           });
-          await tx.listing.updateMany({
+          await tx.roomShare.updateMany({
             where: {
               unitId: c.unitId,
               status: { in: ["PUBLISHED", "PAUSED"] },

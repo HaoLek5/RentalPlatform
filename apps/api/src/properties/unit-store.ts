@@ -18,12 +18,12 @@ export const unitSelect = {
   operationalStatus: true,
   archivedAt: true,
   updatedAt: true,
-  _count: { select: { contractAsUnit: true, listingAsUnit: true } },
+  _count: { select: { contractAsUnit: true, roomShareAsUnit: true } },
   contractAsUnit: {
     where: { status: { in: ["ACTIVE", "SCHEDULED"] } },
     select: { status: true },
   },
-  listingAsUnit: {
+  roomShareAsUnit: {
     where: {
       status: "PUBLISHED",
       slug: { startsWith: "share-" },
@@ -44,7 +44,7 @@ export function dto(row: Row, whole: boolean): UnitView {
     operationalStatus,
     _count,
     contractAsUnit,
-    listingAsUnit,
+    roomShareAsUnit,
     ...rest
   } = row;
   return {
@@ -54,10 +54,11 @@ export function dto(row: Row, whole: boolean): UnitView {
     suggestedRent: suggestedRent.toFixed(),
     suggestedDeposit: suggestedDeposit?.toFixed() ?? null,
     status: archivedAt ? "ARCHIVED" : operationalStatus,
-    codeLocked: whole || _count.contractAsUnit > 0 || _count.listingAsUnit > 0,
+    codeLocked:
+      whole || _count.contractAsUnit > 0 || _count.roomShareAsUnit > 0,
     occupied: contractAsUnit.some((c) => c.status === "ACTIVE"),
     scheduled: contractAsUnit.some((c) => c.status === "SCHEDULED"),
-    published: listingAsUnit.length > 0,
+    published: roomShareAsUnit.length > 0,
   };
 }
 export const nextTime = (v: Date) =>

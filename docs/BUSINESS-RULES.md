@@ -8,7 +8,7 @@
 
 - Giữ điều kiện phòng đủ khả năng cho thuê và kiểm tra lại khi khách mở đường dẫn, xem ảnh hoặc gửi lịch. Khi ký hợp đồng mới, ngừng nhận lịch và xử lý lịch liên quan theo quy tắc hiện có.
 - Gỡ tìm kiếm toàn sàn và đánh giá khỏi các luồng mới. Giữ thông báo vận hành, bảo trì, lịch hẹn và trả phòng. Kiểm tra các liên kết cũ trong thông báo trước khi gỡ màn hình.
-- Giữ hồ sơ cư dân độc lập với tài khoản đăng nhập. Phải kiểm tra quyền của đại diện khi duyệt khoản phải trả. Bảo toàn lịch sử hợp đồng, cọc, hóa đơn, giao dịch và quyết toán.
+- Giữ hồ sơ khách thuê và tư cách đại diện hợp đồng. Từ 15D, mọi thao tác vận hành do chủ trọ thực hiện. Giữ nguyên lịch sử xác nhận trước chuyển đổi.
 
 ### 15B · Quy tắc đã duyệt
 
@@ -19,14 +19,21 @@
 
 **Thiết lập thử nghiệm để nghiệm thu** · 10 yêu cầu đặt và tra cứu gộp mỗi phút mỗi IP trên từng tiến trình API, tối đa 5 lịch mới mỗi giờ mỗi số khách. Số khách chưa xác minh bằng OTP. Khi đổi giờ khách vãng lai, chủ trọ liên hệ, hủy lịch và khách gửi lại. Lịch có tài khoản tiếp tục dùng đề xuất đổi giờ.
 
+### 15C · Chuyển dữ liệu đã duyệt
+
+Giữ ID, hợp đồng, lịch hẹn, ảnh và trạng thái chia sẻ. Migration 006 xóa bốn bảng đã tách ở 004, lời mời, liên kết tài khoản khách thuê, chế độ người dùng và thông báo riêng đã ngừng sử dụng.
+
+### 15D · Vận hành trực tiếp
+
+- Mỗi thỏa thuận phải có ngày không nằm trong tương lai, căn cứ, kết quả và người ghi nhận. Khi phiên bản thay đổi, không dùng lại kết quả cũ.
+- Chi phí đang tranh chấp chưa được thu. Bàn giao chưa thống nhất giữ hợp đồng đang thuê. Quyết toán bị phản đối cần đề xuất lại và ghi nhận thống nhất trước khi ghi sổ.
+- Danh sách việc chờ lấy từ hồ sơ gốc theo chủ trọ. Thành viên đang được mời trở về trạng thái chưa xác nhận. Chủ trọ xử lý chỉ số và báo chuyển tiền cũ theo từng hồ sơ. Giữ lịch sử, không tự duyệt.
+
 ### Chi tiết cần chốt trước khi triển khai từng luồng
 
 | Đợt | Quyết định còn mở | Hành vi cần đối chiếu |
 |---|---|---|
-| 15C | Chọn định dạng lưu trữ đánh giá và cách xác minh bản sao. | Giữ nguyên bản gốc trước khi có phương án được duyệt. |
-| 15C | Xử lý dữ liệu tin, ảnh, lịch, báo cáo và đánh giá cũ như thế nào? | Kiểm tra liên kết đến hợp đồng, lịch hẹn và nhật ký trước khi đề xuất migration. |
-| 15D | Cách ghi nhận đồng ý hoặc phản đối khi cư dân chưa có tài khoản? | Đối chiếu thủ tục duyệt chi phí bảo trì, trả phòng và quyết toán. |
-| 18–19 | Quy tắc ghi chi, tiền trả trước, lợi nhuận và quyền nhân viên với tiền, hồ sơ, báo cáo? | Tách tiền cọc khỏi doanh thu. Kiểm tra quyền theo từng khu và từng thao tác. |
+| 18 | Quy tắc ghi chi, tiền trả trước và lợi nhuận? | Tách tiền cọc khỏi doanh thu. |
 
 ## Đã triển khai đến 8C
 

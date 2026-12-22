@@ -80,7 +80,7 @@ check(
   /Unique constraint/,
   async (tx, unitId, createdById) => {
     for (let i = 0; i < 2; i++)
-      await tx.listing.create({
+      await tx.roomShare.create({
         data: {
           slug: randomUUID(),
           unitId,

@@ -113,35 +113,11 @@ export class CheckoutService {
         });
         if (!link) throw missing();
         const owner = link.createdById;
-        const isOwner = actor === owner;
+        if (actor !== owner) throw missing();
         const { c } = await locked(tx, owner, id);
         if (c.status !== "ACTIVE" || !c.actualMoveInDate || c.actualMoveOutDate)
           throw missing();
-        const representative = await tx.contractMember.findFirst({
-          where: {
-            contractId: id,
-            role: "PRIMARY",
-            confirmationStatus: "CONFIRMED",
-            moveInDate: { lte: day },
-            OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-            resident: { ownerId: owner },
-          },
-          select: {
-            confirmedById: true,
-            resident: { select: { userId: true } },
-          },
-        });
-        const tenant =
-          representative?.confirmedById === representative?.resident.userId
-            ? representative?.confirmedById
-            : null;
-        if (!isOwner && actor !== tenant) throw missing();
-        if (
-          input.action === "REQUEST"
-            ? isOwner
-            : !isOwner && input.action !== "CANCEL"
-        )
-          throw missing();
+
         version(c.updatedAt, input.updatedAt);
         const draft = await tx.contractSettlement.findUnique({
           where: { contractId: id },
@@ -164,8 +140,7 @@ export class CheckoutService {
           throw conflict(
             "Ngày trả phải sau ngày nhận và không vượt ngày kết thúc hợp đồng.",
           );
-        if (input.action === "REQUEST" && date < day)
-          throw conflict("Không thể đề nghị ngày đã qua.");
+
         const reason = "reason" in input ? input.reason : undefined;
         if (
           input.action !== "CANCEL" &&
@@ -187,6 +162,24 @@ export class CheckoutService {
             date > day
           )
             throw conflict("Cần lịch đã xác nhận và đã đến ngày bàn giao.");
+          if (input.agreedOn > day.toISOString().slice(0, 10))
+            throw conflict("Ngày thỏa thuận chưa đến.");
+          await tx.offlineAgreement.create({
+            data: {
+              contractId: id,
+              settlementId: draft.id,
+              kind: "HANDOVER",
+              version: input.updatedAt,
+              recordedById: owner,
+              agreedOn: new Date(input.agreedOn),
+              evidence: input.evidence,
+              outcome: input.outcome,
+            },
+          });
+          if (input.outcome === "DISPUTED") {
+            await tx.contract.update({ where: { id }, data: { updatedAt } });
+            return { id, updatedAt: updatedAt.toISOString() };
+          }
           const blocker = await repairBlocker(tx, id);
           if (blocker) throw conflict(blocker);
           await checkReadings(tx, id, date);
@@ -203,12 +196,7 @@ export class CheckoutService {
           data.actualMoveOutDate = date;
           data.terminationReason = input.reason;
         } else if (input.action === "CANCEL") {
-          if (
-            !draft ||
-            (!isOwner &&
-              (c.confirmedMoveOutDate || draft.createdById !== actor))
-          )
-            throw conflict("Không thể rút lịch đã xác nhận.");
+          if (!draft) throw conflict("Không thể rút lịch đã xác nhận.");
           if (c.confirmedMoveOutDate) {
             if (
               await tx.meterReading.count({
@@ -231,10 +219,16 @@ export class CheckoutService {
             )
               throw conflict("Hủy lịch sẽ trùng với hợp đồng đã xác lập.");
           }
+          if (
+            await tx.offlineAgreement.count({
+              where: { settlementId: draft.id },
+            })
+          )
+            throw conflict("Hãy giải quyết tranh chấp bàn giao trước khi hủy.");
           await tx.contractSettlement.delete({ where: { contractId: id } });
           data.confirmedMoveOutDate = null;
           if (c.confirmedMoveOutDate) {
-            const paused = await tx.listing.updateMany({
+            const paused = await tx.roomShare.updateMany({
               where: {
                 unitId: c.unitId,
                 status: "PUBLISHED",
@@ -256,10 +250,7 @@ export class CheckoutService {
         } else {
           if (c.confirmedMoveOutDate)
             throw conflict("Cần hủy lịch cũ trước khi đổi ngày.");
-          if (
-            draft &&
-            (input.action === "REQUEST" || +draft.handoverDate !== +date)
-          )
+          if (draft && +draft.handoverDate !== +date)
             throw conflict("Hãy rút hoặc từ chối đề nghị trước khi đổi ngày.");
           if (input.action === "CONFIRM") {
             if (
@@ -294,28 +285,7 @@ export class CheckoutService {
             afterData: { date: iso(date), status: data.status ?? c.status },
           },
         });
-        const recipient = isOwner ? tenant : owner;
-        if (recipient)
-          await tx.notification.create({
-            data: {
-              userId: recipient,
-              type: "MOVE_OUT",
-              title: {
-                REQUEST: "Đề nghị trả phòng",
-                CONFIRM: "Đã xác nhận lịch trả phòng",
-                CANCEL: "Đã hủy lịch trả phòng",
-                HANDOVER: "Đã bàn giao trả phòng",
-              }[input.action],
-              message:
-                c.code +
-                " · " +
-                iso(date) +
-                (input.action === "CANCEL" ? " · " + reason : ""),
-              data: { contractId: id },
-              deduplicationKey:
-                "checkout:" + id + ":" + updatedAt.toISOString(),
-            },
-          });
+
         return { id, updatedAt: updatedAt.toISOString() };
       });
     } catch (e) {

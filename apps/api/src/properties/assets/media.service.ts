@@ -180,9 +180,9 @@ export class MediaService {
       if (!link) throw missing();
       await tx.$queryRaw`SELECT id FROM "MediaAsset" WHERE id=${mediaId}::uuid FOR UPDATE`;
       if (
-        await tx.listingMedia.findFirst({
-          where: { mediaId, listing: { status: "PUBLISHED" } },
-          select: { listingId: true },
+        await tx.roomShareMedia.findFirst({
+          where: { mediaId, roomShare: { status: "PUBLISHED" } },
+          select: { roomShareId: true },
         })
       )
         throw new ConflictException(

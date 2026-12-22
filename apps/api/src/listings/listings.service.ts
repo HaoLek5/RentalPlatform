@@ -55,7 +55,7 @@ function selection(owner: string) {
       where: { status: { in: ["ACTIVE", "SCHEDULED"] } },
       select: { status: true, confirmedMoveOutDate: true, endDate: true },
     },
-    listingAsUnit: {
+    roomShareAsUnit: {
       where: { createdById: owner },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       select: {
@@ -72,7 +72,7 @@ function selection(owner: string) {
         expiresAt: true,
         closedAt: true,
         moderationReason: true,
-        listingMediaAsListing: {
+        roomShareMediaAsRoomShare: {
           orderBy: { sortOrder: "asc" },
           select: { mediaId: true },
         },
@@ -90,7 +90,7 @@ function availability(r: Room) {
     return "Khu hoặc phòng chưa sẵn sàng cho thuê.";
   if (r.contractAsUnit.some((c) => c.status === "SCHEDULED"))
     return "Đã có hợp đồng chờ nhận phòng.";
-  if (r.listingAsUnit.some((l) => l.status === "BLOCKED"))
+  if (r.roomShareAsUnit.some((l) => l.status === "BLOCKED"))
     return "Tin của phòng đang bị khóa.";
   const active = r.contractAsUnit.find((c) => c.status === "ACTIVE");
   if (!active) return null;
@@ -126,9 +126,9 @@ function present(r: Room): ListingUnit {
         source: "properties" as const,
       })),
     ],
-    listings: r.listingAsUnit.map(
+    listings: r.roomShareAsUnit.map(
       ({
-        listingMediaAsListing,
+        roomShareMediaAsRoomShare,
         askingRent,
         askingDeposit,
         availableFrom,
@@ -146,7 +146,7 @@ function present(r: Room): ListingUnit {
         publishedAt: publishedAt?.toISOString() ?? null,
         expiresAt: expiresAt?.toISOString() ?? null,
         closedAt: closedAt?.toISOString() ?? null,
-        photos: listingMediaAsListing.map((m) => m.mediaId),
+        photos: roomShareMediaAsRoomShare.map((m) => m.mediaId),
       }),
     ),
   };
@@ -171,7 +171,7 @@ export class ListingsService {
       try {
         const now = new Date();
         await this.db.$transaction(async (tx) => {
-          const expired = await tx.listing.updateManyAndReturn({
+          const expired = await tx.roomShare.updateManyAndReturn({
             select: { id: true },
             where: {
               status: { in: ["PUBLISHED", "PAUSED"] },
@@ -207,7 +207,7 @@ export class ListingsService {
         property: { ownerId: owner },
         OR: [
           { archivedAt: null },
-          { listingAsUnit: { some: { createdById: owner } } },
+          { roomShareAsUnit: { some: { createdById: owner } } },
         ],
       },
       select: selection(owner),
@@ -227,7 +227,7 @@ export class ListingsService {
         const r = present(raw);
         const ref = "current" in input ? input.current : input;
         const old = ref
-          ? raw.listingAsUnit.find((l) => l.id === ref.id)
+          ? raw.roomShareAsUnit.find((l) => l.id === ref.id)
           : undefined;
         if (ref) {
           if (!old) throw conflict();
@@ -252,7 +252,7 @@ export class ListingsService {
                   closedAt: now,
                   updatedAt,
                 };
-          await tx.listing.update({
+          await tx.roomShare.update({
             where: { id: old.id, updatedAt: old.updatedAt },
             data,
           });
@@ -276,7 +276,7 @@ export class ListingsService {
         )
           throw conflict();
         if (
-          raw.listingAsUnit.some(
+          raw.roomShareAsUnit.some(
             (l) =>
               l.id !== old?.id &&
               ["DRAFT", "PUBLISHED", "PAUSED"].includes(l.status),
@@ -327,11 +327,11 @@ export class ListingsService {
             : {}),
         };
         const saved = old
-          ? await tx.listing.update({
+          ? await tx.roomShare.update({
               where: { id: old.id, updatedAt: old.updatedAt },
               data,
             })
-          : await tx.listing.create({
+          : await tx.roomShare.create({
               data: {
                 slug: "draft-" + randomUUID(),
                 ...data,
@@ -342,11 +342,13 @@ export class ListingsService {
         if (old?.expiresAt && old.expiresAt <= now)
           await closeViewings(tx, "EXPIRED", [old.id], now);
         if (old)
-          await tx.listingMedia.deleteMany({ where: { listingId: saved.id } });
+          await tx.roomShareMedia.deleteMany({
+            where: { roomShareId: saved.id },
+          });
         if (input.photos.length)
-          await tx.listingMedia.createMany({
+          await tx.roomShareMedia.createMany({
             data: input.photos.map((mediaId, sortOrder) => ({
-              listingId: saved.id,
+              roomShareId: saved.id,
               mediaId,
               sortOrder,
               isCover: sortOrder === 0,

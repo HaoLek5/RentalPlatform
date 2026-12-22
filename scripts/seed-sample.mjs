@@ -30,7 +30,7 @@ async function seed() {
   }
   if (await db.user.count())
     throw Error("Refusing to seed a non-empty user database");
-  const roles = ["admin", "landlord", "tenant"];
+  const roles = ["admin", "landlord"];
   if (!existsSync(file))
     writeFileSync(
       file,
@@ -53,9 +53,9 @@ async function seed() {
   const users = await Promise.all(
     roles.map(async (role, i) => ({
       email: accounts[role].email,
-      fullName: ["Quản trị mẫu", "Minh An", "Thu Hà"][i],
+      fullName: ["Quản trị mẫu", "Minh An"][i],
       role: i === 0 ? "ADMIN" : "USER",
-      preferredMode: [null, "LANDLORD", "TENANT"][i],
+
       emailVerifiedAt: now,
       passwordHash: await argon2id({
         password: accounts[role].password,
@@ -70,7 +70,7 @@ async function seed() {
   );
   await db.$transaction(
     async (tx) => {
-      const [admin, owner, tenant] = await Promise.all(
+      const [admin, owner] = await Promise.all(
         users.map((data) => tx.user.create({ data })),
       );
       const property = await tx.property.create({
@@ -98,7 +98,7 @@ async function seed() {
           }),
         ),
       );
-      await tx.listing.create({
+      await tx.roomShare.create({
         data: {
           createdById: owner.id,
           unitId: free.id,
@@ -118,10 +118,8 @@ async function seed() {
       const resident = await tx.resident.create({
         data: {
           ownerId: owner.id,
-          userId: tenant.id,
-          linkedAt: month(-2),
-          fullName: tenant.fullName,
-          email: tenant.email,
+          fullName: "Thu Hà",
+          email: "guest@sample.test",
         },
       });
       const contract = await tx.contract.create({
@@ -163,9 +161,7 @@ async function seed() {
           residentId: resident.id,
           moveInDate: month(-2),
           role: "PRIMARY",
-          confirmationStatus: "CONFIRMED",
-          confirmedById: tenant.id,
-          confirmedAt: month(-2),
+
           residentSnapshot: payer,
         },
       });
@@ -244,7 +240,7 @@ async function seed() {
 
       await tx.maintenanceRequest.create({
         data: {
-          reportedById: tenant.id,
+          reportedById: owner.id,
           contractId,
           title: "Sửa vòi nước",
           description: "Vòi nước trong phòng bị rò.",
@@ -270,10 +266,10 @@ async function seed() {
 try {
   await seed();
   // Backfill the original 14E sample only when it has no media of its own.
-  const ad = await db.listing.findFirst({
+  const ad = await db.roomShare.findFirst({
     where: {
       createdBy: { email: "landlord@sample.test" },
-      listingMediaAsListing: { none: {} },
+      roomShareMediaAsRoomShare: { none: {} },
       unit: { code: "A02", unitMediaAsUnit: { none: {} } },
     },
   });
@@ -285,9 +281,9 @@ try {
         ad.createdById,
         root + "media",
       );
-      await tx.listingMedia.createMany({
+      await tx.roomShareMedia.createMany({
         data: ids.map((mediaId, sortOrder) => ({
-          listingId: ad.id,
+          roomShareId: ad.id,
           mediaId,
           sortOrder,
           isCover: sortOrder === 0,

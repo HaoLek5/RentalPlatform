@@ -48,7 +48,6 @@ export const residentCard = z.object({
   phone: z.string().nullable(),
   archivedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
-  linked: z.boolean(),
 });
 export const residentView = residentCard.extend({
   dateOfBirth: z.iso.date().nullable(),

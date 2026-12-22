@@ -1,3 +1,4 @@
+import { localDay } from "@rent/shared";
 import { createHash } from "node:crypto";
 import {
   ConflictException,
@@ -22,6 +23,7 @@ type RecordData = {
   plan?: SettlementView["plan"];
   fingerprint?: string;
   acceptedBy?: string;
+  offline?: boolean;
   dispute?: string;
   exception?: { reason: string; evidence: string };
   appliedAt?: string;
@@ -64,16 +66,12 @@ async function inspect(tx: Tx, actor: string, id: string) {
       OR: [{ moveOutDate: null }, { moveOutDate: { gte: row.handoverDate } }],
       resident: { ownerId: owner },
     },
-    select: { confirmedById: true, resident: { select: { userId: true } } },
+    select: { confirmedById: true },
   });
-  const tenant =
-    member &&
-    member.confirmedById === member.resident.userId &&
-    member.confirmedById !== owner
-      ? member.confirmedById
-      : null;
+  const historicalSigner =
+    member && member.confirmedById !== owner ? member.confirmedById : null;
   const data = row.settlementSnapshot as RecordData;
-  if (actor !== owner && (actor !== tenant || !data.plan)) throw missing();
+  if (actor !== owner) throw missing();
   const live = data.appliedAt ? null : await planFor(tx, owner, id);
   if (
     live &&
@@ -82,7 +80,7 @@ async function inspect(tx: Tx, actor: string, id: string) {
   )
     live.plan = withCost(live.plan, data.plan.cost);
   const plan = live?.plan ?? data.plan!;
-  const fingerprint = hash([settlementPlan.parse(plan), tenant]);
+  const fingerprint = hash([settlementPlan.parse(plan), historicalSigner]);
   const blockers = live?.blockers ?? [];
   const report = row.finalizedAt
     ? data.liquidation
@@ -94,7 +92,9 @@ async function inspect(tx: Tx, actor: string, id: string) {
     (!data.acceptedBy ||
       data.dispute ||
       row.status === "DISPUTED" ||
-      (!data.exception && data.acceptedBy !== tenant))
+      (!data.exception &&
+        data.acceptedBy !== historicalSigner &&
+        !(data.offline && data.acceptedBy === owner)))
   )
     blockers.push("Cần đối chiếu xác nhận và giải quyết phản đối.");
   const changed = !!live && !!data.plan && fingerprint !== data.fingerprint;
@@ -111,7 +111,7 @@ async function inspect(tx: Tx, actor: string, id: string) {
     id,
     code: row.contract.code,
     stage,
-    linked: !!tenant,
+
     liquidation: report,
     revision: hash([row.updatedAt, fingerprint, blockers, report]),
     blockers,
@@ -121,7 +121,7 @@ async function inspect(tx: Tx, actor: string, id: string) {
     method: data.refund?.method,
     appliedAt: data.appliedAt,
   };
-  return { row, data, view, live, owner, tenant };
+  return { row, data, view, live, owner, historicalSigner };
 }
 @Injectable()
 export class SettlementService {
@@ -132,41 +132,7 @@ export class SettlementService {
       { isolationLevel: "RepeatableRead" },
     );
   }
-  async mine(actor: string) {
-    const members = await this.db.contractMember.findMany({
-      where: {
-        role: "PRIMARY",
-        confirmedById: actor,
-        confirmationStatus: "CONFIRMED",
-        resident: { userId: actor },
-        contract: {
-          contractSettlementAsContract: { handedOverAt: { not: null } },
-        },
-      },
-      select: {
-        contractId: true,
-        moveInDate: true,
-        moveOutDate: true,
-        contract: {
-          select: {
-            actualMoveOutDate: true,
-            contractSettlementAsContract: { select: { status: true } },
-          },
-        },
-      },
-    });
-    return members
-      .filter((m) => {
-        const date = m.contract.actualMoveOutDate;
-        return (
-          date &&
-          m.moveInDate < date &&
-          (!m.moveOutDate || m.moveOutDate >= date) &&
-          m.contract.contractSettlementAsContract?.status !== "DRAFT"
-        );
-      })
-      .map((m) => m.contractId);
-  }
+
   async change(actor: string, id: string, input: SettlementInput) {
     try {
       return await this.db.$transaction(
@@ -174,14 +140,9 @@ export class SettlementService {
           await tx.$queryRaw`SELECT id FROM "ContractSettlement" WHERE "contractId"=${id}::uuid FOR UPDATE`;
           // Receipts take the same invoice locks. Re-read balances after waiting.
           await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "contractId"=${id}::uuid AND "issueStatus"<>'VOID' ORDER BY id FOR UPDATE`;
-          const { row, data, view, live, owner, tenant } = await inspect(
-            tx,
-            actor,
-            id,
-          );
-          const tenantAction =
-            input.action === "ACCEPT" || input.action === "DISPUTE";
-          if (actor !== (tenantAction ? tenant : owner)) throw missing();
+          const { row, data, view, live, owner, historicalSigner } =
+            await inspect(tx, actor, id);
+          if (actor !== owner) throw missing();
           if (
             (input.action === "FINALIZE" ? !view.liquidation : !live) ||
             row.finalizedAt ||
@@ -202,9 +163,13 @@ export class SettlementService {
           else if (input.action === "PROPOSE") {
             const plan = withCost(live.plan, input.cost);
             next.plan = plan;
-            next.fingerprint = hash([settlementPlan.parse(plan), tenant]);
+            next.fingerprint = hash([
+              settlementPlan.parse(plan),
+              historicalSigner,
+            ]);
             delete next.acceptedBy;
             delete next.exception;
+            delete next.offline;
             status = "PENDING_CONFIRMATION";
           } else if (input.action === "APPLY") {
             if (view.stage !== "ACCEPTED" || data.dispute) throw stale();
@@ -215,22 +180,27 @@ export class SettlementService {
               live.plan.outstanding === "0" ? "COMPLETED" : "OUTSTANDING";
           } else {
             if (view.stage !== "PENDING") throw stale();
-            if (input.action === "DISPUTE") {
-              next.dispute = input.reason;
-              status = "DISPUTED";
-            } else if (input.action === "ACCEPT") {
-              next.acceptedBy = actor;
+            if (input.agreedOn > localDay()) throw stale();
+            const agreed = input.action === "ACCEPT";
+            await tx.offlineAgreement.create({
+              data: {
+                contractId: id,
+                settlementId: row.id,
+                kind: "SETTLEMENT",
+                version: input.revision,
+                recordedById: owner,
+                outcome: agreed ? "AGREED" : "DISPUTED",
+                agreedOn: new Date(input.agreedOn),
+                evidence: input.evidence,
+              },
+            });
+            if (agreed) {
+              next.acceptedBy = owner;
+              next.offline = true;
               delete next.dispute;
             } else {
-              if (data.dispute)
-                throw new ConflictException(
-                  "Phải giải quyết phản đối với người thuê.",
-                );
-              next.exception = {
-                reason: input.reason,
-                evidence: input.evidence,
-              };
-              next.acceptedBy = actor;
+              next.dispute = input.evidence;
+              status = "DISPUTED";
             }
           }
           const updatedAt = new Date(Math.max(Date.now(), +row.updatedAt + 1));
@@ -252,29 +222,7 @@ export class SettlementService {
               afterData: json(next),
             },
           });
-          const recipient = actor === owner ? tenant : owner;
-          if (recipient)
-            await tx.notification.create({
-              data: {
-                userId: recipient,
-                type: "MOVE_OUT",
-                title: "Cập nhật quyết toán",
-                message:
-                  view.code +
-                  " · " +
-                  {
-                    PROPOSE: "Chờ xác nhận",
-                    ACCEPT: "Đã đồng ý",
-                    DISPUTE: "Có phản đối",
-                    EXCEPTION: "Đã ghi nhận ngoại lệ",
-                    APPLY: "Đã ghi sổ",
-                    FINALIZE: "Đã thanh lý hợp đồng",
-                  }[input.action],
-                data: { contractId: id },
-                deduplicationKey:
-                  "settlement:" + id + ":" + updatedAt.toISOString(),
-              },
-            });
+
           return { id, status };
         },
         { isolationLevel: "ReadCommitted" },

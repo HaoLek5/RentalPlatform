@@ -19,7 +19,7 @@ import { preview } from "./billing.service";
 import { markRepair } from "../maintenance/collection";
 import { recipient } from "./banks";
 import { debtTotals, debtStatus, localDay } from "@rent/shared";
-import { closing, ledger, balances, tenantScope, lockInvoice } from "./ledger";
+import { closing, ledger, balances, lockInvoice } from "./ledger";
 
 const include = {
   ...ledger,
@@ -174,48 +174,7 @@ export class Invoices {
       isolationLevel: "RepeatableRead",
     });
   }
-  async history(user: string) {
-    return this.db.$transaction(
-      async (tx) => {
-        const members = await tx.contractMember.findMany({
-          where: {
-            role: "PRIMARY",
-            confirmationStatus: "CONFIRMED",
-            confirmedById: user,
-            resident: { userId: user },
-            contract: {
-              status: { in: ["ENDED", "TERMINATED"] },
-              actualMoveInDate: { not: null },
-            },
-          },
-          select: {
-            contractId: true,
-            residentId: true,
-            resident: { select: { ownerId: true } },
-          },
-        });
-        if (!members.length) return [];
-        const rows = await tx.invoice.findMany({
-          where: {
-            issueStatus: "ISSUED",
-            OR: members.map((m) => ({
-              ...scope(m.resident.ownerId),
-              contractId: m.contractId,
-              payerSnapshot: { path: ["id"], equals: m.residentId },
-            })),
-          },
-          include,
-          orderBy: { billingPeriod: "desc" },
-        });
-        return this.views(rows, user).map((row) => ({
-          ...row,
-          bank: null,
-          paymentReference: null,
-        }));
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
-  }
+
   async list(owner: string, propertyId: string, period: string) {
     await property(this.db, owner, propertyId);
     const rows = await this.db.invoice.findMany({
@@ -229,22 +188,8 @@ export class Invoices {
     });
     return this.views(rows);
   }
-  async tenant(user: string, contractId: string) {
-    return this.db.$transaction(
-      async (tx) => {
-        const where = await tenantScope(tx, user, contractId);
-        if (!where) return [];
-        const rows = await tx.invoice.findMany({
-          where,
-          include,
-          orderBy: { billingPeriod: "desc" },
-        });
-        return this.views(rows, user);
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
-  }
-  private views(rows: Stored[], tenant?: string) {
+
+  private views(rows: Stored[]) {
     return rows.map((i) => {
       const place = i.propertySnapshot as {
         room?: string;
@@ -257,7 +202,7 @@ export class Invoices {
         period: day(i.billingPeriod).slice(0, 7),
         code: i.code,
         status: i.issueStatus,
-        payments: balances(i, tenant),
+        payments: balances(i),
         room: place?.room ?? i.contract.unit.code,
         contractCode: place?.contractCode ?? i.contract.code,
         propertyName: place?.name ?? null,

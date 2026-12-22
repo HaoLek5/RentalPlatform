@@ -26,7 +26,7 @@ async function blockers(
   maintenance = false,
 ) {
   if (
-    await tx.listing.findFirst({
+    await tx.roomShare.findFirst({
       where: { status: "PUBLISHED", unit: { propertyId, id } },
       select: { id: true },
     })

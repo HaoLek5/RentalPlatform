@@ -11,7 +11,6 @@ import {
   MonitorSmartphone,
   Check,
   Building2,
-  KeyRound,
   Pencil,
   ShieldCheck,
   Smartphone,
@@ -23,7 +22,6 @@ import {
   myProfile,
   profileUpdate,
   type MyProfile,
-  type UserMode,
 } from "@rent/shared";
 import {
   api,
@@ -147,7 +145,7 @@ export default function Profile() {
     enabled: !!profile.data && !leaving,
   });
   const user = profile.data;
-  const mode = user?.preferredMode ?? "TENANT";
+
   function saved(next: MyProfile) {
     cache.setQueryData(["me"], next);
     announce("profile");
@@ -167,19 +165,7 @@ export default function Profile() {
       setConfirm(null);
     }
   }
-  function changeMode(next: UserMode) {
-    if (next !== mode)
-      void action(async () =>
-        saved(
-          myProfile.parse(
-            await authenticated(path + "/mode", {
-              method: "PATCH",
-              data: { mode: next },
-            }),
-          ),
-        ),
-      );
-  }
+
   function signOut(all = false) {
     void action(async () => {
       if (all)
@@ -272,57 +258,25 @@ export default function Profile() {
 
             {user.role === "USER" && (
               <section className="rounded-2xl border border-stone-200 bg-white p-6">
-                <h2 className="text-lg font-bold">Chế độ sử dụng</h2>
-                <div className="mt-4 flex rounded-xl bg-stone-100 p-1 text-sm font-semibold">
-                  {(["TENANT", "LANDLORD"] as const).map((key) => (
-                    <button
-                      key={key}
-                      aria-pressed={mode === key}
-                      disabled={busy}
-                      onClick={() => changeMode(key)}
-                      className={
-                        "flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg " +
-                        (mode === key
-                          ? "bg-[#124e40] text-white"
-                          : "text-stone-600")
-                      }
-                    >
-                      {key === "TENANT" ? (
-                        <KeyRound size={16} />
-                      ) : (
-                        <Building2 size={16} />
-                      )}
-                      {key === "TENANT" ? "Người thuê" : "Chủ trọ"}
-                    </button>
-                  ))}
-                </div>
-                <Button className="mt-3 w-full" asChild>
-                  <Link href="/my-viewings">Lịch xem của tôi</Link>
+                <h2 className="text-lg font-bold">Quản lý nhà trọ</h2>
+                <Button className="mt-4 w-full" asChild>
+                  <Link href="/dashboard">Tổng quan vận hành</Link>
                 </Button>
-                {mode === "TENANT" && (
-                  <Button className="mt-3 w-full" asChild>
-                    <Link href="/tenancy">Hợp đồng của tôi</Link>
-                  </Button>
-                )}
-                {mode === "LANDLORD" && (
-                  <>
-                    <Button className="mt-4 w-full" asChild>
-                      <Link href="/dashboard">Tổng quan vận hành</Link>
-                    </Button>
-                    <Button className="mt-2 w-full" asChild>
-                      <Link href="/properties">
-                        <Building2 size={17} />
-                        Quản lý khu trọ
-                      </Link>
-                    </Button>
-                    <Button className="mt-2 w-full" asChild>
-                      <Link href="/residents">Quản lý cư dân</Link>
-                    </Button>
-                    <Button className="mt-2 w-full" asChild>
-                      <Link href="/contracts">Quản lý hợp đồng</Link>
-                    </Button>
-                  </>
-                )}
+                <Button className="mt-2 w-full" asChild>
+                  <Link href="/properties">
+                    <Building2 size={17} />
+                    Quản lý khu trọ
+                  </Link>
+                </Button>
+                <Button className="mt-2 w-full" asChild>
+                  <Link href="/residents">Quản lý khách thuê</Link>
+                </Button>
+                <Button className="mt-2 w-full" asChild>
+                  <Link href="/contracts">Quản lý hợp đồng</Link>
+                </Button>
+                <Button className="mt-2 w-full" asChild>
+                  <Link href="/appointments">Lịch hẹn xem phòng</Link>
+                </Button>
               </section>
             )}
             <section className="rounded-2xl border border-stone-200 bg-white p-6">

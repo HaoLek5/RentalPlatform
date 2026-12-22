@@ -29,7 +29,7 @@ import { OwnerGuard } from "../properties/owner.guard";
 import { parseInput } from "../parse-input";
 import { log, nextTime, version } from "../properties/unit-store";
 import { visible } from "../listings/visibility";
-import { publicText } from "../listings/market.controller";
+import { publicText } from "../listings/public-text";
 import {
   changeView,
   changeDeadline,
@@ -70,7 +70,7 @@ export class ChangeController {
           take: limit,
           include: {
             appointmentRescheduleAsAppointment: lastChange,
-            listing: {
+            roomShare: {
               select: {
                 title: true,
                 status: true,
@@ -111,11 +111,11 @@ export class ChangeController {
             ),
 
             title:
-              r.listing.status === "BLOCKED"
+              r.roomShare.status === "BLOCKED"
                 ? "Tin không còn hiển thị"
                 : publicText(
-                    r.listing.title,
-                    r.listing.unit.property.addressLine,
+                    r.roomShare.title,
+                    r.roomShare.unit.property.addressLine,
                   ),
           };
         }),
@@ -138,16 +138,20 @@ export class ChangeController {
     const input = parseInput(viewingAction, raw);
     return this.db.$transaction(async (tx) => {
       const [target] = await tx.$queryRaw<
-        { listingId: string; requesterId: string | null; landlordId: string }[]
+        {
+          roomShareId: string;
+          requesterId: string | null;
+          landlordId: string;
+        }[]
       >`
- SELECT a."listingId",a."requesterId",a."landlordId" FROM "Appointment" a JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
+ SELECT a."listingId" AS "roomShareId",a."requesterId",a."landlordId" FROM "Appointment" a JOIN "Listing" l ON l.id=a."listingId" JOIN "Unit" u ON u.id=l."unitId"
  WHERE a.id=${id}::uuid AND (a."requesterId"=${user.id}::uuid OR a."landlordId"=${user.id}::uuid) FOR UPDATE OF u`;
       if (!target) throw new NotFoundException("Không tìm thấy lịch.");
       const moving = input.action === "PROPOSE" || input.action === "ACCEPT";
       if (moving && !target.requesterId)
         throw new ConflictException("Hãy liên hệ khách để hủy và đặt lại giờ.");
       if (moving) {
-        await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.listingId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM "Listing" WHERE id=${target.roomShareId}::uuid FOR UPDATE`;
         await lockPeople(tx, target.landlordId, target.requesterId);
       }
       await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id=${id}::uuid FOR UPDATE`;
@@ -155,7 +159,7 @@ export class ChangeController {
         where: { id },
         include: {
           appointmentRescheduleAsAppointment: { where: { status: "PENDING" } },
-          listing: {
+          roomShare: {
             select: {
               status: true,
               unit: { select: { property: { select: { ownerId: true } } } },
@@ -174,11 +178,12 @@ export class ChangeController {
       )
         throw stale();
       if (moving) {
-        if (row.listing.unit.property.ownerId !== row.landlordId) throw stale();
-        if (pending || !["PAUSED", "EXPIRED"].includes(row.listing.status)) {
+        if (row.roomShare.unit.property.ownerId !== row.landlordId)
+          throw stale();
+        if (pending || !["PAUSED", "EXPIRED"].includes(row.roomShare.status)) {
           const [live] = await tx.$queryRaw<
             { expiresAt: Date }[]
-          >`SELECT l."expiresAt" ${visible()} AND l.id=${row.listingId}::uuid`;
+          >`SELECT l."expiresAt" ${visible()} AND l.id=${row.roomShareId}::uuid`;
           if (!live) throw stale();
         }
       }

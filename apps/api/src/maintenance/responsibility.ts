@@ -1,5 +1,4 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
-import { today } from "../contracts/lease-view";
 import { nextTime, version, type Tx } from "../properties/unit-store";
 
 const action = "MAINTENANCE_TAKE_OVER";
@@ -136,31 +135,6 @@ export async function takeOver(
       },
     },
   });
-  const day = today();
-  const representatives = await tx.contractMember.findMany({
-    where: {
-      contractId,
-      role: "PRIMARY",
-      confirmationStatus: "CONFIRMED",
-      moveInDate: { lte: day },
-      OR: [{ moveOutDate: null }, { moveOutDate: { gt: day } }],
-    },
-    select: { confirmedById: true, resident: { select: { userId: true } } },
-  });
-  const recipients = new Set([r.reportedById]);
-  for (const m of representatives)
-    if (m.confirmedById && m.confirmedById === m.resident.userId)
-      recipients.add(m.confirmedById);
-  await tx.notification.createMany({
-    data: [...recipients].map((userId) => ({
-      type: "MAINTENANCE" as const,
-      userId,
-      title: "Chủ trọ nhận trách nhiệm",
-      message:
-        "Chủ trọ sẽ chịu toàn bộ chi phí yêu cầu bảo trì. Người thuê không phải trả.",
-      data: { contractId, requestId: id },
-      deduplicationKey: "maintenance:takeover:" + id + ":" + userId,
-    })),
-  });
+
   return { id, status: r.status, updatedAt: updatedAt.toISOString() };
 }

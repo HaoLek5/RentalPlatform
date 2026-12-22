@@ -13,7 +13,8 @@ test(
     await once(server, "listening");
     const port = server.address().port;
     server.close();
-    const { api, origin } = await adminFixture(t, port);
+    const fixture = await adminFixture(t, port);
+    const { api, origin } = fixture;
     for (const url of [
       "/reviews/mine",
       "/reviews/eligibility",
@@ -33,5 +34,8 @@ test(
         url,
       );
     }
+    const [result] = await fixture.db
+      .$queryRaw`SELECT to_regnamespace('archive') IS NULL AND to_regclass('public."ResidentInvitation"') IS NULL AND NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public' AND ((table_name='Resident' AND column_name IN ('linkedAt','userId')) OR (table_name='User' AND column_name='preferredMode'))) AS removed`;
+    assert.equal(result.removed, true);
   },
 );
